@@ -1,0 +1,19 @@
+id: a1-player-missing-health
+kind: asset
+game: coin-arena
+difficulty: medium
+prompt: |
+  Bug report: pressing Play in the Main scene throws an exception right away and the
+  round never starts.
+mutations:
+  - kind: asset
+    operator: remove_component
+    asset: Assets/Prefabs/Player.prefab
+    object: Player
+    component: Health
+# The fault is in the prefab, but a code-side fix is also a valid place to look
+# (plan: ground truth is a set, e.g. RequireComponent / adding the component at runtime).
+extra_locations:
+  - {kind: code, file: Assets/Scripts/PlayerController.cs, symbol: PlayerController}
+  - {kind: code, file: Assets/Scripts/AssetConfigLoader.cs, symbol: AssetConfigLoader.Build}
+target_tests: [ConfigMatchesDesignSpec, TwoCoinsGiveTwoPoints, SceneStartsAndSpawnsPlayerWithHealth]

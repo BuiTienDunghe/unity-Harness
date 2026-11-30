@@ -1,0 +1,20 @@
+id: c2-damage-zero
+kind: code
+game: coin-arena
+difficulty: easy
+prompt: |
+  Bug report: enemies reach the player and play their attack, but the player's health
+  never goes down and the player can never lose.
+mutations:
+  - kind: code
+    operator: return_constant
+    file: Assets/Scripts/Core/CombatRules.cs
+    anchor: "return Math.Max(1, attack - armor);"
+    value: "0"
+target_tests: [ArmorReducesDamageButNeverBelowOne, PlayerLosesWhenKilled, EnemyCooldownLimitsHitRate]
+alt_fixes:
+  - - tool: edit
+      args:
+        path: Assets/Scripts/Core/CombatRules.cs
+        old: "return 0;"
+        new: "return attack - armor > 1 ? attack - armor : 1;"

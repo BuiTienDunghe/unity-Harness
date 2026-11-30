@@ -1,0 +1,20 @@
+{
+  "unity_version": "seed (hand-written subset; replace with HarnessApiDump output for the exact Editor version)",
+  "types": {
+    "MonoBehaviour": ["void Awake()", "void Start()", "void Update()", "void FixedUpdate()", "void OnEnable()", "void OnDisable()", "Coroutine StartCoroutine(IEnumerator routine)", "bool enabled { get; }"],
+    "Component": ["T GetComponent<T>()", "bool TryGetComponent<T>(out T component)", "T[] GetComponents<T>()", "T GetComponentInChildren<T>()", "GameObject gameObject { get; }", "Transform transform { get; }", "string name { get; }"],
+    "GameObject": ["T AddComponent<T>()", "T GetComponent<T>()", "bool TryGetComponent<T>(out T component)", "void SetActive(Boolean value)", "bool activeSelf { get; }", "Transform transform { get; }", "static GameObject Find(String name)"],
+    "Object": ["static T Instantiate<T>(T original, Vector3 position, Quaternion rotation)", "static void Destroy(Object obj)", "static T FindObjectOfType<T>()", "static T[] FindObjectsOfType<T>()", "string name { get; }"],
+    "Transform": ["Vector3 position { get; }", "Vector3 localPosition { get; }", "Quaternion rotation { get; }", "Transform parent { get; }", "void Translate(Vector3 translation)"],
+    "Vector2": ["new(Single x, Single y)", "static Vector2 zero", "static Single Distance(Vector2 a, Vector2 b)", "Vector2 normalized { get; }", "Single magnitude { get; }", "Single x", "Single y"],
+    "Vector3": ["new(Single x, Single y, Single z)", "static Vector3 zero", "static Single Distance(Vector3 a, Vector3 b)", "Vector3 normalized { get; }", "Single magnitude { get; }"],
+    "Mathf": ["static Single Max(Single a, Single b)", "static Int32 Max(Int32 a, Int32 b)", "static Single Min(Single a, Single b)", "static Int32 Clamp(Int32 value, Int32 min, Int32 max)", "static Single Clamp(Single value, Single min, Single max)", "static Single Abs(Single f)"],
+    "Time": ["static Single deltaTime { get; }", "static Single fixedDeltaTime { get; }", "static Single time { get; }"],
+    "Input": ["static Single GetAxis(String axisName)", "static Single GetAxisRaw(String axisName)", "static Boolean GetKey(KeyCode key)", "static Boolean GetKeyDown(KeyCode key)"],
+    "Debug": ["static void Log(Object message)", "static void LogWarning(Object message)", "static void LogError(Object message)"],
+    "SerializeField": ["[SerializeField] attribute: serialize a private field so it shows in the Inspector and is saved in prefabs/scenes"],
+    "RequireComponent": ["[RequireComponent(typeof(T))] attribute: adds T when this component is added in the Editor; does NOT add T to prefabs that already exist"],
+    "MissingComponentException": ["thrown when accessing a component that is not attached"],
+    "UnassignedReferenceException": ["thrown when accessing a serialized reference field that was never assigned in the Inspector"]
+  }
+}

@@ -1,0 +1,20 @@
+id: c3-win-check-removed
+kind: code
+game: coin-arena
+difficulty: medium
+prompt: |
+  Bug report: after collecting enough coins to reach the target score the round keeps
+  running forever. It should end with a win.
+mutations:
+  - kind: code
+    operator: remove_if_branch
+    file: Assets/Scripts/Core/GameSimulation.cs
+    anchor: "            if (WinRules.IsWon(Score.Score, Config.TargetScore))\n            {\n                State = GameState.Won;\n            }\n            else if (WinRules.IsLost(Player.Health))"
+    keep: "            if (WinRules.IsLost(Player.Health))"
+target_tests: [ReachingTargetWinsAndNotBefore]
+alt_fixes:
+  - - tool: edit
+      args:
+        path: Assets/Scripts/Core/GameSimulation.cs
+        old: "            if (WinRules.IsLost(Player.Health))"
+        new: "            if (Score.Score >= Config.TargetScore)\n            {\n                State = GameState.Won;\n            }\n            else if (WinRules.IsLost(Player.Health))"

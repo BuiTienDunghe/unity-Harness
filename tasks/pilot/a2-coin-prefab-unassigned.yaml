@@ -1,0 +1,17 @@
+id: a2-coin-prefab-unassigned
+kind: asset
+game: coin-arena
+difficulty: medium
+prompt: |
+  Bug report: starting the Main scene logs an error and no coins ever appear.
+mutations:
+  - kind: asset
+    operator: null_reference
+    asset: Assets/Scenes/Main.unity
+    object: GameManager
+    component: GameManager
+    field: coinPrefab
+    target_component: Coin
+extra_locations:
+  - {kind: code, file: Assets/Scripts/GameManager.cs, symbol: GameManager.Start}
+target_tests: [ConfigMatchesDesignSpec, TwoCoinsGiveTwoPoints, WalkingOntoCoinScoresInScene]

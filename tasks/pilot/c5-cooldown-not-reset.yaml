@@ -1,0 +1,14 @@
+id: c5-cooldown-not-reset
+kind: code
+game: coin-arena
+difficulty: medium
+prompt: |
+  Bug report: an enemy that touches the player drains health every single tick. Enemies
+  are supposed to hit about once per second.
+mutations:
+  - kind: code
+    operator: delete_statement
+    file: Assets/Scripts/Core/GameSimulation.cs
+    anchor: "                    enemy.CooldownRemaining = enemy.Cooldown;\n"
+    keep: ""
+target_tests: [EnemyCooldownLimitsHitRate]

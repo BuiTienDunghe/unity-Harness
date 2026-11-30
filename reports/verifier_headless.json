@@ -1,0 +1,663 @@
+[
+ {
+  "task": "a1-player-missing-health",
+  "kind": "asset",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": false,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": false,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": false,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": false,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": false,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": false
+  },
+  "localizer_F4": {
+   "hit@1_file": true,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": true,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": true,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": true,
+   "hit@1_fine": true,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": true,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": true,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": true
+  },
+  "null": {
+   "success": false,
+   "partial_eval": true,
+   "not_evaluated": [
+    "SceneStartsAndSpawnsPlayerWithHealth"
+   ],
+   "regressions": [
+    "DeadCharactersCannotAttack",
+    "EnemyCooldownLimitsHitRate",
+    "PlayerMovesAtConfiguredSpeed",
+    "ReachingTargetWinsAndNotBefore",
+    "PlayerLosesWhenKilled",
+    "PlayerAttackKillsEnemy",
+    "CoinOnContactBoundaryIsCollected"
+   ],
+   "wall_s": 8.120000000000001
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": true,
+   "not_evaluated": [
+    "SceneStartsAndSpawnsPlayerWithHealth"
+   ],
+   "regressions": [],
+   "wall_s": 6.700000000000001
+  }
+ },
+ {
+  "task": "a2-coin-prefab-unassigned",
+  "kind": "asset",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": false,
+   "hit@3_file": false,
+   "hit@3_file_code": false,
+   "hit@3_file_asset": false,
+   "hit@5_file": false,
+   "hit@5_file_code": false,
+   "hit@5_file_asset": false,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": false,
+   "hit@3_fine": false,
+   "hit@3_fine_code": false,
+   "hit@3_fine_asset": false,
+   "hit@5_fine": false,
+   "hit@5_fine_code": false,
+   "hit@5_fine_asset": false
+  },
+  "localizer_F4": {
+   "hit@1_file": true,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": true,
+   "hit@3_file": true,
+   "hit@3_file_code": false,
+   "hit@3_file_asset": true,
+   "hit@5_file": true,
+   "hit@5_file_code": false,
+   "hit@5_file_asset": true,
+   "hit@1_fine": true,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": true,
+   "hit@3_fine": true,
+   "hit@3_fine_code": false,
+   "hit@3_fine_asset": true,
+   "hit@5_fine": true,
+   "hit@5_fine_code": false,
+   "hit@5_fine_asset": true
+  },
+  "null": {
+   "success": false,
+   "partial_eval": true,
+   "not_evaluated": [
+    "WalkingOntoCoinScoresInScene"
+   ],
+   "regressions": [
+    "PlayerMovesAtConfiguredSpeed",
+    "PlayerLosesWhenKilled",
+    "EnemyCooldownLimitsHitRate",
+    "DeadCharactersCannotAttack",
+    "ReachingTargetWinsAndNotBefore",
+    "CoinOnContactBoundaryIsCollected",
+    "PlayerAttackKillsEnemy"
+   ],
+   "wall_s": 6.180000000000001
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": true,
+   "not_evaluated": [
+    "WalkingOntoCoinScoresInScene"
+   ],
+   "regressions": [],
+   "wall_s": 6.26
+  }
+ },
+ {
+  "task": "a3-coin-value-zero",
+  "kind": "asset",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": false,
+   "hit@1_file_code": null,
+   "hit@1_file_asset": false,
+   "hit@3_file": false,
+   "hit@3_file_code": null,
+   "hit@3_file_asset": false,
+   "hit@5_file": false,
+   "hit@5_file_code": null,
+   "hit@5_file_asset": false,
+   "hit@1_fine": false,
+   "hit@1_fine_code": null,
+   "hit@1_fine_asset": false,
+   "hit@3_fine": false,
+   "hit@3_fine_code": null,
+   "hit@3_fine_asset": false,
+   "hit@5_fine": false,
+   "hit@5_fine_code": null,
+   "hit@5_fine_asset": false
+  },
+  "localizer_F4": {
+   "hit@1_file": true,
+   "hit@1_file_code": null,
+   "hit@1_file_asset": true,
+   "hit@3_file": true,
+   "hit@3_file_code": null,
+   "hit@3_file_asset": true,
+   "hit@5_file": true,
+   "hit@5_file_code": null,
+   "hit@5_file_asset": true,
+   "hit@1_fine": true,
+   "hit@1_fine_code": null,
+   "hit@1_fine_asset": true,
+   "hit@3_fine": true,
+   "hit@3_fine_code": null,
+   "hit@3_fine_asset": true,
+   "hit@5_fine": true,
+   "hit@5_fine_code": null,
+   "hit@5_fine_asset": true
+  },
+  "null": {
+   "success": false,
+   "partial_eval": true,
+   "not_evaluated": [
+    "WalkingOntoCoinScoresInScene"
+   ],
+   "regressions": [
+    "ReachingTargetWinsAndNotBefore"
+   ],
+   "wall_s": 6.43
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": true,
+   "not_evaluated": [
+    "WalkingOntoCoinScoresInScene"
+   ],
+   "regressions": [],
+   "wall_s": 6.23
+  }
+ },
+ {
+  "task": "c1-collision-inverted",
+  "kind": "code",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [
+    "PlayerAttackKillsEnemy",
+    "EnemyCooldownLimitsHitRate",
+    "PlayerLosesWhenKilled"
+   ],
+   "wall_s": 6.390000000000001
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.32
+  },
+  "alt0": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.55
+  }
+ },
+ {
+  "task": "c2-damage-zero",
+  "kind": "code",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [
+    "PlayerAttackKillsEnemy"
+   ],
+   "wall_s": 6.5
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.220000000000001
+  },
+  "alt0": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.129999999999999
+  }
+ },
+ {
+  "task": "c3-win-check-removed",
+  "kind": "code",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.21
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.3100000000000005
+  },
+  "alt0": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.27
+  }
+ },
+ {
+  "task": "c4-health-negative",
+  "kind": "code",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.28
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.64
+  },
+  "alt0": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.57
+  }
+ },
+ {
+  "task": "c5-cooldown-not-reset",
+  "kind": "code",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.75
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.300000000000001
+  }
+ },
+ {
+  "task": "f1-coin-scoring",
+  "kind": "feature",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": false,
+   "hit@3_fine_code": false,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": false,
+   "hit@1_file_code": false,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": false,
+   "hit@1_fine_code": false,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": false,
+   "hit@3_fine_code": false,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.34
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 6.4399999999999995
+  }
+ },
+ {
+  "task": "f2-dead-cannot-attack",
+  "kind": "feature",
+  "visible_caught": true,
+  "localizer_F3": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "localizer_F4": {
+   "hit@1_file": true,
+   "hit@1_file_code": true,
+   "hit@1_file_asset": null,
+   "hit@3_file": true,
+   "hit@3_file_code": true,
+   "hit@3_file_asset": null,
+   "hit@5_file": true,
+   "hit@5_file_code": true,
+   "hit@5_file_asset": null,
+   "hit@1_fine": true,
+   "hit@1_fine_code": true,
+   "hit@1_fine_asset": null,
+   "hit@3_fine": true,
+   "hit@3_fine_code": true,
+   "hit@3_fine_asset": null,
+   "hit@5_fine": true,
+   "hit@5_fine_code": true,
+   "hit@5_fine_asset": null
+  },
+  "null": {
+   "success": false,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 9.77
+  },
+  "oracle": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 15.14
+  },
+  "alt0": {
+   "success": true,
+   "partial_eval": false,
+   "not_evaluated": [],
+   "regressions": [],
+   "wall_s": 14.94
+  }
+ }
+]
