@@ -56,7 +56,7 @@ def text_diff(a: Path, b: Path) -> str:
 
 def run_episode(task: Task, llm, backend: Backend, condition: str, seed: int, out_dir: Path,
                 toolset: str = "leaf-unity", max_turns: int = 30, inject_turns: bool = True,
-                keep_workspace: bool = False) -> dict:
+                keep_workspace: bool = False, context_tokens: int = 24000) -> dict:
     out_dir = Path(out_dir)
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -68,7 +68,8 @@ def run_episode(task: Task, llm, backend: Backend, condition: str, seed: int, ou
     shutil.copytree(m.workspace, pristine, ignore=shutil.ignore_patterns("Library", "Temp", "Logs"))
     traj = Trajectory(out_dir / "trajectory.jsonl")
     tb = Toolbox(m.workspace, backend, condition, toolset)
-    agent = Agent(llm, tb, max_turns=max_turns, inject_turns=inject_turns, seed=seed, log=traj)
+    agent = Agent(llm, tb, max_turns=max_turns, inject_turns=inject_turns, seed=seed, log=traj,
+                  context_tokens=context_tokens)
     ar = agent.run(task.prompt)
     traj.close()
     agent_time = time.time() - t0
@@ -122,7 +123,8 @@ def run_config(cfg_path: Path, only_tasks: list[str] | None = None, only_models:
             continue
         llm = make_llm(mc)
         r = run_episode(task, llm, backend, cond, seed, out, cfg.get("toolset", "leaf-unity"),
-                        cfg.get("max_turns", 30), cfg.get("inject_turns", True), cfg.get("keep_workspace", False))
+                        cfg.get("max_turns", 30), cfg.get("inject_turns", True), cfg.get("keep_workspace", False),
+                        cfg.get("context_tokens", 24000))
         results.append(r)
         print(f"[{i}/{len(plan)}] {mc['name']} {cond} {task.id} s{seed}: success={r['success']} "
               f"turns={r['turns']} wall={r['agent_wall_s']}s labels={r['failure_labels']}", flush=True)

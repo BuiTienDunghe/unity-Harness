@@ -48,6 +48,10 @@ python scripts/run_pilot.py configs/pilot-headless.yaml  # không có Unity
 Kết quả từng episode nằm ở `runs/<name>/<model>/<condition>/<task>/s<seed>/` (`trajectory.jsonl`, `result.json`,
 `final.diff`). Báo cáo tổng ở `reports/`.
 
+Ollama mặc định nạp model với context 8192 và cắt đầu hội thoại khi vượt, không báo lỗi. Tạo một tag riêng có context lớn hơn:
+`ollama show qwen3.5:4b --modelfile > Modelfile`, thêm dòng `PARAMETER num_ctx 32768`, rồi `ollama create qwen3.5-4b-32k -f Modelfile`.
+Harness cũng tự rút gọn output tool cũ khi hội thoại vượt `context_tokens` trong config.
+
 Model được gọi qua API dạng OpenAI (`/v1/chat/completions` có `tools`), nên Ollama, vLLM, llama.cpp server hay
 LM Studio đều dùng được. Nếu model in lời gọi tool ra text (`<tool_call>{...}</tool_call>`) thay vì dùng field
 `tool_calls`, harness vẫn bắt được và ghi lại `parsed_from_text` trong trajectory.

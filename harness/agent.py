@@ -48,13 +48,28 @@ def overview(ws: Path) -> str:
 
 class Agent:
     def __init__(self, llm, toolbox: Toolbox, max_turns: int = 30, inject_turns: bool = True, seed: int | None = None,
-                 log=None):
+                 log=None, context_tokens: int = 24000):
         self.llm = llm
         self.tb = toolbox
         self.max_turns = max_turns
         self.inject_turns = inject_turns
         self.seed = seed
         self.log = log or (lambda e: None)
+        self.context_tokens = context_tokens
+
+    def _fit_context(self, messages: list[dict]) -> int:
+        """Small local servers silently drop the start of the conversation when it exceeds their
+        context window (Ollama defaults to 8k), which loses the system prompt. Instead we elide the
+        oldest tool outputs ourselves, keeping system, task and the latest results intact."""
+        est = lambda: sum(len(m.get("content") or "") for m in messages) // 3 + 200 * len(messages)
+        elided = 0
+        for m in messages[2:-4]:
+            if est() <= self.context_tokens:
+                break
+            if m.get("role") == "tool" and not (m.get("content") or "").startswith("[elided"):
+                m["content"] = f"[elided old {m.get('name')} output to save context]"
+                elided += 1
+        return elided
 
     def run(self, task_prompt: str) -> AgentResult:
         sys_prompt = SYSTEM.format(asset_rule=ASSET_RULE if self.tb.toolset == "leaf-unity" else "",
@@ -66,6 +81,9 @@ class Agent:
         tools = self.tb.schemas()
         for turn in range(1, self.max_turns + 1):
             res.turns = turn
+            elided = self._fit_context(messages)
+            if elided:
+                self.log({"type": "context_elided", "turn": turn, "messages": elided})
             try:
                 reply: Reply = self.llm.chat(messages, tools, seed=self.seed)
             except LLMError as e:

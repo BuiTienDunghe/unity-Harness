@@ -7,6 +7,7 @@ conditions: [F2, F4]      # richest runtime evidence (F4) vs counterexample only
 toolset: leaf-unity       # "leaf" = baseline without Unity tools
 max_turns: 30
 inject_turns: true
+context_tokens: 24000     # keep below the server's context window (Ollama: set num_ctx, e.g. 32768)
 keep_workspace: false
 runs_dir: runs
 
@@ -19,7 +20,7 @@ backend:
 models:
   - name: qwen3.5-4b
     base_url: http://localhost:11434/v1   # Ollama; vLLM is usually http://localhost:8000/v1
-    model: qwen3.5:4b
+    model: qwen3.5-4b-32k   # Ollama tag with num_ctx 32768 (see README)
     temperature: 0.6
     max_tokens: 2048
     timeout_s: 600
