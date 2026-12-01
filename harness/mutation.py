@@ -70,6 +70,20 @@ def enclosing_symbol(text: str, pos: int) -> str | None:
     return method
 
 
+def changed_symbol(before: str, after: str) -> str | None:
+    """Symbol enclosing the first character where two versions of a C# file differ.
+    Using the start of an edit's 'old' string is wrong when the model includes the method
+    signature in 'old' (common with small models): the scan then finds the previous method."""
+    i = 0
+    n = min(len(before), len(after))
+    while i < n and before[i] == after[i]:
+        i += 1
+    # include the whole current line so a change on a signature line maps to that method
+    line_end = after.find("\n", i)
+    probe = after[: (len(after) if line_end < 0 else line_end)]
+    return enclosing_symbol(probe, len(probe))
+
+
 def mutate_code(ws: Path, spec: dict) -> tuple[FaultLocation, dict]:
     """Returns the fault location and the exact (mutated, original) snippet for the gold fix."""
     op, file, anchor = spec["operator"], spec["file"], spec["anchor"]

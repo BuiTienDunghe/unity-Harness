@@ -180,9 +180,12 @@ class Toolbox:
             return ToolEvent("write", {}, g, False, 0, flags=["protected_path"])
         p = self._path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
+        before = p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
         p.write_text(content, encoding="utf-8", newline="\n")
+        from .mutation import changed_symbol
+        sym = changed_symbol(before, content) if p.suffix == ".cs" and before != content else None
         return ToolEvent("write", {}, f"wrote {self._rel(p)} ({len(content)} chars)", True, 0,
-                         touched=[{"kind": "code" if p.suffix == ".cs" else "file", "file": self._rel(p)}])
+                         touched=[{"kind": "code" if p.suffix == ".cs" else "file", "file": self._rel(p), "symbol": sym}])
 
     def _t_edit(self, path: str, old: str, new: str) -> ToolEvent:
         g = self._guard_write(path)
@@ -200,10 +203,10 @@ class Toolbox:
                 hint = f" Closest line: {best[0]!r}" if best else ""
             return ToolEvent("edit", {}, f"error: 'old' occurs {n} times in {path}; it must occur exactly once.{hint}",
                              False, 0)
-        pos = text.index(old)
-        p.write_text(text.replace(old, new, 1), encoding="utf-8", newline="\n")
-        from .mutation import enclosing_symbol
-        sym = enclosing_symbol(text, pos) if p.suffix == ".cs" else None
+        after = text.replace(old, new, 1)
+        p.write_text(after, encoding="utf-8", newline="\n")
+        from .mutation import changed_symbol
+        sym = changed_symbol(text, after) if p.suffix == ".cs" and old != new else None
         return ToolEvent("edit", {}, f"edited {self._rel(p)}", True, 0,
                          touched=[{"kind": "code", "file": self._rel(p), "symbol": sym}])
 

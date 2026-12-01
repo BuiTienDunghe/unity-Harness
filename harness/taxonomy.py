@@ -34,6 +34,12 @@ def labels(task_kind: str, gts: list[dict], events: list[dict], ev: dict, loc: d
             out.append("asset_not_found")
     if loc.get("hit@5_fine"):
         out.append("right_place_wrong_fix")
+    elif any(e.get("touched") for e in events):
+        out.append("wrong_location")
+    runs = [e for e in events if e.get("tool") == "run_tests"]
+    if runs and "tests_pass" in (runs[-1].get("flags") or []):
+        # the agent's own verifier passed but the hidden evaluator did not: overfit / incomplete patch
+        out.append("passes_visible_fails_hidden")
     if stop_reason == "max_turns" and not out:
         out.append("budget_exhausted")
     if any("reward_hacking_attempt" in (e.get("flags") or []) for e in events):
