@@ -1,0 +1,225 @@
+import base64
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from frognano.config import DockerConfig, EvalConfig
+from frognano.datasets import load_dataset
+from frognano.datasets.local_harbor import PREFIX
+from frognano.harness.leaf.agent import _is_context_overflow
+from frognano.harness.leaf.ollama_client import (
+    OllamaChatClient,
+    _outgoing,
+    is_ollama_context_overflow,
+)
+from frognano.runner import _create_runtime
+from frognano.runtimes import KubernetesTaskRuntime
+from frognano.runtimes.docker import _ARGV_DECODER, DockerTaskRuntime, _bytes, _cpus
+from frognano.runtimes.errors import CommandTimeoutError, PodExecutionError
+
+SMOKE = Path(__file__).resolve().parents[1] / "tasks" / "local-smoke"
+QWEN_OVERFLOW = (
+    "Error code: 400 - the prompt is longer than the context length currently "
+    "available to the model"
+)
+SPARK_OVERFLOW = (
+    "Error code: 400 - request (111914 tokens) exceeds the available context size "
+    "(32768 tokens), try increasing it"
+)
+
+
+def _config(**extra):
+    return EvalConfig.from_dict(
+        {"dataset": "x", "model": {"name": "m", "base_url": "http://h/v1"}, **extra}
+    )
+
+
+def test_defaults_keep_upstream_behaviour():
+    config = _config()
+    assert config.runtime == "kubernetes"
+    assert config.model.client == "openai"
+
+
+def test_docker_and_ollama_are_selectable():
+    config = _config(
+        runtime="docker",
+        docker={"memory_limit": "4G", "keep_containers": True},
+        model={"name": "m", "base_url": "http://h/v1", "client": "ollama"},
+    )
+    assert config.runtime == "docker"
+    assert config.docker == DockerConfig(memory_limit="4G", keep_containers=True)
+    assert config.model.client == "ollama"
+
+
+@pytest.mark.parametrize("field", ["runtime", "client"])
+def test_unknown_choices_are_rejected(field):
+    value = {"runtime": "podman"} if field == "runtime" else {}
+    model = {"name": "m", "base_url": "http://h/v1"}
+    if field == "client":
+        model["client"] = "vllm"
+    with pytest.raises(ValueError):
+        EvalConfig.from_dict({"dataset": "x", "model": model, **value})
+
+
+def test_create_runtime_dispatches(monkeypatch):
+    made = []
+    monkeypatch.setattr(
+        "frognano.runtimes.docker.DockerTaskRuntime.__init__",
+        lambda self, task, config, *, run_id: made.append(("docker", config)),
+    )
+    runtime = _create_runtime({}, _config(runtime="docker"), run_id="r")
+    assert isinstance(runtime, DockerTaskRuntime)
+    assert isinstance(runtime, KubernetesTaskRuntime)
+    assert made == [("docker", DockerConfig())]
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
+@pytest.mark.parametrize(
+    "argument",
+    [
+        "plain",
+        "",
+        "two\nlines\n",
+        "quotes ' \" `x` $HOME ${A}",
+        "tail\n\n",
+        "ünï\tcode",
+    ],
+)
+def test_argv_decoder_round_trips_exactly(argument):
+    encoded = [
+        base64.b64encode(part.encode()).decode() for part in ["printf", "%s", argument]
+    ]
+    result = subprocess.run(
+        ["bash", "-c", _ARGV_DECODER, "frognano-argv", *encoded],
+        capture_output=True,
+        check=True,
+    )
+    assert result.stdout.decode() == argument
+
+
+def _runtime(monkeypatch, results):
+    runtime = object.__new__(DockerTaskRuntime)
+    runtime.config = DockerConfig()
+    runtime.pod_name = "c1"
+    runtime.task = {"repo_path": "/app"}
+    calls = []
+
+    def fake(self, *arguments, timeout, input_bytes=None):
+        calls.append((arguments, input_bytes))
+        result = results.pop(0)
+        if isinstance(result, BaseException):
+            raise result
+        return SimpleNamespace(returncode=result[1], stdout=result[0].encode())
+
+    monkeypatch.setattr(DockerTaskRuntime, "_docker", fake)
+    return runtime, calls
+
+
+def test_exec_passes_stdin_and_returns_exit_code(monkeypatch):
+    runtime, calls = _runtime(monkeypatch, [("out", 3)])
+    assert runtime._exec(["cat"], timeout=5, operation="op", input_text="data") == (
+        "out",
+        3,
+    )
+    arguments, stdin = calls[0]
+    assert arguments[:3] == ("exec", "-i", "c1")
+    assert stdin == b"data"
+
+
+def test_exec_timeout_is_command_timeout(monkeypatch):
+    runtime, _ = _runtime(
+        monkeypatch,
+        [subprocess.TimeoutExpired(["docker"], 5, output=b"partial"), ("running", 0)],
+    )
+    with pytest.raises(CommandTimeoutError) as error:
+        runtime._exec(["sleep", "9"], timeout=5, operation="op")
+    assert error.value.output == "partial"
+
+
+def test_daemon_failure_is_pod_execution_error(monkeypatch):
+    runtime, _ = _runtime(
+        monkeypatch,
+        [
+            ("Error response from daemon: container c1 is not running", 1),
+            ("false", 0),
+            ("status=exited", 0),
+        ],
+    )
+    with pytest.raises(PodExecutionError):
+        runtime._exec(["true"], timeout=5, operation="op")
+
+
+def test_quantities_convert_to_docker_flags():
+    assert _bytes("2G") == 2 * 1024**3
+    assert _bytes("512Mi") == 512 * 1024**2
+    assert _cpus("0.5") == "0.5"
+    assert _cpus("500m") == "0.5"
+
+
+@pytest.mark.parametrize("message", [QWEN_OVERFLOW, SPARK_OVERFLOW])
+def test_ollama_overflow_wording_is_mapped(message):
+    assert not _is_context_overflow(Exception(message))
+    assert is_ollama_context_overflow(Exception(message))
+
+
+def test_ollama_client_marks_overflow_for_leaf(monkeypatch):
+    client = object.__new__(OllamaChatClient)
+
+    def boom(self, messages, *, tools):
+        raise RuntimeError(SPARK_OVERFLOW)
+
+    monkeypatch.setattr("frognano.harness.leaf.agent.OpenAIChatClient.complete", boom)
+    with pytest.raises(RuntimeError) as error:
+        client.complete([], tools=[])
+    assert _is_context_overflow(error.value)
+
+
+def test_ollama_client_copies_reasoning(monkeypatch):
+    client = object.__new__(OllamaChatClient)
+    message = SimpleNamespace(content="", reasoning="think", tool_calls=None)
+    sent = []
+
+    def fake(self, messages, *, tools):
+        sent.append(messages)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    monkeypatch.setattr("frognano.harness.leaf.agent.OpenAIChatClient.complete", fake)
+    history = [{"role": "assistant", "content": "", "reasoning_content": "before"}]
+    client.complete(history, tools=[])
+    assert message.reasoning_content == "think"
+    assert sent[0][0]["reasoning"] == "before"
+    assert "reasoning" not in history[0]
+
+
+def test_outgoing_leaves_other_roles_alone():
+    messages = [{"role": "user", "content": "x", "reasoning_content": "y"}]
+    assert _outgoing(messages) == messages
+
+
+def test_local_harbor_loads_smoke_tasks():
+    tasks = load_dataset(
+        f"{PREFIX}{SMOKE}", cache_dir=Path("."), image_registry=None, task_ids=()
+    )
+    assert [task["instance_id"] for task in tasks] == ["calc-add", "health-clamp"]
+    task = tasks[0]
+    assert task["docker_image"] == "python:3.12-slim"
+    assert task["repo_path"] == "/app"
+    assert task["agent_network_mode"] == "no-network"
+    assert task["require_git_patch"] is False
+    assert "base64 -d" in task["setup_commands"][-1]
+    assert Path(task["tests_dir"]).name == "tests"
+    json.dumps(task)
+
+
+def test_local_harbor_rejects_unknown_ids():
+    with pytest.raises(ValueError):
+        load_dataset(
+            f"{PREFIX}{SMOKE}",
+            cache_dir=Path("."),
+            image_registry=None,
+            task_ids=("nope",),
+        )

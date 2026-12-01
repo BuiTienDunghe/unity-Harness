@@ -1,0 +1,13 @@
+version = "1.0"
+
+[agent]
+timeout_sec = 1800
+
+[verifier]
+timeout_sec = 120
+
+[environment]
+docker_image = "python:3.12-slim"
+workdir = "/app"
+cpus = 2
+memory = "2G"

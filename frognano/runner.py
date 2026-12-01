@@ -198,28 +198,27 @@ def _run_job(
                 else int(task["agent_timeout_sec"])
             )
             run_id = f"{seed}-{attempt}-{uuid.uuid4().hex[:6]}"
-            runtime = KubernetesTaskRuntime(
+            runtime = _create_runtime(
                 {**task, "agent_timeout_sec": max_total_time},
-                config.kubernetes,
+                config,
                 run_id=run_id,
             )
             environment = LeafEnvironment(runtime)
-            agent = LeafAgent(
-                LeafConfig(
-                    model=config.model.name,
-                    base_url=config.model.base_url,
-                    api_key=api_key,
-                    temperature=config.model.temperature,
-                    max_tokens_per_turn=config.model.max_tokens_per_turn,
-                    timeout_sec=config.model.timeout_sec,
-                    max_retries=config.model.max_retries,
-                    parallel_tool_calls=config.model.parallel_tool_calls,
-                    max_steps=config.max_steps,
-                    max_context_tokens=config.max_context_tokens,
-                    max_total_time_sec=max_total_time,
-                    extra_body=config.model.extra_body,
-                )
+            leaf_config = LeafConfig(
+                model=config.model.name,
+                base_url=config.model.base_url,
+                api_key=api_key,
+                temperature=config.model.temperature,
+                max_tokens_per_turn=config.model.max_tokens_per_turn,
+                timeout_sec=config.model.timeout_sec,
+                max_retries=config.model.max_retries,
+                parallel_tool_calls=config.model.parallel_tool_calls,
+                max_steps=config.max_steps,
+                max_context_tokens=config.max_context_tokens,
+                max_total_time_sec=max_total_time,
+                extra_body=config.model.extra_body,
             )
+            agent = _create_agent(config, leaf_config)
             trajectory = agent.run(
                 environment,
                 instance_id=instance_id,
@@ -288,6 +287,27 @@ def _run_job(
         "error": "\n".join(errors),
         "source": task["source"],
     }
+
+
+def _create_runtime(
+    task: dict[str, Any],
+    config: EvalConfig,
+    *,
+    run_id: str,
+) -> KubernetesTaskRuntime:
+    if config.runtime == "docker":
+        from frognano.runtimes.docker import DockerTaskRuntime
+
+        return DockerTaskRuntime(task, config.docker, run_id=run_id)
+    return KubernetesTaskRuntime(task, config.kubernetes, run_id=run_id)
+
+
+def _create_agent(config: EvalConfig, leaf_config: LeafConfig) -> LeafAgent:
+    if config.model.client == "ollama":
+        from frognano.harness.leaf.ollama_client import OllamaChatClient
+
+        return LeafAgent(leaf_config, client=OllamaChatClient(leaf_config))
+    return LeafAgent(leaf_config)
 
 
 def _cancelled_result(

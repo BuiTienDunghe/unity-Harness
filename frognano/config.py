@@ -37,6 +37,7 @@ class ModelConfig:
     max_retries: int = 5
     parallel_tool_calls: bool = True
     extra_body: dict[str, Any] = field(default_factory=dict)
+    client: str = "openai"
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -57,6 +58,7 @@ class ModelConfig:
             max_retries=int(value.get("max_retries", 5)),
             parallel_tool_calls=bool(value.get("parallel_tool_calls", True)),
             extra_body=dict(value.get("extra_body") or {}),
+            client=_choice(value.get("client"), "openai", ("openai", "ollama")),
         )
 
 
@@ -103,6 +105,28 @@ class KubernetesConfig:
         if config.pod_lifetime_sec is not None and config.pod_lifetime_sec <= 0:
             raise ValueError("pod_lifetime_sec must be positive")
         return config
+
+
+@dataclass(frozen=True)
+class DockerConfig:
+    binary: str = "docker"
+    memory_limit: str | None = None
+    start_timeout_sec: int = 900
+    keep_containers: bool = False
+    labels: dict[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "DockerConfig":
+        return cls(
+            binary=str(value.get("binary") or "docker"),
+            memory_limit=_optional_string(value.get("memory_limit")),
+            start_timeout_sec=int(value.get("start_timeout_sec", 900)),
+            keep_containers=bool(value.get("keep_containers", False)),
+            labels={
+                str(key): str(item)
+                for key, item in dict(value.get("labels") or {}).items()
+            },
+        )
 
 
 @dataclass(frozen=True)
@@ -155,6 +179,8 @@ class EvalConfig:
     resume_retry_error_contains: str | None = None
     cache_dir: Path = Path("~/.cache/frognano/harbor").expanduser()
     wandb: WandbConfig | None = None
+    runtime: str = "kubernetes"
+    docker: DockerConfig = field(default_factory=DockerConfig)
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "EvalConfig":
@@ -201,6 +227,10 @@ class EvalConfig:
             wandb=(
                 WandbConfig.from_dict(dict(wandb)) if isinstance(wandb, dict) else None
             ),
+            runtime=_choice(
+                value.get("runtime"), "kubernetes", ("kubernetes", "docker")
+            ),
+            docker=DockerConfig.from_dict(dict(value.get("docker") or {})),
         )
         for name in (
             "seeds_per_task",
@@ -228,6 +258,13 @@ class EvalConfig:
         if config.resume_retry_error_contains is not None and not config.resume:
             raise ValueError("resume_retry_error_contains requires resume: true")
         return config
+
+
+def _choice(value: Any, default: str, allowed: tuple[str, ...]) -> str:
+    text = str(value or default).strip().lower()
+    if text not in allowed:
+        raise ValueError(f"expected one of {allowed}, got {value!r}")
+    return text
 
 
 def _optional_string(value: Any) -> str | None:

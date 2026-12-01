@@ -4,6 +4,8 @@ from pathlib import Path
 from typing import Callable
 
 from frognano.datasets.harbor import load_harbor_dataset
+from frognano.datasets.local_harbor import PREFIX as LOCAL_PREFIX
+from frognano.datasets.local_harbor import load_local_harbor
 from frognano.datasets.patch_eval_verified import SOURCE as PATCH_EVAL_VERIFIED
 from frognano.datasets.patch_eval_verified import load_patch_eval_verified
 from frognano.datasets.source import DatasetSource
@@ -40,6 +42,8 @@ def load_dataset(
     task_ids: tuple[str, ...] = (),
     limit: int | None = None,
 ) -> list[dict]:
+    if name.startswith(LOCAL_PREFIX):
+        return load_local_harbor(name, task_ids=task_ids, limit=limit)
     source, loader = get_dataset(name)
     return loader(
         source,

@@ -54,6 +54,7 @@ target-version = ["py312"]
 profile = "black"
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 addopts = [
     "--cov=frognano",
     "--cov-report=term-missing",

@@ -1,0 +1,42 @@
+# Leaf-Local smoke preset: local Docker sandbox + Ollama on the same machine.
+# Differences from the upstream presets are deliberate and listed here:
+#   runtime docker (not Kubernetes); 32k served context, so max_context_tokens
+#   leaves one turn (8192) of headroom; Ollama client adapter; max_steps 50;
+#   chat_template_kwargs dropped because Ollama ignores it (thinking stays on).
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/local-smoke}
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/local-smoke
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 24576
+max_total_time_sec: 1800
+resume: true
+resume_retry_error_contains: null
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-32k}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900
