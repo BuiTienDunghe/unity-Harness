@@ -15,7 +15,7 @@ import tempfile
 import time
 import uuid
 from hashlib import sha256
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from kubernetes.client.exceptions import ApiException
@@ -674,7 +674,7 @@ class KubernetesTaskRuntime:
         timeout: int = 300,
     ) -> None:
         source_path = Path(source)
-        destination_path = Path(destination)
+        destination_path = PurePosixPath(destination)
         parent = str(destination_path.parent)
         arcname = destination_path.name
         if (

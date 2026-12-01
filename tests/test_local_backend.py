@@ -223,3 +223,18 @@ def test_local_harbor_rejects_unknown_ids():
             image_registry=None,
             task_ids=("nope",),
         )
+
+
+def test_copy_destination_is_posix_on_every_host(tmp_path, monkeypatch):
+    runtime = object.__new__(KubernetesTaskRuntime)
+    sent = []
+
+    def fake_exec(command, *, timeout, operation, input_text=None):
+        sent.append(command[2])
+        return "", 0
+
+    runtime._exec = fake_exec
+    source = tmp_path / "f.txt"
+    source.write_text("x")
+    runtime.copy_to_container(source, "/tmp/dir/f.txt")
+    assert "/tmp/dir/f.txt" in sent[0] and "\\" not in sent[0].split("mv --")[1]
