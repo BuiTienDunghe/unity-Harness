@@ -238,3 +238,29 @@ def test_copy_destination_is_posix_on_every_host(tmp_path, monkeypatch):
     source.write_text("x")
     runtime.copy_to_container(source, "/tmp/dir/f.txt")
     assert "/tmp/dir/f.txt" in sent[0] and "\\" not in sent[0].split("mv --")[1]
+
+
+def test_harbor_rmtree_removes_read_only_files(tmp_path, monkeypatch):
+    import os
+    import shutil
+    import stat
+
+    from frognano.datasets import harbor
+
+    packed = tmp_path / "stage" / ".git" / "objects" / "pack" / "pack-1.pack"
+    packed.parent.mkdir(parents=True)
+    packed.write_bytes(b"x")
+    os.chmod(packed, stat.S_IREAD)
+    real_rmtree = shutil.rmtree
+    handled = []
+
+    def windows_like_rmtree(path, *, onexc=None, **kwargs):
+        # Windows refuses to unlink read-only files; emulate that once.
+        assert onexc is not None
+        handled.append(packed)
+        onexc(os.unlink, str(packed), PermissionError())
+        real_rmtree(path, **kwargs)
+
+    monkeypatch.setattr(harbor.shutil, "rmtree", windows_like_rmtree)
+    harbor._rmtree(tmp_path / "stage")
+    assert handled and not (tmp_path / "stage").exists()

@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tomllib
 from dataclasses import dataclass
@@ -103,15 +104,18 @@ def materialize_source(source: DatasetSource, cache_dir: Path) -> Path:
         if selected.is_dir():
             return selected
     if root.exists():
-        shutil.rmtree(root)
+        _rmtree(root)
     root.parent.mkdir(parents=True, exist_ok=True)
     stage = root.with_name(f".{root.name}.tmp-{os.getpid()}")
     if stage.exists():
-        shutil.rmtree(stage)
+        _rmtree(stage)
     stage.mkdir()
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
         _git(stage, "init", "--quiet", env=env)
+        # Task files are shell scripts run in Linux containers: keep them byte-exact
+        # even where the user's git config converts line endings (Windows).
+        _git(stage, "config", "core.autocrlf", "false", env=env)
         _git(stage, "remote", "add", "origin", source.source_url, env=env)
         _git(
             stage,
@@ -130,15 +134,28 @@ def materialize_source(source: DatasetSource, cache_dir: Path) -> Path:
         resolved = _git(stage, "rev-parse", "HEAD", env=env, capture=True)
         if resolved.lower() != revision:
             raise ValueError(f"dataset resolved to {resolved}, expected {revision}")
-        shutil.rmtree(stage / ".git")
+        _rmtree(stage / ".git")
         (stage / ".frognano-source").write_text(f"{revision}\n")
         stage.rename(root)
     except BaseException:
-        shutil.rmtree(stage, ignore_errors=True)
+        _rmtree(stage, ignore_errors=True)
         raise
     if not selected.is_dir():
         raise FileNotFoundError(f"dataset subpath does not exist: {selected}")
     return selected
+
+
+def _rmtree(path: Path, *, ignore_errors: bool = False) -> None:
+    """shutil.rmtree that also removes read-only files (git packs on Windows)."""
+
+    def clear_readonly(function, target, _exc):
+        os.chmod(target, stat.S_IWRITE)
+        function(target)
+
+    if ignore_errors:
+        shutil.rmtree(path, ignore_errors=True)
+        return
+    shutil.rmtree(path, onexc=clear_readonly)
 
 
 def _git(

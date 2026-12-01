@@ -15,7 +15,10 @@ dataset: swebench_verified
 output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/swebench-verified-local
 cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
 image_digest_lock: sweb-v-20260904
-task_ids: [psf__requests-2317, psf__requests-1766, pytest-dev__pytest-5809]
+# psf__requests-2317/-1766 were dropped: their tests call live https://httpbin.org
+# and the 2014-era requests in the image cannot verify today's certificate chain,
+# so even the reference solution scores 0 (oracle check on the PC, 2026-12-01).
+task_ids: [pytest-dev__pytest-5809, pytest-dev__pytest-7432, django__django-11099]
 runtime: docker
 
 num_tasks: null
