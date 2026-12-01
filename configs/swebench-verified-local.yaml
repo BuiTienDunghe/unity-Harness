@@ -1,0 +1,54 @@
+# Leaf-Local S3 preset: a few SWE-bench Verified tasks through the upstream
+# swebench_verified dataset, image-digest lock and verifier, on local Docker +
+# Ollama. Goal: a full loop with no infrastructure errors, not a resolve rate.
+# Differences from the upstream presets are deliberate and listed here:
+#   runtime docker (not Kubernetes); 32k served context, so max_context_tokens
+#   leaves one turn (8192) of headroom; Ollama client adapter; max_steps 150 as
+#   upstream but max_total_time_sec 1800 (upstream 10800) to bound the smoke run;
+#   chat_template_kwargs dropped because Ollama ignores it (thinking stays on);
+#   Ollama ignores max_completion_tokens but honours max_tokens (probe 2), so the
+#   per-turn cap is repeated there. Ollama /v1 also ignores top_k from the request
+#   (probe 2): sampling parameters other than temperature/top_p must come from the
+#   served model's Modelfile to match the upstream presets. Phase 0 serves the
+#   *-32k-fn Ollama tags, whose Modelfiles carry this preset (top_k 20 included).
+dataset: swebench_verified
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/swebench-verified-local
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+image_digest_lock: sweb-v-20260904
+task_ids: [psf__requests-2317, psf__requests-1766, pytest-dev__pytest-5809]
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 1
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 150
+max_context_tokens: 24576
+max_total_time_sec: 1800
+resume: true
+resume_retry_error_contains: null
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-32k}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+docker:
+  memory_limit: 8G
+  keep_containers: false
+  start_timeout_sec: 900
