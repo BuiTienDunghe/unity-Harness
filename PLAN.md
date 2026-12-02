@@ -116,7 +116,8 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
   (`tasks/coin-arena-headless`, preset `configs/coin-arena-headless.yaml`). Leaf gốc chạy được trên task game mà không đổi
   harness: đây là baseline "Leaf không có tool Unity". Kiểm trên cloud qua DockerTaskRuntime: lời giải mẫu 10/10 ra 1, không
   sửa 10/10 ra 0, lời giải thay thế 5/5 ra 1, test nhìn thấy bắt 10/10 mutant, xoá/sửa `Assets/Tests` không lách được verifier.
-  Baseline Qwen3.5-4B (3 seed): 20/30 đạt; code 13/15, feature 6/6, **asset chỉ 1/9** (sai fileID/guid, làm hỏng YAML).
+  Baseline 3 seed: Qwen3.5-4B 20/30 đạt (asset 1/9: sai fileID/guid, làm hỏng YAML); Spark-X2.6-4B Q4 17/30 (asset 0/9:
+  đọc quá nhiều, hết context trước khi sửa). Target test của c4 quá yếu, chấm đạt một bản sửa sai.
   Xem [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md).
   Còn lại: evaluator Unity batchmode, F0–F4 và metric localization (cần bước 2).
 

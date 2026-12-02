@@ -67,7 +67,37 @@ Không có lỗi hạ tầng ở cả hai lượt.
 5. 9/30 episode của v2 dừng vì `max_context_len`, và một số episode có lượt suy luận 30k+ ký tự không gọi tool. Với task
    asset, context hết trước khi model sửa xong.
 
-## Spark
+## Spark-X2.6-4B Q4_K_M (v2, 61,4 phút)
 
-Lượt Spark BF16 bị dừng sau 2 episode theo yêu cầu (khoảng 7 phút/episode, một lượt suy luận chạm trần 8 192 token).
-Ollama không lượng tử hoá được từ GGUF BF16 có sẵn, nên Spark Q4_K_M đang chờ chọn cách làm.
+Bản BF16 chậm khoảng 7 phút/episode nên bị dừng sau 2 episode. Ollama không lượng tử hoá được từ GGUF, và PC chặn tải
+llama.cpp, nên dùng file `Spark-X2.6-4B-Q4_K_M.gguf` của `XHToken/Spark-X2.6-4B-GGUF@9d71677` (3,54 GB, tag
+`spark-x2.6-4b-xht-q4-fn`, cùng 7 tham số preset). Fact: file BF16 cùng repo trùng từng byte với blob BF16 đang dùng;
+bản Q4 giống về kiến trúc, tokenizer, chat template và shape của 290 tensor chung, nhưng có thêm `output.weight` (Q8_0)
+tách riêng. Suy luận: cùng weight, khác quy trình chuyển đổi; chưa chứng minh được từng bit.
+Tốc độ: 108 so với 44 token/giây khi sinh, VRAM đỉnh 5,1 so với 10,3 GB.
+
+| | Qwen3.5-4B Q4_K_M | Spark-X2.6-4B Q4_K_M |
+|---|---|---|
+| Đạt / đạt và không regression | 20/30 · 20/30 | 17/30 · 16/30 |
+| asset / code / feature | 1/9 · 13/15 · 6/6 | 0/9 · 12/15 · 5/6 |
+| Theo task (a1 a2 a3 c1 c2 c3 c4 c5 f1 f2) | 0 0 1 3 3 3 3 1 3 3 | 0 0 0 2 3 3 2 2 3 2 |
+| Kết thúc: agent / max_context_len | 19 / 9 | 16 / 14 |
+| Episode asset không sửa gì | 2/9 | 9/9 |
+| Tool output trung vị mỗi episode | ~28k ký tự | ~58k ký tự |
+| Đọc mã nguồn runner trong `/opt` | 2/30 | 11/30 |
+| Thời gian 30 episode | 49,7 phút | 61,4 phút |
+
+Hai model hỏng theo hai kiểu khác nhau. Qwen tới được file asset rồi sửa YAML sai. Spark đọc rộng (8–28 file mỗi
+episode, thường 3–5 file nguyên vẹn mỗi lượt) và hết 24,6k token context sau 10–23 bước, trước khi sửa gì: cả 9 episode
+asset không có một lần Edit nào. Không episode nào của Spark Q4 chạm `max_tokens_per_turn`, nên vấn đề là đọc quá nhiều
+chứ không phải nghĩ quá dài.
+
+Nhận định: với 3 seed, 17 so với 20 là tín hiệu yếu. Kết quả asset của Spark có lẽ phụ thuộc vào ngân sách context và cách
+đọc file (đọc cắt đoạn, context lớn hơn) nhiều hơn là vào kiến thức của model. Đây là giả thuyết, chưa kiểm.
+
+## Điểm cần sửa ở verifier
+
+Spark c4#0 được chấm đạt với bản sửa sai `Current = Math.Min(Current, 0);` (mọi đòn đánh đưa máu về 0): target
+`HealthClampsAtZeroAndDies` vẫn pass, chỉ có kiểm tra regression bắt được. Hai cách: dùng "đạt và không regression" làm metric
+chính, hoặc làm hidden test của c4 chặt hơn (kiểm máu sau một đòn đánh không chí mạng). Nên làm cả hai trước khi chạy thí
+nghiệm chính.
