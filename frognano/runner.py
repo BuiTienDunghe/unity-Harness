@@ -20,6 +20,7 @@ from frognano.datasets.harbor import apply_image_digest_lock
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.environment import LeafEnvironment
 from frognano.runtimes import KubernetesTaskRuntime
+from frognano.token_counter import configure_token_counter
 from frognano.wandb import WandbTracker
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,7 @@ def run_evaluation(config: EvalConfig) -> dict[str, Any]:
             f"model API key environment variable is unset: "
             f"{config.model.api_key_env}"
         )
+    token_counter = configure_token_counter(config.model)
     output_dir = config.output_dir.expanduser()
     output_dir.mkdir(parents=True, exist_ok=True)
     results_path = output_dir / "results.jsonl"
@@ -167,6 +169,7 @@ def run_evaluation(config: EvalConfig) -> dict[str, Any]:
             (jobs_total - len(completed)) / jobs_total if jobs_total else 0.0
         ),
         "duration_sec": time.time() - started,
+        "token_counter": token_counter,
     }
     _write_json(output_dir / "summary.json", summary)
     if tracker is not None:

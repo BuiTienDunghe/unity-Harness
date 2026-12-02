@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -264,3 +265,93 @@ def test_harbor_rmtree_removes_read_only_files(tmp_path, monkeypatch):
     monkeypatch.setattr(harbor.shutil, "rmtree", windows_like_rmtree)
     harbor._rmtree(tmp_path / "stage")
     assert handled and not (tmp_path / "stage").exists()
+
+
+def _model(**extra):
+    return _config(
+        model={"name": "qwen3.5-4b-32k-fn", "base_url": "http://h/v1", **extra}
+    ).model
+
+
+def _stub_loaders(monkeypatch, *, hf=(), tiktoken=()):
+    from frognano.harness.leaf import agent
+
+    monkeypatch.setattr(
+        agent,
+        "_load_huggingface_tokenizer",
+        lambda name: object() if name in hf else None,
+    )
+    monkeypatch.setattr(
+        agent,
+        "_load_tiktoken_encoding",
+        lambda name: object() if name in tiktoken else None,
+    )
+
+
+def test_model_tokenizer_is_optional_config():
+    assert _model().tokenizer is None
+    assert _model(tokenizer="  ").tokenizer is None
+    assert _model(tokenizer="Qwen/Qwen3.5-4B").tokenizer == "Qwen/Qwen3.5-4B"
+
+
+def test_configured_tokenizer_is_exported_for_leaf(monkeypatch):
+    from frognano.token_counter import configure_token_counter
+
+    monkeypatch.delenv("FROGNANO_TOKENIZER", raising=False)
+    _stub_loaders(monkeypatch, hf={"Qwen/Qwen3.5-4B"})
+    label = configure_token_counter(_model(tokenizer="Qwen/Qwen3.5-4B"))
+    assert label == "huggingface:Qwen/Qwen3.5-4B"
+    assert os.environ["FROGNANO_TOKENIZER"] == "Qwen/Qwen3.5-4B"
+
+
+def test_ollama_tag_without_tokenizer_warns_estimate(monkeypatch, caplog):
+    from frognano.token_counter import ESTIMATE, configure_token_counter
+
+    monkeypatch.delenv("FROGNANO_TOKENIZER", raising=False)
+    _stub_loaders(monkeypatch)
+    with caplog.at_level("WARNING"):
+        assert configure_token_counter(_model()) == ESTIMATE
+    assert "bytes/4" in caplog.text and "qwen3.5-4b-32k-fn" in caplog.text
+
+
+def test_env_tokenizer_still_works_without_config(monkeypatch):
+    from frognano.token_counter import configure_token_counter
+
+    monkeypatch.setenv("FROGNANO_TOKENIZER", "o200k_base")
+    _stub_loaders(monkeypatch, tiktoken={"o200k_base"})
+    assert configure_token_counter(_model()) == "tiktoken:o200k_base"
+
+
+def test_configured_tokenizer_overrides_env_with_warning(monkeypatch, caplog):
+    from frognano.token_counter import configure_token_counter
+
+    monkeypatch.setenv("FROGNANO_TOKENIZER", "o200k_base")
+    _stub_loaders(monkeypatch, hf={"Qwen/Qwen3.5-4B"}, tiktoken={"o200k_base"})
+    with caplog.at_level("WARNING"):
+        label = configure_token_counter(_model(tokenizer="Qwen/Qwen3.5-4B"))
+    assert label == "huggingface:Qwen/Qwen3.5-4B"
+    assert "overrides" in caplog.text
+
+
+def test_summary_records_token_counter(tmp_path, monkeypatch):
+    from frognano import runner
+
+    config = _config(
+        output_dir=str(tmp_path), model={"name": "m", "base_url": "http://h/v1"}
+    )
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
+    monkeypatch.setattr(runner, "load_dataset", lambda *a, **k: [{"instance_id": "t"}])
+    monkeypatch.setattr(
+        runner, "configure_token_counter", lambda model: "huggingface:m"
+    )
+    monkeypatch.setattr(
+        runner,
+        "_run_job",
+        lambda *a: {
+            "instance_id": "t",
+            "seed": 0,
+            "status": "completed",
+            "reward": 1.0,
+        },
+    )
+    assert runner.run_evaluation(config)["token_counter"] == "huggingface:m"

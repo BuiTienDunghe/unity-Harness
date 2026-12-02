@@ -38,6 +38,9 @@ class ModelConfig:
     parallel_tool_calls: bool = True
     extra_body: dict[str, Any] = field(default_factory=dict)
     client: str = "openai"
+    # Leaf-Local: Hugging Face tokenizer id (or tiktoken name) used to count
+    # context tokens when the served model name is not one, e.g. an Ollama tag.
+    tokenizer: str | None = None
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -59,6 +62,7 @@ class ModelConfig:
             parallel_tool_calls=bool(value.get("parallel_tool_calls", True)),
             extra_body=dict(value.get("extra_body") or {}),
             client=_choice(value.get("client"), "openai", ("openai", "ollama")),
+            tokenizer=_optional_string(value.get("tokenizer")),
         )
 
 
