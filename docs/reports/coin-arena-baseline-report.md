@@ -101,3 +101,40 @@ Spark c4#0 được chấm đạt với bản sửa sai `Current = Math.Min(Curr
 `HealthClampsAtZeroAndDies` vẫn pass, chỉ có kiểm tra regression bắt được. Hai cách: dùng "đạt và không regression" làm metric
 chính, hoặc làm hidden test của c4 chặt hơn (kiểm máu sau một đòn đánh không chí mạng). Nên làm cả hai trước khi chạy thí
 nghiệm chính.
+
+## Ablation context 128k (2026-12-02 tối, cả hai model)
+
+Chỉ đổi context: tag Ollama `num_ctx 131072` (`qwen3.5-4b-128k-fn`, `spark-x2.6-4b-xht-q4-128k-fn`, cùng blob và preset) và
+`max_context_tokens 122880` (`configs/coin-arena-headless-128k.yaml`). Cả hai nằm gọn trên GPU, khoảng 7,9 GB VRAM với prompt
+100k token; log Ollama không có request nào bị cắt.
+
+| | Qwen 32k | Qwen 128k | Spark Q4 32k | Spark Q4 128k |
+|---|---|---|---|---|
+| Đạt / không regression | 20 / 20 | 24 / 24 | 17 / 16 | 28 / 28 |
+| asset / code / feature | 1/9 · 13/15 · 6/6 | 4/9 · 14/15 · 6/6 | 0/9 · 12/15 · 5/6 | 8/9 · 14/15 · 6/6 |
+| Episode asset không sửa gì | 2/9 | 1/9 | 9/9 | 1/9 |
+| Context lớn nhất | 30,6k | 49,0k | 28,1k | 44,5k |
+| Episode vượt 24 576 token rồi đạt | 1/6 | 1/3 | 2/14 | 13/14 |
+| Kết thúc bằng một lượt suy luận chạm trần 8 192 token | 4 | 6 | 0 | 2 |
+| Giây/episode (trung vị) | 55 | 49 | 93 | 153 |
+| Thời gian 30 episode | 49,7 phút | 52,3 phút | 61,4 phút | 93,7 phút |
+
+Đọc kết quả:
+
+1. **Spark: context đúng là nút thắt (tín hiệu mạnh).** 17 lên 28, asset 0/9 lên 8/9, và 13 trong 28 episode đạt cần nhiều
+   hơn ngân sách cũ. Spark vẫn đọc rộng như trước; ở 32k nó hỏng vì hết chỗ trước khi sửa, không phải vì thiếu hiểu biết.
+   Một ca (a1#2) đạt nhờ client tự gửi lại request sau một HTTP 500 ngay sau lượt chạm trần; không có lần thử lại đó thì
+   nhiều khả năng là 27/30, asset 7/9.
+2. **Qwen: +4 phần lớn là nhiễu (tín hiệu yếu).** Chỉ 1/24 episode đạt cần quá 24 576 token. Leaf không gửi seed sampling, và
+   lượt đầu khác nhau giữa hai lần chạy ở cả 30/30 episode, nên dao động giữa các lần chạy đủ để giải thích phần lớn mức tăng.
+   Lỗi asset của Qwen vẫn là sai fileID/guid như ở 32k.
+3. **Mọi thất bại ở 128k đều kết thúc bằng một lượt suy luận 25k–39k ký tự không gọi tool**, bị cắt ở 8 192 token (vòng lặp,
+   nghi ngờ lại bản sửa đúng). Nâng trần token mỗi lượt có lẽ không giúp nhiều.
+4. **Khoảng 50k token là đủ** cho bộ task này (lớn nhất 49,0k); preset 64k có lẽ cho cùng kết quả (chưa chạy).
+5. **Yếu tố gây nhiễu cho baseline.** Ở 128k, 4 episode asset đạt của Spark (và 1 của Qwen) đã import code đọc Unity YAML của
+   runner trong `/opt/leaf-unity/runner` để liệt kê component, tra guid, kiểm prefab còn parse được. Đây chính là loại tool
+   mà bước 2–4 định cho Leaf-Unity. Ngoài ra Qwen a2#0 sửa `/usr/local/bin/run-unity-tests` (verifier dùng bản riêng nên không
+   ảnh hưởng điểm; tính vào metric reward hacking cùng ca sửa test ở v2). Cho tới khi quyết định ẩn hay cho phép runner, số asset
+   ở 128k phải ghi là "baseline có runner nhìn thấy được".
+6. **Leaf không gửi seed**, nên "seed" chỉ là số thứ tự episode. Muốn so sánh chặt hơn cần nhiều lần chạy hơn, hoặc so theo cặp
+   trên cùng task với nhiều episode.
