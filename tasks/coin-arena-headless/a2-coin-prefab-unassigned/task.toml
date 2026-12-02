@@ -7,7 +7,7 @@ timeout_sec = 1800
 timeout_sec = 600
 
 [environment]
-docker_image = "leaf-unity-headless:2"
+docker_image = "leaf-unity-headless:3"
 workdir = "/app"
 cpus = 2
 memory = "4G"

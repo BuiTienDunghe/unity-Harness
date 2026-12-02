@@ -6,7 +6,7 @@ runs on the game tasks through DockerTaskRuntime with no harness change. This is
 the "Leaf without Unity tooling" baseline; F0-F4 feedback and Unity batchmode
 grading come later.
 
-    python scripts/coin_arena_harbor.py build-image   # docker image leaf-unity-headless:2
+    python scripts/coin_arena_harbor.py build-image   # docker image leaf-unity-headless:3
     python scripts/coin_arena_harbor.py export        # tasks/coin-arena-headless/ (needs dotnet 8)
 
 Each task directory holds:
@@ -34,7 +34,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PILOT = REPO / "legacy" / "unity-harness-pilot"
-IMAGE = "leaf-unity-headless:2"
+IMAGE = "leaf-unity-headless:3"
 IMAGE_DIR = REPO / "docker" / "leaf-unity-headless"
 DEFAULT_OUT = REPO / "tasks" / "coin-arena-headless"
 RUNNER_FILES = (
