@@ -1,0 +1,54 @@
+# Coin-arena (legacy pilot) tasks as Harbor tasks, graded headless (dotnet + NUnit
+# in the leaf-unity-headless image; build it once with
+# `python scripts/coin_arena_harbor.py build-image`). Upstream Leaf, no Unity tools,
+# no F0-F4 feedback: the "Leaf without Unity tooling" baseline of PLAN.md step 3.
+# Same runtime/model/sampling choices as local-smoke.yaml. Differences from the
+# legacy pilot run: Leaf's own tools and loop (bash, read/edit, no asset_* tools,
+# YAML may be edited as text), max_steps 50 instead of 30 turns, no turns-left note.
+# PlayMode target tests cannot run headless and are skipped, as in the pilot.
+#
+# 128k variant (context ablation, 2026-12-02): identical except the served context
+# (Ollama tags with num_ctx 131072: qwen3.5-4b-128k-fn, spark-x2.6-4b-xht-q4-128k-fn)
+# and max_context_tokens 122880 (one 8192-token turn of headroom, as at 32k).
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/coin-arena-headless}
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/coin-arena-headless-128k
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: 1800
+resume: true
+resume_retry_error_contains: null
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  # Context tokens: Hugging Face tokenizer id. Empty = FROGNANO_TOKENIZER, else the
+  # verified table in frognano/token_counter.py (qwen3.5-4b*, spark-x2.6-4b*), else a
+  # bytes/4 estimate with a warning. summary.json records which one was used.
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900
