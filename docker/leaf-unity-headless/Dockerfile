@@ -19,4 +19,10 @@ COPY run-unity-tests /usr/local/bin/run-unity-tests
 RUN chmod +x /usr/local/bin/run-unity-tests \
     && PYTHONPATH=/opt/leaf-unity/runner python3 -c \
        "from harness.backends.headless import HeadlessBackend; HeadlessBackend()._ensure_template()"
+# Small models often type ./run-unity-tests from the project root (Phase 0 coin-arena
+# baseline, 2026-12-02): keep a wrapper there too. The task workspace is unpacked
+# into /app on top of it.
+RUN mkdir -p /app \
+    && printf '#!/bin/sh\nexec /usr/local/bin/run-unity-tests "$@"\n' > /app/run-unity-tests \
+    && chmod +x /app/run-unity-tests
 WORKDIR /app

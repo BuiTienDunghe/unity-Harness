@@ -27,7 +27,7 @@ def test_tasks_load_as_offline_local_harbor_tasks():
     )
     assert sorted(t["instance_id"] for t in tasks) == IDS
     for task in tasks:
-        assert task["docker_image"] == "leaf-unity-headless:1"
+        assert task["docker_image"] == "leaf-unity-headless:2"
         assert task["agent_network_mode"] == "no-network"
         assert task["verifier_network_mode"] == "no-network"
         assert task["repo_path"] == "/app"

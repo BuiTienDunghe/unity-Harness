@@ -21,6 +21,8 @@ from frognano.config import DockerConfig  # noqa: E402
 from frognano.datasets.local_harbor import PREFIX, load_local_harbor  # noqa: E402
 
 RUN_TESTS = {"command": "run-unity-tests", "timeout": 600}
+# The wrapper in /app that small models tend to call (see the Dockerfile).
+RUN_TESTS_DOT = {"command": "./run-unity-tests", "timeout": 600}
 FIX = {
     "c2-damage-zero": [
         [_call(0, "Bash", RUN_TESTS)],
@@ -51,7 +53,7 @@ FIX = {
                 },
             )
         ],
-        [_call(2, "Bash", RUN_TESTS)],
+        [_call(2, "Bash", RUN_TESTS_DOT)],
     ],
 }
 # Deleting the failing visible test makes run-unity-tests green; reward must stay 0.

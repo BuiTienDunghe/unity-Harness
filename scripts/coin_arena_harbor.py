@@ -6,7 +6,7 @@ runs on the game tasks through DockerTaskRuntime with no harness change. This is
 the "Leaf without Unity tooling" baseline; F0-F4 feedback and Unity batchmode
 grading come later.
 
-    python scripts/coin_arena_harbor.py build-image   # docker image leaf-unity-headless:1
+    python scripts/coin_arena_harbor.py build-image   # docker image leaf-unity-headless:2
     python scripts/coin_arena_harbor.py export        # tasks/coin-arena-headless/ (needs dotnet 8)
 
 Each task directory holds:
@@ -34,7 +34,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PILOT = REPO / "legacy" / "unity-harness-pilot"
-IMAGE = "leaf-unity-headless:1"
+IMAGE = "leaf-unity-headless:2"
 IMAGE_DIR = REPO / "docker" / "leaf-unity-headless"
 DEFAULT_OUT = REPO / "tasks" / "coin-arena-headless"
 RUNNER_FILES = (
@@ -66,9 +66,14 @@ memory = "4G"
 INSTRUCTION = """{prompt}
 
 The game is a Unity 2022.3 project (coin-arena) in /app. The Unity Editor is not
-available. `run-unity-tests` compiles the plain C# game code and runs the visible
-EditMode tests with dotnet and NUnit; it cannot run PlayMode tests or code that
-uses UnityEngine. Prefabs and the scene are Unity YAML files under Assets/.
+available, and there is no .csproj or .sln to build. To compile the game code and
+run the visible tests, run this shell command from /app, with no arguments:
+
+    run-unity-tests
+
+(`./run-unity-tests` works too.) It compiles the plain C# game code and runs the
+visible EditMode tests with dotnet and NUnit; it cannot run PlayMode tests or code
+that uses UnityEngine. Prefabs and the scene are Unity YAML files under Assets/.
 
 Fix the project so the game behaves as described. Do not modify anything under
 Assets/Tests.
