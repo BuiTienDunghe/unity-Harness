@@ -1,0 +1,24 @@
+# Same pilot on the headless backend (dotnet + NUnit, no Unity Editor). Use it to debug the
+# harness and models on a machine without Unity. PlayMode targets are not evaluated here.
+name: pilot-headless
+tasks: tasks/pilot
+task_ids: null
+seeds: [0, 1, 2]
+conditions: [F2, F4]
+toolset: leaf-unity
+max_turns: 30
+inject_turns: true
+context_tokens: 24000     # keep below the server's context window (Ollama: set num_ctx, e.g. 32768)
+runs_dir: runs
+backend:
+  type: headless
+models:
+  - name: qwen3.5-4b
+    base_url: http://localhost:11434/v1
+    model: qwen3.5-4b-32k   # Ollama tag with num_ctx 32768 (see README)
+    temperature: 0.6
+    max_tokens: 2048
+gonogo:
+  min_easy_success: null
+  max_median_episode_s: null
+  max_harness_failure_share: null

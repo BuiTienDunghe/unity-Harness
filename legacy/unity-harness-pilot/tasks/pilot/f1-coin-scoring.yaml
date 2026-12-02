@@ -1,0 +1,14 @@
+id: f1-coin-scoring
+kind: feature
+game: coin-arena
+difficulty: medium
+prompt: |
+  Feature request: collecting a coin must add that coin's value to the player's score.
+  Right now coins are removed when touched but nothing is counted.
+mutations:
+  - kind: code
+    operator: delete_statement
+    file: Assets/Scripts/Core/GameSimulation.cs
+    anchor: "                    Score.AddCoin(coin.Value);\n"
+    keep: ""
+target_tests: [TwoCoinsGiveTwoPoints, ReachingTargetWinsAndNotBefore]

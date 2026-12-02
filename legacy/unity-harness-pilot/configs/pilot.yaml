@@ -1,0 +1,38 @@
+# Pilot 2 tuần: đo điểm sàn của model 4B và thời gian thực của mỗi task.
+name: pilot
+tasks: tasks/pilot
+task_ids: null            # null = all 10 pilot tasks
+seeds: [0, 1, 2]
+conditions: [F2, F4]      # richest runtime evidence (F4) vs counterexample only (F2); add F0/F1/F3 when needed
+toolset: leaf-unity       # "leaf" = baseline without Unity tools
+max_turns: 30
+inject_turns: true
+context_tokens: 24000     # keep below the server's context window (Ollama: set num_ctx, e.g. 32768)
+keep_workspace: false
+runs_dir: runs
+
+backend:
+  type: unity             # unity | headless
+  unity_path: null        # null = UNITY_EDITOR_PATH env var or auto-detect in Unity Hub
+  library_cache: ~/.cache/leaf-unity/Library-coin-arena
+  timeout_s: 900
+
+models:
+  - name: qwen3.5-4b
+    base_url: http://localhost:11434/v1   # Ollama; vLLM is usually http://localhost:8000/v1
+    model: qwen3.5-4b-32k   # Ollama tag with num_ctx 32768 (see README)
+    temperature: 0.6
+    max_tokens: 2048
+    timeout_s: 600
+  # - name: qwen3.5-2b
+  #   base_url: http://localhost:11434/v1
+  #   model: qwen3.5:2b
+  # - name: frognano-4b
+  #   base_url: http://localhost:8000/v1
+  #   model: FrogNano-4B
+
+# Ngưỡng GO/NO-GO phải chốt TRƯỚC khi chạy (kế hoạch, mục Pilot). null = chưa chốt.
+gonogo:
+  min_easy_success: null          # ví dụ 0.2 = 20% episode dễ thành công
+  max_median_episode_s: null      # ví dụ 600
+  max_harness_failure_share: null # ví dụ 0.5

@@ -1,0 +1,19 @@
+id: f2-dead-cannot-attack
+kind: feature
+game: coin-arena
+difficulty: easy
+prompt: |
+  Feature request: a character whose health has reached zero must not be able to attack
+  any more. Currently a dead enemy standing next to the player keeps hitting.
+mutations:
+  - kind: code
+    operator: remove_conjunct
+    file: Assets/Scripts/Core/CombatRules.cs
+    anchor: "return attackerAlive && cooldownRemaining <= 0f;"
+target_tests: [DeadCharactersCannotAttack]
+alt_fixes:
+  - - tool: edit
+      args:
+        path: Assets/Scripts/Core/CombatRules.cs
+        old: "return cooldownRemaining <= 0f;"
+        new: "if (!attackerAlive) { return false; } return cooldownRemaining <= 0f;"

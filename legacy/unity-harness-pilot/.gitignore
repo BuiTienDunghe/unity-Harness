@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+runs/
+.pytest_cache/
+games/**/Library/
+games/**/Temp/
+games/**/Logs/
+games/**/obj/
+games/**/UserSettings/
+games/**/*.csproj
+games/**/*.sln

@@ -1,0 +1,19 @@
+id: c1-collision-inverted
+kind: code
+game: coin-arena
+difficulty: easy
+prompt: |
+  Bug report: walking into a coin does not pick it up, but coins far away from the
+  player vanish on their own as soon as the round starts.
+mutations:
+  - kind: code
+    operator: relational_flip
+    file: Assets/Scripts/Core/CollisionRules.cs
+    anchor: "return Vec2.Distance(a, b) <= radiusA + radiusB;"
+target_tests: [CoinOnContactBoundaryIsCollected, TwoCoinsGiveTwoPoints]
+alt_fixes:
+  - - tool: edit
+      args:
+        path: Assets/Scripts/Core/CollisionRules.cs
+        old: "return Vec2.Distance(a, b) > radiusA + radiusB;"
+        new: "return !(Vec2.Distance(a, b) > radiusA + radiusB);"

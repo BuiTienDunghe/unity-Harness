@@ -1,0 +1,18 @@
+id: c4-health-negative
+kind: code
+game: coin-arena
+difficulty: easy
+prompt: |
+  Bug report: after a big hit the health display shows negative numbers such as -40.
+mutations:
+  - kind: code
+    operator: remove_clamp
+    file: Assets/Scripts/Core/HealthModel.cs
+    anchor: "Current = Math.Max(0, Current - amount);"
+target_tests: [HealthClampsAtZeroAndDies]
+alt_fixes:
+  - - tool: edit
+      args:
+        path: Assets/Scripts/Core/HealthModel.cs
+        old: "Current = Current - amount;"
+        new: "Current = Current - amount < 0 ? 0 : Current - amount;"

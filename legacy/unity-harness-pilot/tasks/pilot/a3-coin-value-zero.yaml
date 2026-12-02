@@ -1,0 +1,16 @@
+id: a3-coin-value-zero
+kind: asset
+game: coin-arena
+difficulty: hard
+prompt: |
+  Bug report: coins disappear when the player touches them, but the score stays at 0,
+  so the round can never be won.
+mutations:
+  - kind: asset
+    operator: set_scalar
+    asset: Assets/Prefabs/Coin.prefab
+    object: Coin
+    component: Coin
+    field: value
+    value: 0
+target_tests: [ConfigMatchesDesignSpec, TwoCoinsGiveTwoPoints, WalkingOntoCoinScoresInScene]
