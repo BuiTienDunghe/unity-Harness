@@ -116,6 +116,8 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
   (`tasks/coin-arena-headless`, preset `configs/coin-arena-headless.yaml`). Leaf gốc chạy được trên task game mà không đổi
   harness: đây là baseline "Leaf không có tool Unity". Kiểm trên cloud qua DockerTaskRuntime: lời giải mẫu 10/10 ra 1, không
   sửa 10/10 ra 0, lời giải thay thế 5/5 ra 1, test nhìn thấy bắt 10/10 mutant, xoá/sửa `Assets/Tests` không lách được verifier.
+  Baseline Qwen3.5-4B (3 seed): 20/30 đạt; code 13/15, feature 6/6, **asset chỉ 1/9** (sai fileID/guid, làm hỏng YAML).
+  Xem [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md).
   Còn lại: evaluator Unity batchmode, F0–F4 và metric localization (cần bước 2).
 
 **4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
@@ -162,7 +164,8 @@ cũ trong image không xác minh được (lời giải mẫu cũng ra reward 0)
 ## Tài liệu
 
 - Báo cáo: [docs/reports/pilot-headless-report.md](docs/reports/pilot-headless-report.md),
-  [docs/reports/phase0c-report.md](docs/reports/phase0c-report.md), [docs/reports/phase0d-report.md](docs/reports/phase0d-report.md)
+  [docs/reports/phase0c-report.md](docs/reports/phase0c-report.md), [docs/reports/phase0d-report.md](docs/reports/phase0d-report.md),
+  [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md)
 - Paper chính: [FrogNano](https://arxiv.org/abs/2609.07925), [LocAgent](https://arxiv.org/abs/2503.09089),
   [Unity Insight](https://arxiv.org/abs/2609.27585), [GameGen-Verifier](https://arxiv.org/abs/2605.07442),
   [GameLogicBench](https://arxiv.org/abs/2609.21562), [Feedback That Backfires](https://arxiv.org/abs/2608.23651),
