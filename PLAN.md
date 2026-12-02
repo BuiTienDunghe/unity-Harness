@@ -79,7 +79,7 @@ docs/reports/                 Báo cáo pilot headless và Phase 0c
 Nhánh và tag:
 
 - `main`: phát triển.
-- `upstream-main` và tag `upstream-880dc67`: FrogNano gốc ở commit 880dc67 (27/10/2026). `git diff upstream-880dc67 -- frognano tests`
+- `upstream-main`: FrogNano gốc ở commit 880dc67 (27/10/2026), không phát triển trên nhánh này. `git diff upstream-main -- frognano tests`
   cho thấy toàn bộ thay đổi của nhóm trên Leaf.
 
 ## Lộ trình
