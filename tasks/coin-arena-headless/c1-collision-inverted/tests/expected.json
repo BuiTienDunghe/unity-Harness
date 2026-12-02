@@ -1,0 +1,29 @@
+{
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "difficulty": "easy",
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/CollisionRules.cs",
+   "kind": "code",
+   "symbol": "CollisionRules.Overlaps"
+  }
+ ],
+ "kind": "code",
+ "target_tests": [
+  "CoinOnContactBoundaryIsCollected",
+  "TwoCoinsGiveTwoPoints"
+ ],
+ "task": "c1-collision-inverted"
+}

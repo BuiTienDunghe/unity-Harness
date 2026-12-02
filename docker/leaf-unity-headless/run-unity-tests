@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Compile and run a Unity project's headless-capable tests (dotnet + NUnit).
+
+Usage: run-unity-tests [PROJECT_DIR]   (default: current directory)
+
+Runs Assets/Scripts/Core plus the visible EditMode tests. The Unity Editor is not
+available: PlayMode tests and code that uses UnityEngine/UnityEditor are not
+compiled or run. Asset settings (prefabs, scene) are read from the serialized
+YAML the same way AssetConfigLoader.Build reads them in Unity.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/opt/leaf-unity/runner")
+from harness.backends.headless import HeadlessBackend  # noqa: E402
+
+project = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+if not (project / "Assets").is_dir():
+    sys.exit(f"{project} has no Assets/ directory")
+result = HeadlessBackend().run_tests(project, ["visible"])
+if result.compile_errors:
+    print(f"COMPILE FAILED ({len(result.compile_errors)} errors)")
+    for error in result.compile_errors[:20]:
+        print(f"  {error.file}({error.line}): error {error.code}: {error.message}")
+    sys.exit(1)
+failing = result.failing()
+passed = sum(test.outcome == "passed" for test in result.tests)
+for test in result.tests:
+    print(f"[{test.outcome.upper()}] {test.name}")
+    if test.outcome in ("failed", "error"):
+        for line in (test.message + "\n" + test.stack).strip().splitlines()[:12]:
+            print(f"    {line}")
+if result.skipped_note:
+    print(result.skipped_note)
+print(f"{passed} passed, {len(failing)} failed, {len(result.tests)} total")
+if not result.tests:
+    print("No tests ran. Tail of the build log:")
+    print(result.log[-2000:])
+sys.exit(0 if result.tests and not failing else 1)

@@ -1,0 +1,41 @@
+{
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "difficulty": "medium",
+ "fault_locations": [
+  {
+   "component": "Health",
+   "file": "Assets/Prefabs/Player.prefab",
+   "kind": "asset",
+   "object": "Player"
+  },
+  {
+   "file": "Assets/Scripts/PlayerController.cs",
+   "kind": "code",
+   "symbol": "PlayerController"
+  },
+  {
+   "file": "Assets/Scripts/AssetConfigLoader.cs",
+   "kind": "code",
+   "symbol": "AssetConfigLoader.Build"
+  }
+ ],
+ "kind": "asset",
+ "target_tests": [
+  "ConfigMatchesDesignSpec",
+  "TwoCoinsGiveTwoPoints",
+  "SceneStartsAndSpawnsPlayerWithHealth"
+ ],
+ "task": "a1-player-missing-health"
+}

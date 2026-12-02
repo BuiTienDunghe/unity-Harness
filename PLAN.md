@@ -71,6 +71,8 @@ frognano/                     Leaf upstream + phần Leaf-Local (xem Phase 0)
   token_counter.py            model.tokenizer -> FROGNANO_TOKENIZER, cảnh báo khi đếm token rơi về bytes/4
 configs/                      local-smoke.yaml (S1/S2), swebench-verified-local.yaml (S3)
 tasks/local-smoke/            2 task Harbor nhỏ cho smoke test S1/S2
+tasks/coin-arena-headless/    10 task pilot coin-arena dạng Harbor, chấm headless (sinh bởi scripts/coin_arena_harbor.py)
+docker/leaf-unity-headless/   Image dotnet 8 + NUnit (restore sẵn, chạy offline) + lệnh run-unity-tests cho agent
 scripts/                      smoke_scripted.py (S1 không cần model), oracle_check.py (kiểm verifier bằng lời giải mẫu)
 scripts/phase0/               Probe Ollama đã dùng để audit
 legacy/unity-harness-pilot/   Harness pilot đầu tiên (coin-arena, 10 task, mutation, evaluator, F0-F4), giữ nguyên lịch sử
@@ -110,6 +112,12 @@ reward hacking. Editor phải mở sẵn (unity-mcp nối qua HTTP tới Editor 
 **3. Chuyển benchmark của pilot vào fork.** coin-arena, mutation engine, task, evaluator ngoài (batchmode trên bản sao
 workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thành một preset. Chạy lại kiểm chứng verifier trên Unity thật.
 
+  Nửa đầu đã làm (2026-12-02, không cần Unity): 10 task coin-arena thành task Harbor chấm bằng backend headless trong Docker
+  (`tasks/coin-arena-headless`, preset `configs/coin-arena-headless.yaml`). Leaf gốc chạy được trên task game mà không đổi
+  harness: đây là baseline "Leaf không có tool Unity". Kiểm trên cloud qua DockerTaskRuntime: lời giải mẫu 10/10 ra 1, không
+  sửa 10/10 ra 0, lời giải thay thế 5/5 ra 1, test nhìn thấy bắt 10/10 mutant, xoá/sửa `Assets/Tests` không lách được verifier.
+  Còn lại: evaluator Unity batchmode, F0–F4 và metric localization (cần bước 2).
+
 **4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
 (file/class/method/field, cạnh contain/invoke/inherit, parse bằng tree-sitter-c-sharp), nút asset theo Unity Insight
 (asset/GameObject/component/field/nested prefab). Ba tool `search_entity` / `traverse_graph` / `retrieve_entity`.
@@ -141,8 +149,11 @@ uv venv --python 3.12 && uv pip install -e ".[dev]"
 git config core.autocrlf false
 export OPENAI_API_KEY=ollama           # giá trị bất kỳ, thiếu thì CLI dừng
 python scripts/smoke_scripted.py       # S1, không cần model
+python scripts/coin_arena_harbor.py build-image                                # image headless cho task coin-arena
+python scripts/smoke_coin_arena.py     # S1 trên task coin-arena, không cần model
 frognano-eval run --config configs/local-smoke.yaml               # S2
 frognano-eval run --config configs/swebench-verified-local.yaml   # S3
+frognano-eval run --config configs/coin-arena-headless.yaml       # baseline Leaf trên 10 task coin-arena
 ```
 
 Lưu ý: task `psf__requests-*` của SWE-bench Verified dùng không được ở local, vì test gọi httpbin thật qua TLS và bộ CA

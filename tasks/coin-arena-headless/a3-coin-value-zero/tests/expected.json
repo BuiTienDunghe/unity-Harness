@@ -1,0 +1,32 @@
+{
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "difficulty": "hard",
+ "fault_locations": [
+  {
+   "component": "Coin",
+   "field": "value",
+   "file": "Assets/Prefabs/Coin.prefab",
+   "kind": "asset",
+   "object": "Coin"
+  }
+ ],
+ "kind": "asset",
+ "target_tests": [
+  "ConfigMatchesDesignSpec",
+  "TwoCoinsGiveTwoPoints",
+  "WalkingOntoCoinScoresInScene"
+ ],
+ "task": "a3-coin-value-zero"
+}

@@ -1,0 +1,37 @@
+{
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "difficulty": "medium",
+ "fault_locations": [
+  {
+   "component": "GameManager",
+   "field": "coinPrefab",
+   "file": "Assets/Scenes/Main.unity",
+   "kind": "asset",
+   "object": "GameManager"
+  },
+  {
+   "file": "Assets/Scripts/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.Start"
+  }
+ ],
+ "kind": "asset",
+ "target_tests": [
+  "ConfigMatchesDesignSpec",
+  "TwoCoinsGiveTwoPoints",
+  "WalkingOntoCoinScoresInScene"
+ ],
+ "task": "a2-coin-prefab-unassigned"
+}
