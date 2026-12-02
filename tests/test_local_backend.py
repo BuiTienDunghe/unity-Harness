@@ -355,3 +355,51 @@ def test_summary_records_token_counter(tmp_path, monkeypatch):
         },
     )
     assert runner.run_evaluation(config)["token_counter"] == "huggingface:m"
+
+
+@pytest.mark.parametrize(
+    ("tag", "expected"),
+    [
+        ("qwen3.5-4b-32k-fn", "Qwen/Qwen3.5-4B"),
+        ("qwen3.5:4b", "Qwen/Qwen3.5-4B"),
+        ("spark-x2.6-4b-32k-fn", "XHToken/Spark-X2.6-4B"),
+        ("SparkLLM/Spark-X2.6-4B", "XHToken/Spark-X2.6-4B"),
+        ("qwen3.5-2b", None),
+        ("frognano-4b-32k-fn", None),
+    ],
+)
+def test_known_ollama_tokenizers(tag, expected):
+    from frognano.token_counter import known_ollama_tokenizer
+
+    assert known_ollama_tokenizer(tag) == expected
+
+
+def test_ollama_client_uses_verified_tokenizer_table(monkeypatch):
+    from frognano.token_counter import configure_token_counter
+
+    monkeypatch.delenv("FROGNANO_TOKENIZER", raising=False)
+    _stub_loaders(monkeypatch, hf={"XHToken/Spark-X2.6-4B"})
+    model = _config(
+        model={
+            "name": "spark-x2.6-4b-32k-fn",
+            "base_url": "http://h/v1",
+            "client": "ollama",
+        }
+    ).model
+    assert configure_token_counter(model) == "huggingface:XHToken/Spark-X2.6-4B"
+    assert os.environ["FROGNANO_TOKENIZER"] == "XHToken/Spark-X2.6-4B"
+
+
+def test_explicit_env_beats_tokenizer_table(monkeypatch):
+    from frognano.token_counter import configure_token_counter
+
+    monkeypatch.setenv("FROGNANO_TOKENIZER", "o200k_base")
+    _stub_loaders(monkeypatch, hf={"Qwen/Qwen3.5-4B"}, tiktoken={"o200k_base"})
+    model = _config(
+        model={
+            "name": "qwen3.5-4b-32k-fn",
+            "base_url": "http://h/v1",
+            "client": "ollama",
+        }
+    ).model
+    assert configure_token_counter(model) == "tiktoken:o200k_base"

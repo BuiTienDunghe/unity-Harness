@@ -9,7 +9,8 @@ bytes/4 estimate, which is what the ``max_context_len`` stop then uses
 (Phase 0c, 2026-12-01).
 
 This module does not change how Leaf counts. It lets an eval config name the
-tokenizer (``model.tokenizer``), exports it as ``FROGNANO_TOKENIZER`` for the
+tokenizer (``model.tokenizer``), falls back to a short table of verified Ollama
+tags, exports it as ``FROGNANO_TOKENIZER`` for the
 run, probes which branch Leaf will take, warns when that is the estimate, and
 returns a label recorded in ``summary.json``.
 """
@@ -26,19 +27,42 @@ logger = logging.getLogger(__name__)
 ENV_VAR = "FROGNANO_TOKENIZER"
 ESTIMATE = "bytes/4 estimate"
 
+# Ollama tag prefix -> Hugging Face tokenizer id, for the local models whose
+# vocabulary was checked id by id against the GGUF served by Ollama (Phase 0d,
+# PC, 2026-12-02): Qwen 248077/248077 ids equal (rev 851bf6e8), Spark
+# 131072/131072 (rev dd52a1a7). Used only for client "ollama" when neither
+# model.tokenizer nor FROGNANO_TOKENIZER is set.
+OLLAMA_TOKENIZERS = {
+    "qwen3.5:4b": "Qwen/Qwen3.5-4B",
+    "qwen3.5-4b": "Qwen/Qwen3.5-4B",
+    "sparkllm/spark-x2.6-4b": "XHToken/Spark-X2.6-4B",
+    "spark-x2.6-4b": "XHToken/Spark-X2.6-4B",
+}
+
+
+def known_ollama_tokenizer(tag: str) -> str | None:
+    name = tag.strip().lower()
+    for prefix, tokenizer_id in OLLAMA_TOKENIZERS.items():
+        if name == prefix or name.startswith((prefix + "-", prefix + ":")):
+            return tokenizer_id
+    return None
+
 
 def configure_token_counter(model: ModelConfig) -> str:
     """Export ``model.tokenizer`` and return the counter Leaf will use."""
-    if model.tokenizer:
+    tokenizer = model.tokenizer
+    if not tokenizer and model.client == "ollama" and not os.environ.get(ENV_VAR):
+        tokenizer = known_ollama_tokenizer(model.name)
+    if tokenizer:
         previous = os.environ.get(ENV_VAR, "").strip()
-        if previous and previous != model.tokenizer:
+        if previous and previous != tokenizer:
             logger.warning(
                 "model.tokenizer %r overrides %s=%r for this run",
-                model.tokenizer,
+                tokenizer,
                 ENV_VAR,
                 previous,
             )
-        os.environ[ENV_VAR] = model.tokenizer
+        os.environ[ENV_VAR] = tokenizer
     tokenizer_id = os.environ.get(ENV_VAR, "").strip() or model.name
     label = describe_token_counter(tokenizer_id)
     if label == ESTIMATE:

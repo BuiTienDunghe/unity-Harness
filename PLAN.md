@@ -4,7 +4,7 @@ Harness cho coding agent dưới 6B tham số sửa lỗi game Unity (Nhóm 03).
 [microsoft/FrogNano](https://github.com/microsoft/FrogNano) (harness Leaf, MIT). Baseline Leaf là code gốc
 của tác giả; phần đóng góp của nhóm là diff nằm trên đó.
 
-Cập nhật lần cuối: 2026-12-02. Trạng thái: Phase 0 (Leaf chạy local) đã xong, chưa bắt đầu tích hợp Unity.
+Cập nhật lần cuối: 2026-12-02. Trạng thái: Phase 0 (Leaf chạy local) đã xong, kể cả đếm token thật. Chưa bắt đầu tích hợp Unity.
 
 ## Vì sao làm đề tài này
 
@@ -68,12 +68,13 @@ frognano/                     Leaf upstream + phần Leaf-Local (xem Phase 0)
   runtimes/docker.py          DockerTaskRuntime: thay Kubernetes bằng Docker, giữ giao thức file có checksum
   harness/leaf/ollama_client.py  Adapter Ollama: reasoning -> reasoning_content, lỗi 400 tràn context -> max_context_len
   datasets/local_harbor.py    dataset: local:<dir>
-  configs/eval/local-smoke.yaml, swebench-verified-local.yaml
+  token_counter.py            model.tokenizer -> FROGNANO_TOKENIZER, cảnh báo khi đếm token rơi về bytes/4
+configs/                      local-smoke.yaml (S1/S2), swebench-verified-local.yaml (S3)
 tasks/local-smoke/            2 task Harbor nhỏ cho smoke test S1/S2
 scripts/                      smoke_scripted.py (S1 không cần model), oracle_check.py (kiểm verifier bằng lời giải mẫu)
 scripts/phase0/               Probe Ollama đã dùng để audit
 legacy/unity-harness-pilot/   Harness pilot đầu tiên (coin-arena, 10 task, mutation, evaluator, F0-F4), giữ nguyên lịch sử
-docs/reports/                 Báo cáo pilot headless và Phase 0c
+docs/reports/                 Báo cáo pilot headless, Phase 0c, Phase 0d; docs/go-no-go-proposal.md (đề xuất ngưỡng)
 ```
 
 Nhánh và tag:
@@ -96,7 +97,10 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
 - S2 (task nhỏ, 3 seed): 6/6 cho cả Qwen3.5-4B và Spark-X2.6-4B. Đây là trần, không phân biệt được gì.
 - S3 (3 task SWE-bench Verified, 1 seed): Qwen 2/3, Spark 3/3, không lỗi hạ tầng. Ca Qwen pytest-7432 dừng đúng
   ở `max_context_len` và vẫn được chấm. n quá nhỏ để so model, chỉ là kiểm hạ tầng.
-- Còn lại: tải FrogNano-4B (BF16 ~9,3 GB, cần đồng ý vì PC dùng chung), đặt `FROGNANO_TOKENIZER` để đếm token thật.
+- S3 lần 2 (Phase 0d) với tokenizer thật (`Qwen/Qwen3.5-4B`, `XHToken/Spark-X2.6-4B`, đã so từng id với GGUF): kết quả
+  giống trên. Lỗi bytes/4 cũ chỉ ảnh hưởng phần tool output của bước cuối, vì phần còn lại của context lấy `usage` thật từ Ollama.
+  Config giờ có `model.tokenizer`, và `summary.json` ghi rõ đếm token bằng gì.
+- Còn lại: tải FrogNano-4B (đã được đồng ý 2026-12-02, đang chờ chạy trên PC) và import vào Ollama thành tag `frognano-4b-32k-fn`.
 
 **2. Leaf-Unity = Leaf + unity-mcp.** Harness thành MCP client của [unity-mcp](https://github.com/CoplayDev/unity-mcp),
 chỉ bọc một tập tool nhỏ cố định (`manage_prefabs`, `manage_components`, `find_gameobjects`, `read_console`,
@@ -120,10 +124,9 @@ exception, lỗi nhiều chỗ, project lớn hơn có prefab/scene gây nhiễu
 
 ## Việc đang chờ quyết định
 
-- Cài Unity 2022.3 LTS qua Unity Hub trên PC (bước 2 cần).
-- Tải FrogNano-4B.
+- Cài Unity 2022.3 LTS qua Unity Hub trên PC (bước 2 cần). Đã được đồng ý 2026-12-02, chờ chạy lệnh cài trên PC.
 - Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
-- Ngưỡng GO/NO-GO cụ thể.
+- Ngưỡng GO/NO-GO cụ thể. Bản đề xuất: [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md).
 
 ## Chạy Phase 0 trên PC (Windows)
 
@@ -138,8 +141,8 @@ uv venv --python 3.12 && uv pip install -e ".[dev]"
 git config core.autocrlf false
 export OPENAI_API_KEY=ollama           # giá trị bất kỳ, thiếu thì CLI dừng
 python scripts/smoke_scripted.py       # S1, không cần model
-frognano-eval run --config frognano/configs/eval/local-smoke.yaml               # S2
-frognano-eval run --config frognano/configs/eval/swebench-verified-local.yaml   # S3
+frognano-eval run --config configs/local-smoke.yaml               # S2
+frognano-eval run --config configs/swebench-verified-local.yaml   # S3
 ```
 
 Lưu ý: task `psf__requests-*` của SWE-bench Verified dùng không được ở local, vì test gọi httpbin thật qua TLS và bộ CA
@@ -148,7 +151,7 @@ cũ trong image không xác minh được (lời giải mẫu cũng ra reward 0)
 ## Tài liệu
 
 - Báo cáo: [docs/reports/pilot-headless-report.md](docs/reports/pilot-headless-report.md),
-  [docs/reports/phase0c-report.md](docs/reports/phase0c-report.md)
+  [docs/reports/phase0c-report.md](docs/reports/phase0c-report.md), [docs/reports/phase0d-report.md](docs/reports/phase0d-report.md)
 - Paper chính: [FrogNano](https://arxiv.org/abs/2609.07925), [LocAgent](https://arxiv.org/abs/2503.09089),
   [Unity Insight](https://arxiv.org/abs/2609.27585), [GameGen-Verifier](https://arxiv.org/abs/2605.07442),
   [GameLogicBench](https://arxiv.org/abs/2609.21562), [Feedback That Backfires](https://arxiv.org/abs/2608.23651),

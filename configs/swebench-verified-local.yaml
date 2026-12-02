@@ -34,10 +34,14 @@ resume: true
 resume_retry_error_contains: null
 
 model:
-  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-32k}
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-32k-fn}
   base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
   api_key_env: OPENAI_API_KEY
   client: ollama
+  # Context tokens: Hugging Face tokenizer id. Empty = FROGNANO_TOKENIZER, else the
+  # verified table in frognano/token_counter.py (qwen3.5-4b*, spark-x2.6-4b*), else a
+  # bytes/4 estimate with a warning. summary.json records which one was used.
+  tokenizer: ${FROGNANO_TOKENIZER:-}
   temperature: 0.6
   max_tokens_per_turn: 8192
   timeout_sec: 1800

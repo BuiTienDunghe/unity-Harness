@@ -50,7 +50,7 @@ n = 1 seed, 3 task: không dùng để so sánh model.
 
 ## Vấn đề còn lại
 
-1. Số token của tool output là ước lượng. Harness gọi tokenizer HuggingFace bằng tên tag Ollama (401), tiktoken cũng không nhận tên này, nên rơi về bytes/4 trên JSON. Mốc max_context_len (như ca qwen pytest-7432) vì vậy là xấp xỉ. Cách sửa: đặt `FROGNANO_TOKENIZER` thành id tokenizer HF thật của từng model.
+1. Số token của tool output là ước lượng. Harness gọi tokenizer HuggingFace bằng tên tag Ollama (401), tiktoken cũng không nhận tên này, nên rơi về bytes/4 trên JSON. Mốc max_context_len (như ca qwen pytest-7432) vì vậy là xấp xỉ. Cách sửa: đặt `FROGNANO_TOKENIZER` thành id tokenizer HF thật của từng model. *Cập nhật 2026-12-02 (Phase 0d): đã sửa. Lỗi này chỉ ảnh hưởng phần tool output của bước cuối, vì phần còn lại của context lấy `usage` thật từ Ollama; xem [phase0d-report.md](phase0d-report.md).*
 2. Cần `OPENAI_API_KEY` (bất kỳ giá trị, ví dụ `ollama`), nếu thiếu thì CLI dừng ngay.
 3. Venv trên PC thiếu pytest/pytest-cov. Đã cài pytest vào venv. 6 test `test_argv_decoder_round_trips_exactly` fail trên Windows vì `bash` trỏ vào WSL; runtime thật không bị ảnh hưởng (decoder chạy trong container).
 4. `git init` của Harbor lỗi "Filename too long" nếu đường dẫn cache quá dài trên Windows.
