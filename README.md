@@ -1,3 +1,8 @@
+> **Fork của nhóm: Unity-EvoHarness.** Repo này là fork của microsoft/FrogNano dùng cho đề tài harness
+> coding agent dưới 6B sửa lỗi game Unity. Kế hoạch và trạng thái: [PLAN.md](PLAN.md). Phần Leaf-Local
+> (Docker thay Kubernetes, adapter Ollama) nằm trong `frognano/runtimes/docker.py`, `frognano/harness/leaf/ollama_client.py`
+> và `frognano/datasets/local_harbor.py`; FrogNano gốc ở tag `upstream-880dc67`. README gốc của upstream giữ nguyên bên dưới.
+
 # FrogNano
 
 FrogNano is a compact 4B coding agent built on Qwen3.5-4B for repository-level

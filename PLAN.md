@@ -1,0 +1,156 @@
+# Unity-EvoHarness: kế hoạch
+
+Harness cho coding agent dưới 6B tham số sửa lỗi game Unity (Nhóm 03). Repo này là fork của
+[microsoft/FrogNano](https://github.com/microsoft/FrogNano) (harness Leaf, MIT). Baseline Leaf là code gốc
+của tác giả; phần đóng góp của nhóm là diff nằm trên đó.
+
+Cập nhật lần cuối: 2026-12-02. Trạng thái: Phase 0 (Leaf chạy local) đã xong, chưa bắt đầu tích hợp Unity.
+
+## Vì sao làm đề tài này
+
+Với model nhỏ, harness quyết định kết quả mạnh hơn nhiều so với model lớn. Paper FrogNano báo cáo chỉ đổi
+harness đã đưa Qwen3.5-4B từ 8.3% lên 37.2% trên SWE-bench Verified. Unity thêm hai khó khăn mà SWE-bench
+không có: game compile được vẫn có thể sai luật chơi, và nhiều lỗi nằm trong asset serialize (prefab thiếu
+component, reference đứt trong scene) chứ không nằm trong code C#.
+
+Câu hỏi chính: với model dưới 6B và cùng ngân sách, dạng bằng chứng runtime nào giúp sửa lỗi gameplay và
+lỗi asset trong Unity tốt nhất?
+
+## Quyết định đã chốt
+
+- Hướng A (trung tâm): runtime repair với **Runtime-to-Asset Mapping**, tức khoanh vùng lỗi xuyên code và asset.
+- Hướng B (nền móng): harness Unity cho model nhỏ, làm như một nghiên cứu characterization.
+- Hướng C (tùy chọn): tối ưu harness tự động bằng công cụ có sẵn, không phát minh optimizer mới.
+- Không fine-tune model. Không đưa số liệu giả định vào báo cáo hay slide.
+- Fork FrogNano thay vì giữ agent loop tự viết (đồng ý ngày 2026-12-01). Lý do: "Leaf gốc" trong so sánh
+  phải đúng là code của tác giả, không phải bản nhóm đoán lại từ paper.
+- Một preset sampling chung cho mọi model (preset FrogNano), để so sánh có kiểm soát.
+
+Đã loại khỏi phạm vi: optimizer harness "budget-aware" mới, dynamic tool routing làm mặc định, phản ví dụ
+7 trường, adaptive recovery, VLM chấm screenshot, tìm "quy luật" harness theo năng lực model.
+
+## Thiết kế thực nghiệm
+
+Năm điều kiện phản hồi, mỗi điều kiện thêm đúng một lớp thông tin so với điều kiện trước:
+
+| Điều kiện | Agent nhận được sau mỗi lần chạy test |
+|---|---|
+| F0 | Chỉ PASS/FAIL |
+| F1 | Console log và stack trace thô |
+| F2 | Phản ví dụ runtime 3 trường: điều kiện vi phạm, mong đợi so với thực tế, tick |
+| F3 | F2 + khoanh vùng chỉ trong code C# |
+| F4 | F2 + khoanh vùng xuyên code và asset (Runtime-to-Asset Mapping) |
+
+Giả thuyết (đều có thể bị bác bỏ, kết quả âm vẫn báo cáo):
+
+- **H0 (null):** cấu trúc phản ví dụ không giúp, F2 không hơn F1 (Mistry & Panat, NeurIPS 2026).
+- **H1:** trên lỗi asset, F4 khoanh vùng đúng nhiều hơn F3.
+- **H2:** trên lỗi asset, F4 sửa thành công nhiều hơn F3; trên lỗi chỉ trong code thì không khác.
+- **H3:** model càng nhỏ, cách trình bày phản hồi ảnh hưởng càng mạnh.
+
+Câu hỏi phụ của hướng B: phần nào đến từ kích thước model, phần nào từ post-training. So Qwen3.5-4B với
+FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố.
+
+Model: Qwen3.5-4B, Spark-X2.6-4B, FrogNano-4B (chưa tải), Qwen3.5-2B; một model lớn qua API chỉ làm đối chứng.
+
+Metric: repair success (hidden test của evaluator ngoài), localization hit@k (tách code/asset, mức file và
+mức component/field), regression, chi phí (token, thời gian, số lần gọi Unity), chất lượng verifier (tỉ lệ bắt
+mutant, tỉ lệ từ chối nhầm bản sửa đúng thay thế). Ground truth vị trí lỗi là một tập, không phải một điểm.
+
+Chống rò rỉ: hidden test không bao giờ nằm trong workspace của agent, chỉ được đưa vào sau khi agent dừng
+(Leaf gốc đã làm đúng như vậy). Nhóm toán tử mutation của tập dev và tập test tách biệt. Ngưỡng GO/NO-GO
+chốt trước khi chạy; trong `legacy/unity-harness-pilot/configs/pilot.yaml` chúng vẫn để `null` cho tới khi nhóm chốt.
+
+## Cấu trúc repo
+
+```
+frognano/                     Leaf upstream + phần Leaf-Local (xem Phase 0)
+  runtimes/docker.py          DockerTaskRuntime: thay Kubernetes bằng Docker, giữ giao thức file có checksum
+  harness/leaf/ollama_client.py  Adapter Ollama: reasoning -> reasoning_content, lỗi 400 tràn context -> max_context_len
+  datasets/local_harbor.py    dataset: local:<dir>
+  configs/eval/local-smoke.yaml, swebench-verified-local.yaml
+tasks/local-smoke/            2 task Harbor nhỏ cho smoke test S1/S2
+scripts/                      smoke_scripted.py (S1 không cần model), oracle_check.py (kiểm verifier bằng lời giải mẫu)
+scripts/phase0/               Probe Ollama đã dùng để audit
+legacy/unity-harness-pilot/   Harness pilot đầu tiên (coin-arena, 10 task, mutation, evaluator, F0-F4), giữ nguyên lịch sử
+docs/reports/                 Báo cáo pilot headless và Phase 0c
+```
+
+Nhánh và tag:
+
+- `main`: phát triển.
+- `upstream-main` và tag `upstream-880dc67`: FrogNano gốc ở commit 880dc67 (27/10/2026). `git diff upstream-880dc67 -- frognano tests`
+  cho thấy toàn bộ thay đổi của nhóm trên Leaf.
+
+## Lộ trình
+
+Thứ tự đi theo phụ thuộc: mỗi bước cần bước trước xong. Bước 0 và 1 không cần Unity; từ bước 2 cần Unity 2022.3 LTS
+trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
+
+**0. Audit FrogNano — xong.** Kubernetes chỉ nằm trong 7 method của `KubernetesTaskRuntime`; mọi thao tác sandbox đi qua
+`_exec`. Agent loop không cần sửa.
+
+**1. Fork + sandbox local (Leaf-Local) — xong phần chính.**
+- S0: test upstream pass, trừ test argv-decoder trên Windows (`bash` trỏ vào WSL, chỉ ảnh hưởng test).
+- S1 (sandbox + verifier, không model): 6/6.
+- S2 (task nhỏ, 3 seed): 6/6 cho cả Qwen3.5-4B và Spark-X2.6-4B. Đây là trần, không phân biệt được gì.
+- S3 (3 task SWE-bench Verified, 1 seed): Qwen 2/3, Spark 3/3, không lỗi hạ tầng. Ca Qwen pytest-7432 dừng đúng
+  ở `max_context_len` và vẫn được chấm. n quá nhỏ để so model, chỉ là kiểm hạ tầng.
+- Còn lại: tải FrogNano-4B (BF16 ~9,3 GB, cần đồng ý vì PC dùng chung), đặt `FROGNANO_TOKENIZER` để đếm token thật.
+
+**2. Leaf-Unity = Leaf + unity-mcp.** Harness thành MCP client của [unity-mcp](https://github.com/CoplayDev/unity-mcp),
+chỉ bọc một tập tool nhỏ cố định (`manage_prefabs`, `manage_components`, `find_gameobjects`, `read_console`,
+`run_tests` gộp với `get_test_job`, `unity_reflect`, `validate_script`). Không đưa `execute_code` cho agent vì mở đường
+reward hacking. Editor phải mở sẵn (unity-mcp nối qua HTTP tới Editor đang chạy; batchmode chưa kiểm). Thêm turns-left.
+
+**3. Chuyển benchmark của pilot vào fork.** coin-arena, mutation engine, task, evaluator ngoài (batchmode trên bản sao
+workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thành một preset. Chạy lại kiểm chứng verifier trên Unity thật.
+
+**4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
+(file/class/method/field, cạnh contain/invoke/inherit, parse bằng tree-sitter-c-sharp), nút asset theo Unity Insight
+(asset/GameObject/component/field/nested prefab). Ba tool `search_entity` / `traverse_graph` / `retrieve_entity`.
+F3 duyệt đồ thị con chỉ có code, F4 duyệt toàn bộ: cùng thuật toán, chỉ khác phạm vi, đúng ablation H1 cần.
+Rủi ro: LocAgent đạt kết quả với model 7B/32B đã fine-tune; chưa biết model 4B dùng `traverse_graph` có tốt không.
+
+**5. Verifier keypoint + mọi tick.** Keypoint dạng (P, a, Q) lưu thành file khai báo, inject state vào Unity thật,
+assertion ở mọi tick, sinh case từ seed (GameLogicBench), thêm loại lời giải "ngây thơ" khi hiệu chỉnh.
+
+**6. Bộ task khó hơn.** Pilot headless cho thấy task hiện tại quá dễ (F2 93%, F4 90%). Thêm lỗi asset không sinh
+exception, lỗi nhiều chỗ, project lớn hơn có prefab/scene gây nhiễu.
+
+## Việc đang chờ quyết định
+
+- Cài Unity 2022.3 LTS qua Unity Hub trên PC (bước 2 cần).
+- Tải FrogNano-4B.
+- Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
+- Ngưỡng GO/NO-GO cụ thể.
+
+## Chạy Phase 0 trên PC (Windows)
+
+Cần Docker Desktop (WSL2), Python 3.12 (qua uv), Ollama với tag có `num_ctx 32768`.
+Hai tag dùng chung preset: `qwen3.5-4b-32k-fn` và `spark-x2.6-4b-32k-fn` (temperature 0.6, top_p 0.95, top_k 20,
+min_p 0, presence_penalty 0, repeat_penalty 1 trong Modelfile; thinking để mặc định, không gửi `reasoning_effort`).
+Lý do đặt trong Modelfile: Ollama 0.40.19 bỏ qua `top_k` và `chat_template_kwargs` gửi trong request, và bỏ qua
+`max_completion_tokens` (chỉ nhận `max_tokens`).
+
+```bash
+uv venv --python 3.12 && uv pip install -e ".[dev]"
+git config core.autocrlf false
+export OPENAI_API_KEY=ollama           # giá trị bất kỳ, thiếu thì CLI dừng
+python scripts/smoke_scripted.py       # S1, không cần model
+frognano-eval run --config frognano/configs/eval/local-smoke.yaml               # S2
+frognano-eval run --config frognano/configs/eval/swebench-verified-local.yaml   # S3
+```
+
+Lưu ý: task `psf__requests-*` của SWE-bench Verified dùng không được ở local, vì test gọi httpbin thật qua TLS và bộ CA
+cũ trong image không xác minh được (lời giải mẫu cũng ra reward 0).
+
+## Tài liệu
+
+- Báo cáo: [docs/reports/pilot-headless-report.md](docs/reports/pilot-headless-report.md),
+  [docs/reports/phase0c-report.md](docs/reports/phase0c-report.md)
+- Paper chính: [FrogNano](https://arxiv.org/abs/2609.07925), [LocAgent](https://arxiv.org/abs/2503.09089),
+  [Unity Insight](https://arxiv.org/abs/2609.27585), [GameGen-Verifier](https://arxiv.org/abs/2605.07442),
+  [GameLogicBench](https://arxiv.org/abs/2609.21562), [Feedback That Backfires](https://arxiv.org/abs/2608.23651),
+  [SWE-game-bench](https://swegamebench.com/documentation.html)
+- Bản đầy đủ của kế hoạch nghiên cứu, bản đối chiếu 5 paper và audit Phase 0 nằm trong Claude Docs của project.
