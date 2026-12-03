@@ -19,6 +19,7 @@ from frognano.datasets import load_dataset
 from frognano.datasets.harbor import apply_image_digest_lock
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.environment import LeafEnvironment
+from frognano.harness.leaf_unity.extension import LeafExtension
 from frognano.runtimes import KubernetesTaskRuntime
 from frognano.token_counter import configure_token_counter
 from frognano.wandb import WandbTracker
@@ -194,6 +195,7 @@ def _run_job(
             return _cancelled_result(task, seed, attempt)
         last_exit_reason = "infrastructure_error"
         runtime: KubernetesTaskRuntime | None = None
+        extension: LeafExtension | None = None
         try:
             max_total_time = (
                 config.max_total_time_sec
@@ -201,12 +203,22 @@ def _run_job(
                 else int(task["agent_timeout_sec"])
             )
             run_id = f"{seed}-{attempt}-{uuid.uuid4().hex[:6]}"
+            # None unless unity.enabled or turns_left is set in the config.
+            extension = LeafExtension.open(config, task, run_id)
             runtime = _create_runtime(
-                {**task, "agent_timeout_sec": max_total_time},
+                {
+                    **task,
+                    "agent_timeout_sec": max_total_time,
+                    **(extension.task_overrides() if extension else {}),
+                },
                 config,
                 run_id=run_id,
             )
-            environment = LeafEnvironment(runtime)
+            environment = (
+                extension.environment(runtime)
+                if extension
+                else LeafEnvironment(runtime)
+            )
             leaf_config = LeafConfig(
                 model=config.model.name,
                 base_url=config.model.base_url,
@@ -222,6 +234,8 @@ def _run_job(
                 extra_body=config.model.extra_body,
             )
             agent = _create_agent(config, leaf_config)
+            if extension:
+                extension.attach(agent)
             trajectory = agent.run(
                 environment,
                 instance_id=instance_id,
@@ -232,6 +246,8 @@ def _run_job(
                 ),
                 stop_event=stop_event,
             )
+            if extension:
+                extension.annotate(trajectory)
             if trajectory["exit_reason"] == "cancelled":
                 return _cancelled_result(task, seed, attempt)
             if trajectory["exit_reason"] in {
@@ -279,6 +295,8 @@ def _run_job(
                 attempt,
             )
         finally:
+            if extension is not None:
+                extension.close()
             if runtime is not None:
                 runtime.close()
     return {

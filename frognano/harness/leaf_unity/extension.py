@@ -1,0 +1,138 @@
+"""Wires Leaf-Unity into one evaluation job.
+
+The runner asks for an extension per job. With `unity.enabled` and `turns_left`
+both off there is none, and the job runs exactly as upstream Leaf does.
+"""
+
+from __future__ import annotations
+
+import logging
+import shlex
+from pathlib import Path
+from typing import Any
+
+from frognano.config import EvalConfig
+from frognano.harness.leaf_unity.environment import (
+    ExtendedChatClient,
+    ExtendedLeafEnvironment,
+    StepBudget,
+)
+from frognano.harness.leaf_unity.toolbox import UnityToolbox
+from frognano.harness.leaf_unity.tools import UNITY_TOOLS
+from frognano.runtimes.kubernetes import KubernetesTaskRuntime
+
+logger = logging.getLogger(__name__)
+
+UNITY_INSTRUCTION_FILE = "instruction-unity.md"
+_FALLBACK_NOTE = (
+    "A Unity Editor has this project open. The Unity tools (run_tests, "
+    "read_console, find_gameobjects, manage_prefabs, manage_components, "
+    "unity_reflect, validate_script) talk to it."
+)
+
+
+class LeafExtension:
+    def __init__(self, config: EvalConfig, task: dict[str, Any], run_id: str) -> None:
+        self.config = config
+        self.task = task
+        self.budget = StepBudget(config.max_steps) if config.turns_left else None
+        self.session: Any | None = None
+        self.toolbox: UnityToolbox | None = None
+        self.client: ExtendedChatClient | None = None
+        if config.unity.enabled:
+            from frognano.unity.session import UnitySession
+
+            self.session = UnitySession(task, config.unity, run_id)
+
+    @classmethod
+    def open(
+        cls, config: EvalConfig, task: dict[str, Any], run_id: str
+    ) -> "LeafExtension | None":
+        if not (config.unity.enabled or config.turns_left):
+            return None
+        return cls(config, task, run_id)
+
+    def task_overrides(self) -> dict[str, Any]:
+        if self.session is None:
+            return {}
+        overrides: dict[str, Any] = {"docker_volumes": self.session.docker_volumes()}
+        remove = self.config.unity.container_remove
+        if remove:
+            # Last, so it also removes what an earlier setup command unpacked.
+            # A new list: the task dict is shared by every seed and attempt.
+            overrides["setup_commands"] = [
+                *(self.task.get("setup_commands") or ()),
+                "rm -rf -- " + " ".join(shlex.quote(path) for path in remove),
+            ]
+        return overrides
+
+    def environment(self, runtime: KubernetesTaskRuntime) -> ExtendedLeafEnvironment:
+        instruction = None
+        if self.session is not None:
+            # After the container exists: its setup writes the project files,
+            # and the Editor should import them once, not while they change.
+            self.session.start()
+            unity = self.config.unity
+            self.toolbox = UnityToolbox(
+                self.session,
+                open_scene=unity.open_scene,
+                tool_timeout_sec=unity.tool_timeout_sec,
+                test_timeout_sec=unity.test_timeout_sec,
+            )
+            self.toolbox.prepare()
+            instruction = unity_instruction(runtime.task)
+        return ExtendedLeafEnvironment(
+            runtime,
+            toolbox=self.toolbox,
+            budget=self.budget,
+            instruction=instruction,
+        )
+
+    def attach(self, agent: Any) -> None:
+        self.client = ExtendedChatClient(
+            agent.client,
+            extra_tools=UNITY_TOOLS if self.toolbox is not None else [],
+            budget=self.budget,
+        )
+        agent.client = self.client
+
+    def annotate(self, trajectory: dict[str, Any]) -> None:
+        """Record what the model was given; Leaf logs only its own five tools."""
+        if self.client is not None and self.client.tools_seen is not None:
+            trajectory["tools"] = self.client.tools_seen
+        trajectory["leaf_extension"] = {
+            "unity_tools": self.toolbox is not None,
+            "unity_tool_calls": self.toolbox.calls if self.toolbox else 0,
+            "turns_left": self.budget is not None,
+        }
+        if self.session is not None and self.config.unity.keep_assets:
+            # Where the runner writes this trajectory. The copy itself is made
+            # when the session closes, after grading and after the Editor has
+            # stopped. An attempt the runner retries is overwritten by the next.
+            name = f"assets_seed-{trajectory['seed']}"
+            self.session.assets_snapshot = (
+                self.config.output_dir.expanduser()
+                / "trajectories"
+                / str(trajectory["instance_id"])
+                / name
+            )
+            trajectory["leaf_extension"]["final_assets"] = name
+
+    def close(self) -> None:
+        if self.session is None:
+            return
+        try:
+            self.session.close()
+        except Exception:  # noqa: BLE001 - see below
+            # The runner calls this in a `finally` block, before it closes the
+            # container. An exception here would replace the result of an
+            # episode that has already been graded and leave the container
+            # running, so a failed clean-up is logged and nothing more.
+            logger.exception("Unity session did not close cleanly")
+
+
+def unity_instruction(task: dict[str, Any]) -> str:
+    path = Path(str(task.get("tests_dir") or "")).parent / UNITY_INSTRUCTION_FILE
+    if path.is_file():
+        return path.read_text(encoding="utf-8")
+    return f"{str(task['instruction']).rstrip()}\n\n{_FALLBACK_NOTE}"

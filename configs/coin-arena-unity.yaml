@@ -1,0 +1,77 @@
+# Leaf-Unity on the coin-arena tasks (PLAN.md step 2): upstream Leaf plus seven
+# Unity Editor tools and a turns-left note. Everything else matches
+# coin-arena-headless.yaml, including the headless verifier, so the two presets
+# differ only in what this file switches on.
+#
+# Needs, on the host: Docker with the leaf-unity-headless image, a licensed Unity
+# 2022.3 Editor, `uvx`, and the `mcp` Python package (pip install -e ".[unity]").
+# Each episode starts its own batchmode Editor on a copy of the task project and
+# shares that copy's Assets/ folder with the task container. One episode at a time.
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/coin-arena-headless}
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/coin-arena-unity
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 24576
+max_total_time_sec: 1800
+resume: true
+resume_retry_error_contains: null
+
+# Append "[N turns left]" to every tool result and "You have N turns." to the
+# task text. Independent of the Unity tools: set either one alone to ablate.
+turns_left: true
+
+unity:
+  enabled: true
+  # Empty = UNITY_EDITOR_PATH, else the 2022.3 Editor found under C:\Program Files.
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/frognano-unity-workspaces}
+  # An imported Library/ copied into each episode's project so the Editor starts
+  # in seconds. Saved from the first episode if the folder does not exist yet.
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/frognano-unity-workspaces}/_library-seed
+  # Loaded before the first tool call and reloaded after container-side edits;
+  # manage_components and find_gameobjects work on this scene.
+  open_scene: Assets/Scenes/Main.unity
+  start_timeout_sec: 300
+  tool_timeout_sec: 120
+  test_timeout_sec: 300
+  keep_workspace: false
+  # The headless test command of the image (both wrappers, the runner zipapp and
+  # its C# shim). /usr/lib/leaf-unity/cache stays: the verifier builds with it.
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  # Final Assets/ of each episode, saved as trajectories/<task>/assets_seed-<n>/.
+  keep_assets: true
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-32k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

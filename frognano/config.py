@@ -134,6 +134,76 @@ class DockerConfig:
 
 
 @dataclass(frozen=True)
+class UnityConfig:
+    """Leaf-Unity: a host Unity Editor reachable through MCP for Unity.
+
+    The package and server are pinned to one release; change both together.
+    """
+
+    enabled: bool = False
+    editor_path: str | None = None
+    workspace_root: Path = Path("~/frognano-unity-workspaces")
+    library_seed: Path | None = None
+    package_url: str = (
+        "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0"
+    )
+    server_command: str = "uvx"
+    server_args: tuple[str, ...] = (
+        "--from",
+        "mcpforunityserver==10.3.0",
+        "mcp-for-unity",
+    )
+    open_scene: str | None = None
+    start_timeout_sec: int = 300
+    tool_timeout_sec: int = 120
+    test_timeout_sec: int = 300
+    keep_workspace: bool = False
+    # Absolute paths deleted from the task container before the agent starts
+    # (a test command baked into the image that this arm must not offer). The
+    # verifier runs later in the same container, so list nothing it needs.
+    container_remove: tuple[str, ...] = ()
+    # Copy the episode's final Assets/ next to its trajectory, so the result
+    # can be graded again later (for example by a real Unity Editor).
+    keep_assets: bool = True
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
+        default = cls()
+        seed = _optional_string(value.get("library_seed"))
+        config = cls(
+            enabled=bool(value.get("enabled", False)),
+            editor_path=_optional_string(value.get("editor_path")),
+            workspace_root=Path(
+                str(value.get("workspace_root") or default.workspace_root)
+            ),
+            library_seed=Path(seed) if seed else None,
+            package_url=str(value.get("package_url") or default.package_url),
+            server_command=str(value.get("server_command") or default.server_command),
+            server_args=tuple(
+                str(item) for item in value.get("server_args") or default.server_args
+            ),
+            open_scene=_optional_string(value.get("open_scene")),
+            start_timeout_sec=int(value.get("start_timeout_sec", 300)),
+            tool_timeout_sec=int(value.get("tool_timeout_sec", 120)),
+            test_timeout_sec=int(value.get("test_timeout_sec", 300)),
+            keep_workspace=bool(value.get("keep_workspace", False)),
+            container_remove=tuple(
+                str(item) for item in value.get("container_remove") or ()
+            ),
+            keep_assets=bool(value.get("keep_assets", True)),
+        )
+        for name in ("start_timeout_sec", "tool_timeout_sec", "test_timeout_sec"):
+            if getattr(config, name) <= 0:
+                raise ValueError(f"unity.{name} must be positive")
+        for path in config.container_remove:
+            if not path.startswith("/") or path.rstrip("/") == "":
+                raise ValueError(
+                    f"unity.container_remove needs absolute paths, got {path!r}"
+                )
+        return config
+
+
+@dataclass(frozen=True)
 class WandbConfig:
     entity: str
     project: str
@@ -185,6 +255,10 @@ class EvalConfig:
     wandb: WandbConfig | None = None
     runtime: str = "kubernetes"
     docker: DockerConfig = field(default_factory=DockerConfig)
+    # Leaf-Unity (both off by default, which leaves upstream Leaf untouched).
+    # turns_left is separate from the Unity tools so each can be ablated alone.
+    unity: UnityConfig = field(default_factory=UnityConfig)
+    turns_left: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "EvalConfig":
@@ -235,7 +309,13 @@ class EvalConfig:
                 value.get("runtime"), "kubernetes", ("kubernetes", "docker")
             ),
             docker=DockerConfig.from_dict(dict(value.get("docker") or {})),
+            unity=UnityConfig.from_dict(dict(value.get("unity") or {})),
+            turns_left=bool(value.get("turns_left", False)),
         )
+        if config.unity.enabled and config.runtime != "docker":
+            raise ValueError("unity.enabled requires runtime: docker")
+        if config.unity.enabled and config.max_workers != 1:
+            raise ValueError("unity.enabled requires max_workers: 1")
         for name in (
             "seeds_per_task",
             "max_workers",

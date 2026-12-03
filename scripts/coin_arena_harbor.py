@@ -79,6 +79,21 @@ Fix the project so the game behaves as described. Do not modify anything under
 Assets/Tests.
 """
 
+# Used instead of instruction.md when the run has a Unity Editor (unity.enabled).
+# Same text except for the paragraph on how to compile and test.
+INSTRUCTION_UNITY = """{prompt}
+
+The game is a Unity 2022.3 project (coin-arena) in /app. A Unity Editor has the
+project open, with the scene Assets/Scenes/Main.unity loaded. To compile the game
+code and run the visible tests, call the run_tests tool (EditMode by default; it
+can also run PlayMode tests). The other Unity tools read the Editor console,
+inspect and edit prefabs and scene objects through the Editor, and look up C#
+types. Prefabs and the scene are Unity YAML files under Assets/.
+
+Fix the project so the game behaves as described. Do not modify anything under
+Assets/Tests.
+"""
+
 TEST_SH = """#!/bin/bash
 mkdir -p /logs/verifier
 python3 /tests/grade.py
@@ -252,6 +267,10 @@ def export(out: Path, image: str, task_ids: list[str] | None) -> list[str]:
             _write(
                 task_dir / "instruction.md",
                 INSTRUCTION.format(prompt=task.prompt.strip()),
+            )
+            _write(
+                task_dir / "instruction-unity.md",
+                INSTRUCTION_UNITY.format(prompt=task.prompt.strip()),
             )
             shutil.copytree(mutated, task_dir / "workspace")
 

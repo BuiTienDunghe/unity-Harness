@@ -1,0 +1,535 @@
+"""Executes the Leaf-Unity tools against an MCP for Unity session.
+
+Every tool returns an observation string and never raises: Leaf treats an
+exception from a tool as a harness failure and the runner would retry the whole
+episode. Only the names in `UNITY_TOOL_NAMES` are handled, each with a fixed
+set of parameters, so a model cannot reach other server tools through here.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from typing import Any, Protocol
+
+from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
+
+logger = logging.getLogger(__name__)
+
+_MAX_OBSERVATION = 4000
+_MAX_FAILURES = 8
+_MAX_OBJECTS = 5
+_FINISHED = frozenset({"succeeded", "failed", "cancelled"})
+# The bridge drops for a moment on every domain reload. "Available: none" is
+# the server's documented answer for a call that never reached Unity, so any
+# call may be repeated after it. The other texts are a guess at the same
+# situation and are only trusted for calls that change nothing.
+_NOT_DELIVERED = ("available: none",)
+_PROBABLY_NOT_DELIVERED = ("not connected", "no unity", "reloading")
+_READ_ONLY = frozenset(
+    {"read_console", "find_gameobjects", "unity_reflect", "validate_script"}
+)
+_READ_ONLY_ACTIONS = frozenset({"get_info", "get_hierarchy", "list_groups"})
+_COMPILE_ERROR = re.compile(r"error CS\d+")
+# Logged by every batchmode Editor started with -nographics; says nothing about
+# the project.
+_HARNESS_NOISE = ("GfxDevice renderer is null",)
+_TRANSFORM_NOISE = frozenset(
+    {"right", "up", "forward", "eulerAngles", "localEulerAngles", "instanceID"}
+)
+
+
+class UnitySessionLike(Protocol):
+    workspace: Any
+    repo_path: str
+
+    def call(self, name: str, arguments: dict[str, Any], *, timeout: float) -> str: ...
+
+    def read(self, uri: str, *, timeout: float) -> str: ...
+
+
+class UnityToolbox:
+    names = UNITY_TOOL_NAMES
+
+    def __init__(
+        self,
+        session: UnitySessionLike,
+        *,
+        open_scene: str | None = None,
+        tool_timeout_sec: int = 120,
+        test_timeout_sec: int = 300,
+    ) -> None:
+        self.session = session
+        self.open_scene = open_scene
+        self.tool_timeout = tool_timeout_sec
+        self.test_timeout = test_timeout_sec
+        # The container may have written files Unity has not imported yet.
+        self._dirty = True
+        # Set when the Editor could not reload the scene; shown with the next
+        # observation.
+        self._sync_warning: str | None = None
+        self.calls = 0
+
+    # --- lifecycle -------------------------------------------------------
+
+    def prepare(self) -> None:
+        """Enable the server's test and reflection tools; they are off by default."""
+        for group in ("testing", "docs"):
+            self._call("manage_tools", {"action": "activate", "group": group})
+        self._sync()
+
+    def mark_dirty(self) -> None:
+        self._dirty = True
+
+    # --- dispatch --------------------------------------------------------
+
+    def execute(self, name: str, arguments: dict[str, Any]) -> str:
+        handler = {
+            "run_tests": self._run_tests,
+            "read_console": self._read_console,
+            "find_gameobjects": self._find_gameobjects,
+            "manage_prefabs": self._manage_prefabs,
+            "manage_components": self._manage_components,
+            "unity_reflect": self._unity_reflect,
+            "validate_script": self._validate_script,
+        }.get(name)
+        if handler is None:
+            return f"ERROR: unknown Unity tool {name!r}"
+        self.calls += 1
+        try:
+            self._sync()
+            observation = handler(arguments if isinstance(arguments, dict) else {})
+            if self._sync_warning:
+                observation = f"{self._sync_warning}\n{observation}"
+                self._sync_warning = None
+        except Exception as exc:  # noqa: BLE001 - see the module docstring
+            logger.warning("Unity tool %s failed", name, exc_info=True)
+            observation = f"ERROR: Unity tool failed: {type(exc).__name__}: {exc}"
+        return _clip(self._localize(observation))
+
+    # --- tools -----------------------------------------------------------
+
+    def _run_tests(self, arguments: dict[str, Any]) -> str:
+        mode = arguments.get("mode")
+        if mode not in ("EditMode", "PlayMode"):
+            mode = "EditMode"
+        # Unity keeps running the last good assemblies while scripts fail to
+        # compile, so a test run would report stale results.
+        errors = self._compile_errors()
+        if errors:
+            return "Compile errors (tests not run):\n" + "\n".join(errors[:10])
+        request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
+        names = arguments.get("test_names")
+        if isinstance(names, str):
+            names = [names]
+        if isinstance(names, list) and names:
+            request["test_names"] = [str(item) for item in names]
+        if mode == "PlayMode":
+            request["init_timeout"] = 120000
+        started = self._call("run_tests", request)
+        if not _ok(started) and "running" in _error(started).lower():
+            self._call("run_tests", {"mode": mode, "clear_stuck": True})
+            started = self._call("run_tests", request)
+        job_id = (started.get("data") or {}).get("job_id")
+        if not _ok(started) or not job_id:
+            return f"ERROR: could not start tests: {_error(started)}"
+        deadline = time.monotonic() + self.test_timeout
+        while True:
+            status = self._call(
+                "get_test_job",
+                {"job_id": job_id, "wait_timeout": 30, "include_failed_tests": True},
+                timeout=90,
+            )
+            data = status.get("data") or {}
+            if data.get("status") in _FINISHED or data.get("error"):
+                return _format_tests(mode, data)
+            if not _ok(status):
+                return f"ERROR: test run lost: {_error(status)}"
+            if time.monotonic() >= deadline:
+                return (
+                    f"ERROR: {mode} tests did not finish within "
+                    f"{self.test_timeout}s (status: {data.get('status')})."
+                )
+
+    def _read_console(self, arguments: dict[str, Any]) -> str:
+        types = arguments.get("types")
+        if isinstance(types, str):
+            types = [types]
+        allowed = [t for t in types or () if t in ("error", "warning", "log")]
+        request: dict[str, Any] = {
+            "action": "get",
+            "types": allowed or ["error", "warning"],
+            "count": str(_bounded(arguments.get("count"), default=10, top=50)),
+            "format": "plain",
+        }
+        if arguments.get("filter_text"):
+            request["filter_text"] = str(arguments["filter_text"])
+        result = self._call("read_console", request)
+        if not _ok(result):
+            return f"ERROR: {_error(result)}"
+        entries = [
+            _slashes(str(entry).strip())
+            for entry in result.get("data") or []
+            if not any(noise in str(entry) for noise in _HARNESS_NOISE)
+        ]
+        if not entries:
+            return "No matching console messages."
+        return "\n".join(f"- {entry}" for entry in entries)
+
+    def _find_gameobjects(self, arguments: dict[str, Any]) -> str:
+        term = str(arguments.get("search_term") or "").strip()
+        if not term:
+            return "ERROR: search_term is required"
+        method = arguments.get("search_method")
+        if method not in ("by_name", "by_component", "by_path", "by_tag"):
+            method = "by_name"
+        result = self._call(
+            "find_gameobjects", {"search_term": term, "search_method": method}
+        )
+        if not _ok(result):
+            return f"ERROR: {_error(result)}"
+        data = result.get("data") or {}
+        ids = list(data.get("instanceIDs") or [])
+        if not ids:
+            return f"No GameObject found for {term!r} ({method}) in the open scene."
+        rows = [f"{data.get('totalCount', len(ids))} GameObject(s) found."]
+        for instance in ids[:_MAX_OBJECTS]:
+            rows.append(self._describe(instance))
+        if len(ids) > _MAX_OBJECTS:
+            rows.append(f"... {len(ids) - _MAX_OBJECTS} more not shown")
+        return "\n".join(rows)
+
+    def _describe(self, instance: Any) -> str:
+        base = f"mcpforunity://scene/gameobject/{instance}"
+        info = (_loads(self.session.read(base, timeout=self.tool_timeout))).get(
+            "data"
+        ) or {}
+        components = (
+            _loads(self.session.read(f"{base}/components", timeout=self.tool_timeout))
+        ).get("data") or {}
+        rows = [f"GameObject {info.get('path') or info.get('name') or instance}:"]
+        for component in components.get("components") or []:
+            name = str(component.get("typeName", "?"))
+            fields = component.get("properties")
+            if fields is None:
+                fields = {
+                    key: value
+                    for key, value in component.items()
+                    if key in ("localPosition", "localScale")
+                }
+            rows.append(f"  {name}: {_compact(_serialized_fields(fields))}")
+        return "\n".join(rows)
+
+    def _manage_prefabs(self, arguments: dict[str, Any]) -> str:
+        action = arguments.get("action")
+        if action not in ("get_info", "get_hierarchy", "modify_contents"):
+            return "ERROR: action must be get_info, get_hierarchy or modify_contents"
+        path = str(arguments.get("prefab_path") or "").strip()
+        if not path:
+            return "ERROR: prefab_path is required"
+        request: dict[str, Any] = {"action": action, "prefab_path": path}
+        if action == "modify_contents":
+            for key in (
+                "target",
+                "components_to_add",
+                "components_to_remove",
+                "component_properties",
+            ):
+                if arguments.get(key) not in (None, "", [], {}):
+                    request[key] = arguments[key]
+            if len(request) == 2:
+                return (
+                    "ERROR: modify_contents needs components_to_add, "
+                    "components_to_remove or component_properties"
+                )
+        return self._observe(self._call("manage_prefabs", request))
+
+    def _manage_components(self, arguments: dict[str, Any]) -> str:
+        action = arguments.get("action")
+        if action not in ("add", "remove", "set_property"):
+            return "ERROR: action must be add, remove or set_property"
+        target = str(arguments.get("target") or "").strip()
+        component = str(arguments.get("component_type") or "").strip()
+        if not target or not component:
+            return "ERROR: target and component_type are required"
+        request: dict[str, Any] = {
+            "action": action,
+            "target": target,
+            "search_method": "by_path" if "/" in target else "by_name",
+            "component_type": component,
+        }
+        if action == "set_property":
+            if isinstance(arguments.get("properties"), dict):
+                request["properties"] = arguments["properties"]
+            elif arguments.get("property"):
+                request["property"] = str(arguments["property"])
+                request["value"] = arguments.get("value")
+            else:
+                return "ERROR: set_property needs property and value, or properties"
+        result = self._call("manage_components", request)
+        observation = self._observe(result)
+        if _ok(result):
+            saved = self._call("manage_scene", {"action": "save"})
+            observation += (
+                "\nScene saved."
+                if _ok(saved)
+                else f"\nWARNING: scene not saved: {_error(saved)}"
+            )
+        elif self._scene_has_unsaved_changes():
+            # A call that fails can still leave the open scene modified in the
+            # Editor (set_property marks it dirty before it reports an error).
+            # The server then refuses to reload the scene, and saves it before
+            # the next test run, over whatever the agent wrote to the file in
+            # between (leaf-unity-128k run, Spark a2 seed 2). Saving now keeps
+            # the Editor and the file in step; a failed property is unchanged.
+            saved = self._call("manage_scene", {"action": "save"})
+            if not _ok(saved):
+                observation += f"\nWARNING: scene not saved: {_error(saved)}"
+        return observation
+
+    def _scene_has_unsaved_changes(self) -> bool:
+        active = self._call("manage_scene", {"action": "get_active"})
+        if not _ok(active):
+            return True  # unknown: saving is the safe side
+        return bool((active.get("data") or {}).get("isDirty"))
+
+    def _unity_reflect(self, arguments: dict[str, Any]) -> str:
+        action = arguments.get("action")
+        if action not in ("get_type", "get_member", "search"):
+            return "ERROR: action must be get_type, get_member or search"
+        request: dict[str, Any] = {"action": action}
+        for key in ("class_name", "member_name", "query"):
+            if arguments.get(key):
+                request[key] = str(arguments[key])
+        if action == "search":
+            request["scope"] = "all"
+        return self._observe(self._call("unity_reflect", request))
+
+    def _validate_script(self, arguments: dict[str, Any]) -> str:
+        path = str(arguments.get("path") or arguments.get("uri") or "").strip()
+        if not path:
+            return "ERROR: path is required"
+        path = path.replace("\\", "/")
+        marker = path.find("Assets/")
+        if marker < 0:
+            return "ERROR: path must be under Assets/"
+        path = path[marker:]
+        # The server's own check is syntactic; the compiler output is the
+        # authority, so report what Unity's compile says about this file too.
+        wanted = path.lower()
+        errors = [
+            line for line in self._compile_errors() if line.lower().startswith(wanted)
+        ]
+        if errors:
+            return "Compile errors:\n" + "\n".join(errors[:10])
+        result = self._call(
+            "validate_script",
+            {"uri": path, "level": "standard", "include_diagnostics": True},
+        )
+        if not _ok(result):
+            return f"ERROR: {_error(result)}"
+        diagnostics = (result.get("data") or {}).get("diagnostics") or []
+        if not diagnostics:
+            return f"{path}: no errors."
+        return f"{path}:\n" + "\n".join(f"- {_compact(item)}" for item in diagnostics)
+
+    # --- helpers ---------------------------------------------------------
+
+    def _sync(self) -> None:
+        """Make Unity import what the container changed since the last call."""
+        if not self._dirty:
+            return
+        self._call(
+            "refresh_unity",
+            {
+                "mode": "if_dirty",
+                "scope": "all",
+                "compile": "request",
+                "wait_for_ready": True,
+            },
+        )
+        self._dirty = False
+        if self.open_scene:
+            # Reload from disk: the scene file may have been edited as text,
+            # and saving a stale in-memory copy would overwrite that edit.
+            loaded = self._call(
+                "manage_scene", {"action": "load", "path": self.open_scene}
+            )
+            if not _ok(loaded):
+                # Unsaved changes in the Editor, or a scene file Unity cannot
+                # read. Unity keeps its old copy, so say so instead of letting
+                # the tools answer from it silently, and try again next time.
+                self._dirty = True
+                self._sync_warning = (
+                    f"WARNING: Unity could not reload {self.open_scene} from disk "
+                    f"({_error(loaded)}). The Unity tools still see the scene as "
+                    "it was before, and Unity may write that copy back to the file."
+                )
+                logger.warning("%s", self._sync_warning)
+
+    def _compile_errors(self) -> list[str]:
+        result = self._call(
+            "read_console",
+            {"action": "get", "types": ["error"], "count": "50", "format": "plain"},
+        )
+        seen: list[str] = []
+        for entry in result.get("data") or []:
+            line = _slashes(str(entry).strip())
+            if _COMPILE_ERROR.search(line) and line not in seen:
+                seen.append(line)
+        return seen
+
+    def _call(
+        self,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for attempt in range(4):
+            text = self.session.call(
+                name, arguments, timeout=timeout or self.tool_timeout
+            )
+            result = _loads(text)
+            failure = "" if _ok(result) else _error(result).lower()
+            markers = _NOT_DELIVERED
+            if name in _READ_ONLY or arguments.get("action") in _READ_ONLY_ACTIONS:
+                markers += _PROBABLY_NOT_DELIVERED
+            if not any(marker in failure for marker in markers):
+                break
+            time.sleep(1.5 * (attempt + 1))
+        return result
+
+    def _observe(self, result: dict[str, Any]) -> str:
+        if not _ok(result):
+            return f"ERROR: {_error(result)}"
+        text = str(result.get("message") or "OK")
+        data = result.get("data")
+        if data not in (None, {}, []):
+            text += "\n" + _compact(data)
+        return text
+
+    def _localize(self, text: str) -> str:
+        """Show container paths, not the host folder the Editor works in."""
+        host = str(self.session.workspace)
+        for variant in (host, host.replace("\\", "/"), host.replace("\\", "\\\\")):
+            text = text.replace(variant, self.session.repo_path)
+        return text
+
+
+def _format_tests(mode: str, data: dict[str, Any]) -> str:
+    if data.get("error"):
+        return f"ERROR: {mode} test run did not finish: {_compact(data['error'])}"
+    result = data.get("result") or {}
+    summary = result.get("summary") or {}
+    progress = data.get("progress") or {}
+    total = summary.get("total", progress.get("total", 0))
+    failed_items = [
+        item
+        for item in result.get("results") or []
+        if str(item.get("state", "")).startswith("Failed")
+    ]
+    if not failed_items:
+        failed_items = [
+            {"fullName": item.get("full_name"), "message": item.get("message")}
+            for item in progress.get("failures_so_far") or []
+        ]
+    failed = summary.get("failed", len(failed_items))
+    passed = summary.get("passed", max(int(total or 0) - int(failed or 0), 0))
+    if not total:
+        return f"No {mode} tests were found."
+    rows = [f"{mode} tests: {passed}/{total} passed, {failed} failed."]
+    # Tests that fail the same way are listed together: one broken asset often
+    # fails every test with an identical message.
+    groups: dict[tuple[str, str], list[str]] = {}
+    for item in failed_items:
+        name = str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1]
+        message = " ".join(str(item.get("message") or "").split())[:400]
+        frame = _first_project_frame(str(item.get("stackTrace") or ""))
+        groups.setdefault((message, frame), []).append(name)
+    for (message, frame), names in list(groups.items())[:_MAX_FAILURES]:
+        rows.append(f"- {', '.join(names)}: {message}")
+        if frame:
+            rows.append(f"  at {frame}")
+    if len(groups) > _MAX_FAILURES:
+        rows.append(f"... {len(groups) - _MAX_FAILURES} more kinds of failure")
+    return "\n".join(rows)
+
+
+def _first_project_frame(stack: str) -> str:
+    """The innermost stack frame that is in the project's non-test code."""
+    for line in stack.splitlines():
+        match = re.search(r"at (.+?) \[0x[0-9a-f]+\] in (.+?):(\d+)", line.strip())
+        if not match:
+            continue
+        path = match.group(2).replace("\\", "/")
+        if "/Assets/" in path and "/Assets/Tests/" not in path:
+            method = match.group(1).split(" (")[0]
+            return f"{method} in {path}:{match.group(3)}"
+    return ""
+
+
+def _serialized_fields(fields: Any) -> Any:
+    """Drop transform noise and the C# property twins of serialized fields."""
+    if not isinstance(fields, dict):
+        return fields
+    lowered = {key[:1].lower() + key[1:] for key in fields if key[:1].islower()}
+    return {
+        key: value
+        for key, value in fields.items()
+        if key not in _TRANSFORM_NOISE
+        and not (key[:1].isupper() and key[:1].lower() + key[1:] in lowered)
+    }
+
+
+def _slashes(line: str) -> str:
+    """Unity on Windows prints paths with backslashes; the agent works in Linux."""
+    match = re.match(r"(Assets\\[^(:]+)", line)
+    if not match:
+        return line
+    return line.replace(match.group(1), match.group(1).replace("\\", "/"), 1)
+
+
+def _loads(text: str) -> dict[str, Any]:
+    try:
+        value = json.loads(text)
+    except (TypeError, ValueError):
+        return {"success": True, "message": str(text)}
+    return value if isinstance(value, dict) else {"success": True, "data": value}
+
+
+def _ok(result: dict[str, Any]) -> bool:
+    return bool(result.get("success", True))
+
+
+def _error(result: dict[str, Any]) -> str:
+    return str(
+        result.get("error")
+        or result.get("message")
+        or result.get("code")
+        or "unknown error"
+    )
+
+
+def _compact(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+
+
+def _bounded(value: Any, *, default: int, top: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return min(max(number, 1), top)
+
+
+def _clip(text: str) -> str:
+    if len(text) <= _MAX_OBSERVATION:
+        return text
+    return (
+        text[:_MAX_OBSERVATION]
+        + f"\n... ({len(text) - _MAX_OBSERVATION} more characters)"
+    )

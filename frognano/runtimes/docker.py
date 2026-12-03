@@ -168,6 +168,10 @@ class DockerTaskRuntime(KubernetesTaskRuntime):
             arguments += ["--label", f"{key}={value}"]
         for key, value in dict(self.task.get("environment_env") or {}).items():
             arguments += ["--env", f"{key}={value}"]
+        # Host folders shared with the container, as "host:container" (Leaf-Unity
+        # shares the Unity project's Assets/ with the Editor on the host).
+        for volume in self.task.get("docker_volumes") or ():
+            arguments += ["--volume", str(volume)]
         arguments += [str(self.task["docker_image"]), "-c", _KEEP_ALIVE]
         self.logger.info("Creating container %s", self.pod_name)
         try:
