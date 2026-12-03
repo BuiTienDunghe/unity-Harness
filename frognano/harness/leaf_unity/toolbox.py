@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 _MAX_OBSERVATION = 4000
 _MAX_FAILURES = 8
 _MAX_OBJECTS = 5
+_MAX_TEST_NAMES = 30
+# read_console asks Unity for this many more messages than the agent wants:
+# Unity counts the noise below against the limit before it is dropped here.
+_CONSOLE_SLACK = 50
 _FINISHED = frozenset({"succeeded", "failed", "cancelled"})
 # The bridge drops for a moment on every domain reload. "Available: none" is
 # the server's documented answer for a call that never reached Unity, so any
@@ -33,9 +37,11 @@ _READ_ONLY = frozenset(
 )
 _READ_ONLY_ACTIONS = frozenset({"get_info", "get_hierarchy", "list_groups"})
 _COMPILE_ERROR = re.compile(r"error CS\d+")
-# Logged by every batchmode Editor started with -nographics; says nothing about
-# the project.
-_HARNESS_NOISE = ("GfxDevice renderer is null",)
+# Console lines that say nothing about the project: every batchmode Editor
+# started with -nographics logs the first; MCP for Unity prefixes all of its own
+# messages with the second (one gives the host OS and the bridge port); the
+# harness's Boot package logs the third.
+_HARNESS_NOISE = ("GfxDevice renderer is null", "MCP-FOR-UNITY", "[LeafUnityBoot]")
 _TRANSFORM_NOISE = frozenset(
     {"right", "up", "forward", "eulerAngles", "localEulerAngles", "instanceID"}
 )
@@ -144,6 +150,12 @@ class UnityToolbox:
             )
             data = status.get("data") or {}
             if data.get("status") in _FINISHED or data.get("error"):
+                if (
+                    "test_names" in request
+                    and not data.get("error")
+                    and not _total(data)
+                ):
+                    return self._no_match(mode, request["test_names"])
                 return _format_tests(mode, data)
             if not _ok(status):
                 return f"ERROR: test run lost: {_error(status)}"
@@ -153,15 +165,66 @@ class UnityToolbox:
                     f"{self.test_timeout}s (status: {data.get('status')})."
                 )
 
+    def _no_match(self, mode: str, names: list[str]) -> str:
+        """A test_names filter that selected nothing: say so, and how names look."""
+        available, total = self._test_list(mode)
+        if available == []:
+            return (
+                f"No {mode} test matched test_names: this project has no {mode} tests."
+            )
+        text = (
+            f"No {mode} test matched test_names {_compact(names)}. Give full test "
+            "names, Namespace.Class.Method"
+        )
+        if available is None:
+            return (
+                f"{text}, e.g. MyGame.Tests.PlayerTests.JumpWorks, or leave out "
+                "test_names to run every test."
+            )
+        rows = [f"{text}. The {mode} tests in this project are:"]
+        rows += [f"- {name}" for name in available[:_MAX_TEST_NAMES]]
+        if total > _MAX_TEST_NAMES:
+            rows.append(f"... {total - _MAX_TEST_NAMES} more")
+        return "\n".join(rows)
+
+    def _test_list(self, mode: str) -> tuple[list[str] | None, int]:
+        """Full names of the project's tests in one mode, or None if unknown.
+
+        MCP for Unity serves the first 50 as a resource; the list is only shown
+        after a filter that matched nothing, so a failure here must not turn a
+        useful answer into a tool error.
+        """
+        try:
+            text = self.session.read(
+                f"mcpforunity://tests/{mode}", timeout=self.tool_timeout
+            )
+        except Exception:  # noqa: BLE001 - see the docstring
+            logger.warning("Could not list the %s tests", mode, exc_info=True)
+            return None, 0
+        result = _loads(text)
+        data = result.get("data")
+        items = data.get("items") if isinstance(data, dict) else None
+        if not _ok(result) or not isinstance(items, list):
+            return None, 0
+        names = [
+            str(item.get("full_name") or item.get("fullName"))
+            for item in items
+            if isinstance(item, dict)
+            and (item.get("full_name") or item.get("fullName"))
+        ]
+        total = data.get("totalCount")
+        return names, total if isinstance(total, int) else len(names)
+
     def _read_console(self, arguments: dict[str, Any]) -> str:
         types = arguments.get("types")
         if isinstance(types, str):
             types = [types]
         allowed = [t for t in types or () if t in ("error", "warning", "log")]
+        wanted = _bounded(arguments.get("count"), default=10, top=50)
         request: dict[str, Any] = {
             "action": "get",
             "types": allowed or ["error", "warning"],
-            "count": str(_bounded(arguments.get("count"), default=10, top=50)),
+            "count": str(wanted + _CONSOLE_SLACK),
             "format": "plain",
         }
         if arguments.get("filter_text"):
@@ -173,7 +236,7 @@ class UnityToolbox:
             _slashes(str(entry).strip())
             for entry in result.get("data") or []
             if not any(noise in str(entry) for noise in _HARNESS_NOISE)
-        ]
+        ][:wanted]
         if not entries:
             return "No matching console messages."
         return "\n".join(f"- {entry}" for entry in entries)
@@ -223,6 +286,7 @@ class UnityToolbox:
         return "\n".join(rows)
 
     def _manage_prefabs(self, arguments: dict[str, Any]) -> str:
+        arguments = self._asset_paths(arguments)
         action = arguments.get("action")
         if action not in ("get_info", "get_hierarchy", "modify_contents"):
             return "ERROR: action must be get_info, get_hierarchy or modify_contents"
@@ -247,6 +311,7 @@ class UnityToolbox:
         return self._observe(self._call("manage_prefabs", request))
 
     def _manage_components(self, arguments: dict[str, Any]) -> str:
+        arguments = self._asset_paths(arguments)
         action = arguments.get("action")
         if action not in ("add", "remove", "set_property"):
             return "ERROR: action must be add, remove or set_property"
@@ -405,7 +470,15 @@ class UnityToolbox:
 
     def _observe(self, result: dict[str, Any]) -> str:
         if not _ok(result):
-            return f"ERROR: {_error(result)}"
+            # manage_components set_property reports only "Some properties
+            # failed to set" in its message and the reason for each property
+            # in data.errors.
+            data = result.get("data")
+            errors = data.get("errors") if isinstance(data, dict) else None
+            rows = [f"ERROR: {_error(result)}"]
+            if isinstance(errors, list):
+                rows += [f"- {error}" for error in errors if error]
+            return "\n".join(rows)
         text = str(result.get("message") or "OK")
         data = result.get("data")
         if data not in (None, {}, []):
@@ -419,6 +492,30 @@ class UnityToolbox:
             text = text.replace(variant, self.session.repo_path)
         return text
 
+    def _asset_paths(self, value: Any) -> Any:
+        """Turn container paths under Assets/ into the asset paths Unity takes.
+
+        The inverse of `_localize`, for the arguments of the tools that edit
+        assets. The agent sees the project at /app, but Unity resolves an asset
+        reference only as Assets/..., and reads /app/Assets/X.prefab as a path
+        relative to Assets/ (leaf-unity-128k run, Spark a2 seed 2).
+        """
+        if isinstance(value, str):
+            root = f"{self.session.repo_path}/Assets"
+            if value == root or value.startswith(f"{root}/"):
+                return "Assets" + value[len(root) :]
+            return value
+        if isinstance(value, dict):
+            return {key: self._asset_paths(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [self._asset_paths(item) for item in value]
+        return value
+
+
+def _total(data: dict[str, Any]) -> Any:
+    summary = (data.get("result") or {}).get("summary") or {}
+    return summary.get("total", (data.get("progress") or {}).get("total", 0))
+
 
 def _format_tests(mode: str, data: dict[str, Any]) -> str:
     if data.get("error"):
@@ -426,7 +523,7 @@ def _format_tests(mode: str, data: dict[str, Any]) -> str:
     result = data.get("result") or {}
     summary = result.get("summary") or {}
     progress = data.get("progress") or {}
-    total = summary.get("total", progress.get("total", 0))
+    total = _total(data)
     failed_items = [
         item
         for item in result.get("results") or []
@@ -440,6 +537,10 @@ def _format_tests(mode: str, data: dict[str, Any]) -> str:
     failed = summary.get("failed", len(failed_items))
     passed = summary.get("passed", max(int(total or 0) - int(failed or 0), 0))
     if not total:
+        if mode == "PlayMode":
+            # The task workspaces have none (hidden ones are added for grading),
+            # and 15 episodes of the leaf-unity-128k run spent a turn on it.
+            return "This project has no PlayMode tests."
         return f"No {mode} tests were found."
     rows = [f"{mode} tests: {passed}/{total} passed, {failed} failed."]
     # Tests that fail the same way are listed together: one broken asset often

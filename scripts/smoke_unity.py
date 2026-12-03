@@ -35,6 +35,10 @@ NO_HEADLESS_COMMAND = (
     "ls /app/run-unity-tests 2>/dev/null || echo NO-WRAPPER-IN-APP; "
     "ls /usr/lib/leaf-unity/rut.pyz 2>/dev/null || echo NO-RUNNER-ZIPAPP"
 )
+CONFIG_TEST = "CoinArena.Tests.VisibleKeypointTests.ConfigLoadsFromScene"
+# Console lines of the bridge and of the harness's Boot package; the first
+# gave the host OS and the bridge port.
+NOT_SHOWN = ("MCP-FOR-UNITY", "StdioBridgeHost", "[LeafUnityBoot]")
 
 
 def _call(index, name, arguments):
@@ -106,10 +110,11 @@ def cases(tasks_dir: Path):
             [
                 "1/8 passed",
                 "MissingComponentException",
-                "/app/Assets/Scripts/AssetConfigLoader.cs:76",
+                # The throw; Release code optimization reported line 76.
+                "/app/Assets/Scripts/AssetConfigLoader.cs:33",
                 "CoinArena.PlayerController",
                 "8/8 passed",
-                "No PlayMode tests",
+                "This project has no PlayMode tests.",
             ],
         ),
         "a1-noop": (
@@ -145,7 +150,10 @@ def cases(tasks_dir: Path):
         ),
         # A scene edit the Editor rejects, then the same fix written as text.
         # The rejected call must not leave a modified scene in the Editor: it
-        # used to be saved over the text edit before the next test run.
+        # used to be saved over the text edit before the next test run. (The
+        # rejected value was /app/Assets/Prefabs/Coin.prefab until the toolbox
+        # learned to map container paths; a path without the extension is
+        # still rejected.)
         "a2-rejected-tool-then-text": (
             "a2-coin-prefab-unassigned",
             [
@@ -158,7 +166,7 @@ def cases(tasks_dir: Path):
                             "target": "GameManager",
                             "component_type": "GameManager",
                             "property": "coinPrefab",
-                            "value": "/app/Assets/Prefabs/Coin.prefab",
+                            "value": "Assets/Prefabs/Coin",
                         },
                     )
                 ],
@@ -182,7 +190,46 @@ def cases(tasks_dir: Path):
                 [_call(3, "Bash", {"command": f"grep -n coinPrefab {scene}"})],
             ],
             1.0,
-            ["ERROR: Some properties failed", "8/8 passed", "guid: "],
+            [
+                # With the server's reason on the next line.
+                "ERROR: Some properties failed to set on 'GameManager'.\n- ",
+                "8/8 passed",
+                "guid: ",
+            ],
+        ),
+        # The agent's own paths and test names, as models wrote them in the
+        # leaf-unity-128k run: a bare method name as a test filter, then the
+        # full name, then an asset reference given as a container path.
+        "a2-container-paths": (
+            "a2-coin-prefab-unassigned",
+            [
+                [_call(0, "run_tests", {"test_names": ["ConfigLoadsFromScene"]})],
+                [_call(1, "run_tests", {"test_names": [CONFIG_TEST]})],
+                [
+                    _call(
+                        2,
+                        "manage_components",
+                        {
+                            "action": "set_property",
+                            "target": "GameManager",
+                            "component_type": "GameManager",
+                            "property": "coinPrefab",
+                            "value": "/app/Assets/Prefabs/Coin.prefab",
+                        },
+                    )
+                ],
+                [_call(3, "run_tests", {})],
+                [_call(4, "read_console", {"types": ["log"]})],
+            ],
+            1.0,
+            [
+                "No EditMode test matched test_names",
+                f"\n- {CONFIG_TEST}",
+                "EditMode tests: 0/1 passed, 1 failed.",
+                "/app/Assets/Scripts/AssetConfigLoader.cs:21",
+                "Scene saved.",
+                "8/8 passed",
+            ],
         ),
         "a3-prefab-field": (
             "a3-coin-value-zero",
@@ -311,6 +358,9 @@ def run_case(name, task, turns, expected_reward, expect, config):
         problems.append("turns-left note missing")
     if "C:\\" in joined or "C:/" in joined:
         problems.append("host path leaked into an observation")
+    shown = [text for text in NOT_SHOWN if text in joined]
+    if shown:
+        problems.append(f"bridge or harness console lines shown: {shown}")
     return {
         "case": name,
         "task": task["instance_id"],

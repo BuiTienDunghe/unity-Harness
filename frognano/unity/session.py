@@ -175,6 +175,11 @@ class UnityEditor:
             str(editor),
             "-batchmode",
             "-nographics",
+            # Scripts compiled with Release code optimization (the default)
+            # give stack traces with wrong line numbers: an exception thrown on
+            # line 33 was reported at line 76, the method's last line. Debug
+            # holds for this Editor process only; EditorPrefs are not changed.
+            "-debugCodeOptimization",
             "-projectPath",
             str(self.workspace),
             "-executeMethod",

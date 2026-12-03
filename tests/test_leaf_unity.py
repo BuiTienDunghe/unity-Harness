@@ -54,7 +54,10 @@ class FakeSession:
 
     def read(self, uri, *, timeout):
         self.calls.append(("read", uri))
-        return json.dumps(self.responses.get(uri, {"success": True, "data": {}}))
+        response = self.responses.get(uri, {"success": True, "data": {}})
+        if isinstance(response, BaseException):
+            raise response
+        return json.dumps(response)
 
     def names(self):
         return [name for name, _ in self.calls]
@@ -305,6 +308,108 @@ def test_a_failed_scene_edit_does_not_leave_unsaved_changes_in_the_editor():
     assert session.calls[-1] == ("manage_scene", {"action": "save"})
 
 
+def test_container_paths_reach_unity_as_asset_paths():
+    # Unity resolves /app/Assets/Prefabs/Coin.prefab to nothing (set_property)
+    # or to Assets/app/Assets/... (prefab_path); the agent sees /app paths.
+    toolbox, session = _toolbox()
+    toolbox.execute(
+        "manage_components",
+        {
+            "action": "set_property",
+            "target": "GameManager",
+            "component_type": "GameManager",
+            "property": "coinPrefab",
+            "value": "/app/Assets/Prefabs/Coin.prefab",
+        },
+    )
+    assert dict(session.calls)["manage_components"]["value"] == (
+        "Assets/Prefabs/Coin.prefab"
+    )
+    toolbox.execute(
+        "manage_components",
+        {
+            "action": "set_property",
+            "target": "GameManager",
+            "component_type": "GameManager",
+            "properties": {
+                "coinPrefab": {"path": "/app/Assets/Prefabs/Coin.prefab"},
+                "spawns": ["/app/Assets", "/app/Assets/A.asset", 3],
+                "label": "/app/AssetsX/a",
+                "other": "/application/Assets/b",
+                "plain": "Assets/Prefabs/Coin.prefab",
+            },
+        },
+    )
+    assert session.calls[-2][1]["properties"] == {
+        "coinPrefab": {"path": "Assets/Prefabs/Coin.prefab"},
+        "spawns": ["Assets", "Assets/A.asset", 3],
+        "label": "/app/AssetsX/a",
+        "other": "/application/Assets/b",
+        "plain": "Assets/Prefabs/Coin.prefab",
+    }
+    toolbox.execute(
+        "manage_prefabs",
+        {
+            "action": "modify_contents",
+            "prefab_path": "/app/Assets/Prefabs/Player.prefab",
+            "component_properties": {
+                "PlayerController": {"weapon": "/app/Assets/Prefabs/Gun.prefab"}
+            },
+        },
+    )
+    assert session.calls[-1] == (
+        "manage_prefabs",
+        {
+            "action": "modify_contents",
+            "prefab_path": "Assets/Prefabs/Player.prefab",
+            "component_properties": {
+                "PlayerController": {"weapon": "Assets/Prefabs/Gun.prefab"}
+            },
+        },
+    )
+
+
+def test_a_failed_property_set_says_why():
+    # MCP for Unity puts the reason for each property in data.errors and only
+    # "Some properties failed to set" in the message.
+    toolbox, session = _toolbox(
+        manage_components={
+            "success": False,
+            "message": "Some properties failed to set on 'GameManager'.",
+            "data": {
+                "instanceID": 42,
+                "errors": [
+                    "Failed to convert value for serialized field 'coinPrefab' "
+                    "to type 'GameObject'.",
+                    "Property or field 'speed' not found on component 'GameManager'.",
+                ],
+            },
+        },
+        manage_scene=lambda arguments: (
+            {"success": True, "data": {"isDirty": True}}
+            if arguments["action"] == "get_active"
+            else {"success": True}
+        ),
+    )
+    observation = toolbox.execute(
+        "manage_components",
+        {
+            "action": "set_property",
+            "target": "GameManager",
+            "component_type": "GameManager",
+            "properties": {"coinPrefab": "Assets/Prefabs/Nope.prefab", "speed": 1},
+        },
+    )
+    assert observation == (
+        "ERROR: Some properties failed to set on 'GameManager'.\n"
+        "- Failed to convert value for serialized field 'coinPrefab' to type "
+        "'GameObject'.\n"
+        "- Property or field 'speed' not found on component 'GameManager'."
+    )
+    # Still saved: the failed call left the scene modified in the Editor.
+    assert session.calls[-1] == ("manage_scene", {"action": "save"})
+
+
 def test_a_scene_unity_cannot_reload_is_reported_not_hidden():
     refusal = "Current scene has unsaved changes."
     answers = [{"success": False, "error": refusal}] * 2 + [{"success": True}]
@@ -395,6 +500,90 @@ def test_test_report_edge_cases():
     assert _format_tests("EditMode", passed) == "EditMode tests: 8/8 passed, 0 failed."
 
 
+_NO_TESTS_RUN = _job("succeeded", result={"summary": {"total": 0}})
+
+
+def _tests_resource(*names, total=None):
+    items = [{"name": n.rsplit(".", 1)[-1], "full_name": n} for n in names]
+    return {
+        "success": True,
+        "data": {"items": items, "totalCount": len(names) if total is None else total},
+    }
+
+
+def test_a_test_filter_that_matches_nothing_shows_the_test_names():
+    # 8 of 10 filtered runs in the leaf-unity-128k run matched nothing (wrong
+    # namespace or a bare method name) and were told only "No EditMode tests
+    # were found."
+    listed = _tests_resource(
+        "CoinArena.Tests.VisibleKeypointTests.ConfigLoadsFromScene",
+        "CoinArena.Tests.VisibleKeypointTests.HealthNeverNegative",
+    )
+    toolbox, session = _toolbox(
+        run_tests=_job("running"),
+        get_test_job=_NO_TESTS_RUN,
+        **{"mcpforunity://tests/EditMode": listed},
+    )
+    observation = toolbox.execute(
+        "run_tests", {"test_names": ["CoinArena.VisibleKeypointTests.X"]}
+    )
+    assert observation == (
+        'No EditMode test matched test_names ["CoinArena.VisibleKeypointTests.X"]. '
+        "Give full test names, Namespace.Class.Method. The EditMode tests in this "
+        "project are:\n"
+        "- CoinArena.Tests.VisibleKeypointTests.ConfigLoadsFromScene\n"
+        "- CoinArena.Tests.VisibleKeypointTests.HealthNeverNegative"
+    )
+    assert session.calls[-1] == ("read", "mcpforunity://tests/EditMode")
+    # Long lists are cut.
+    many = [f"N.C.T{i}" for i in range(50)]
+    toolbox, _ = _toolbox(
+        run_tests=_job("running"),
+        get_test_job=_NO_TESTS_RUN,
+        **{"mcpforunity://tests/EditMode": _tests_resource(*many, total=61)},
+    )
+    observation = toolbox.execute("run_tests", {"test_names": "T1"})
+    assert "- N.C.T29\n... 31 more" in observation and "N.C.T30" not in observation
+
+
+def test_a_test_filter_still_answers_when_the_tests_cannot_be_listed():
+    for listing in (RuntimeError("resource gone"), {"success": False, "error": "x"}):
+        toolbox, _ = _toolbox(
+            run_tests=_job("running"),
+            get_test_job=_NO_TESTS_RUN,
+            **{"mcpforunity://tests/EditMode": listing},
+        )
+        assert toolbox.execute("run_tests", {"test_names": ["Jump"]}) == (
+            'No EditMode test matched test_names ["Jump"]. Give full test names, '
+            "Namespace.Class.Method, e.g. MyGame.Tests.PlayerTests.JumpWorks, or "
+            "leave out test_names to run every test."
+        )
+
+
+def test_playmode_in_a_project_without_playmode_tests_says_so():
+    # 15 episodes of the leaf-unity-128k run tried PlayMode; the task
+    # workspaces have no PlayMode tests.
+    toolbox, session = _toolbox(run_tests=_job("running"), get_test_job=_NO_TESTS_RUN)
+    assert toolbox.execute("run_tests", {"mode": "PlayMode"}) == (
+        "This project has no PlayMode tests."
+    )
+    assert "read" not in session.names()
+    toolbox, _ = _toolbox(
+        run_tests=_job("running"),
+        get_test_job=_NO_TESTS_RUN,
+        **{"mcpforunity://tests/PlayMode": _tests_resource()},
+    )
+    assert toolbox.execute("run_tests", {"mode": "PlayMode", "test_names": ["A"]}) == (
+        "No PlayMode test matched test_names: this project has no PlayMode tests."
+    )
+
+
+def test_unity_instruction_does_not_offer_playmode_tests():
+    for path in TASKS.glob("*/instruction-unity.md"):
+        text = path.read_text(encoding="utf-8")
+        assert "PlayMode" not in text and "the visible tests are\nEditMode" in text
+
+
 def test_tool_failures_become_observations():
     toolbox, _ = _toolbox(read_console=RuntimeError("pipe closed"))
     observation = toolbox.execute("read_console", {})
@@ -459,7 +648,36 @@ def test_console_hides_the_batchmode_message_and_fixes_paths():
         "read_console", {"types": ["log", "bogus"], "count": 999}
     ) == ("- Assets/A/B.cs(1,2): warning")
     request = session.calls[-1][1]
-    assert request["types"] == ["log"] and request["count"] == "50"
+    # 50 for the agent, and room for the lines that are dropped.
+    assert request["types"] == ["log"] and request["count"] == "100"
+
+
+def test_console_hides_the_bridge_and_harness_lines():
+    # As the leaf-unity-128k run saw them; the first gives the host OS and port.
+    bridge = "<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: "
+    console = {
+        "success": True,
+        "data": [
+            bridge + "StdioBridgeHost started on port 6400. (OS=WindowsEditor)",
+            "[LeafUnityBoot] bridge running=True port=6400",
+            bridge + "[TestRunnerNoThrottle] Applied No Throttling for test run.",
+            "Round started",
+            "<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: [ManageComponents] x",
+            "Coin collected",
+            "Round won",
+        ],
+    }
+    toolbox, session = _toolbox(read_console=console)
+    observation = toolbox.execute("read_console", {"types": ["log"], "count": 2})
+    # Unity counts the bridge's lines against the limit, so more are asked for
+    # and the agent still gets the two it wanted.
+    assert observation == "- Round started\n- Coin collected"
+    assert session.calls[-1][1]["count"] == "52"
+    only_bridge = {"success": True, "data": console["data"][:3]}
+    toolbox, _ = _toolbox(read_console=only_bridge)
+    assert toolbox.execute("read_console", {"types": ["log"]}) == (
+        "No matching console messages."
+    )
 
 
 def test_found_objects_are_shown_with_their_serialized_fields():
@@ -611,6 +829,32 @@ def test_workspace_gets_the_bridge_package_and_the_library_seed(tmp_path):
     assert (dest / "Library" / "PackageCache").is_dir()
     with pytest.raises(unity_session.UnityError):
         unity_session.prepare_workspace(source, dest, config)
+
+
+def test_editor_compiles_scripts_for_exact_line_numbers(tmp_path, monkeypatch):
+    # With Release code optimization (the default) Unity reported every
+    # exception of AssetConfigLoader.Build at line 76, its last line; the
+    # throw is on line 33 (Unity 2022.3.62f3, task a1, 2026-12-04).
+    commands = []
+
+    class Exited:
+        returncode = 1
+
+        def poll(self):
+            return 1
+
+    monkeypatch.setattr(unity_session, "find_editor", lambda config: Path("Unity"))
+    monkeypatch.setattr(unity_session.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(
+        unity_session.subprocess,
+        "Popen",
+        lambda command, **kwargs: commands.append(command) or Exited(),
+    )
+    editor = unity_session.UnityEditor(tmp_path / "a1-run", UnityConfig())
+    with pytest.raises(unity_session.UnityError, match="exited with code 1"):
+        editor.start()
+    assert "-debugCodeOptimization" in commands[0]
+    assert commands[0][:3] == ["Unity", "-batchmode", "-nographics"]
 
 
 def test_both_processes_start_with_telemetry_off():
