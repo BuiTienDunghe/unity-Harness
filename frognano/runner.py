@@ -258,6 +258,7 @@ def _run_job(
                 (task_dir / f"generated_seed-{seed}.patch").write_text(
                     patch,
                     encoding="utf-8",
+                    newline="\n",
                 )
             return {
                 "instance_id": instance_id,

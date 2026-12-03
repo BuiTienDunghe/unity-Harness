@@ -4,7 +4,7 @@ Harness cho coding agent dưới 6B tham số sửa lỗi game Unity (Nhóm 03).
 [microsoft/FrogNano](https://github.com/microsoft/FrogNano) (harness Leaf, MIT). Baseline Leaf là code gốc
 của tác giả; phần đóng góp của nhóm là diff nằm trên đó.
 
-Cập nhật lần cuối: 2026-12-02. Trạng thái: Phase 0 (Leaf chạy local) đã xong, kể cả đếm token thật. Chưa bắt đầu tích hợp Unity.
+Cập nhật lần cuối: 2026-12-03. Trạng thái: Phase 0 (Leaf chạy local) đã xong, kể cả đếm token thật. Chưa bắt đầu tích hợp Unity.
 
 ## Vì sao làm đề tài này
 
@@ -94,7 +94,14 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
 `_exec`. Agent loop không cần sửa.
 
 **1. Fork + sandbox local (Leaf-Local) — xong phần chính.**
-- S0: test upstream pass, trừ test argv-decoder trên Windows (`bash` trỏ vào WSL, chỉ ảnh hưởng test).
+- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-03: 456 test pass, 71 fail. 65 test trong đó
+  cũng fail trên `upstream-main` chạy cùng máy; theo thông báo lỗi, phần lớn do test cần host POSIX (không tìm thấy
+  `/bin/bash`, không tạo được symlink). 6 test còn lại là `test_argv_decoder_round_trips_exactly` của nhóm (`bash` trên
+  Windows trỏ vào WSL; decoder thật chạy trong container). Chưa có số đo nào trên Linux được ghi lại.
+- Sửa 2026-12-03: trên host Windows, `runtime.run` ghi file lệnh bằng `write_text` nên lệnh nhiều dòng vào container với CRLF
+  (`cd`, `if…fi`, heredoc đều hỏng). Lệnh của agent đi qua request JSON, và không task nào đang dùng (local-smoke, coin-arena,
+  3 task S3) có `setup_commands` nhiều dòng, nên các kết quả đã báo cáo giữ nguyên. Đã sửa cả chỗ ghi patch và script export
+  task; export trên Windows giờ cho ra đúng từng byte các task đã commit.
 - S1 (sandbox + verifier, không model): 6/6.
 - S2 (task nhỏ, 3 seed): 6/6 cho cả Qwen3.5-4B và Spark-X2.6-4B. Đây là trần, không phân biệt được gì.
 - S3 (3 task SWE-bench Verified, 1 seed): Qwen 2/3, Spark 3/3, không lỗi hạ tầng. Ca Qwen pytest-7432 dừng đúng

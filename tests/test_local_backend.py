@@ -241,6 +241,47 @@ def test_copy_destination_is_posix_on_every_host(tmp_path, monkeypatch):
     assert "/tmp/dir/f.txt" in sent[0] and "\\" not in sent[0].split("mv --")[1]
 
 
+class _Copied(Exception):
+    pass
+
+
+def _capture_copy(runtime):
+    copied = []
+
+    def copy(source, destination):
+        copied.append((Path(source).read_bytes(), destination))
+        raise _Copied
+
+    runtime.copy_to_container = copy
+    return copied
+
+
+def test_command_file_keeps_lf_on_every_host():
+    # A Windows host used to write CRLF, which bash in the container reads as
+    # a carriage return at the end of every line.
+    runtime = object.__new__(KubernetesTaskRuntime)
+    runtime.task = {"repo_path": "/app"}
+    runtime._command_output_root = "/tmp/out"
+    copied = _capture_copy(runtime)
+    command = "cd /tmp\nif true; then\n  echo yes\nfi\ncat <<'EOF'\nkept\r\nEOF\n"
+    with pytest.raises(_Copied):
+        runtime.run(command, timeout=5)
+    assert copied[0][0] == command.encode()
+
+
+def test_patch_eval_patch_keeps_lf_on_every_host():
+    runtime = object.__new__(KubernetesTaskRuntime)
+    runtime.task = {"verifier_timeout_sec": 600}
+    runtime.get_patch = lambda: "diff --git a/f b/f\n--- a/f\n+++ b/f\n"
+    runtime.recreate = lambda *, verifier=False: None
+    copied = _capture_copy(runtime)
+    with pytest.raises(_Copied):
+        runtime._compute_patch_eval_verified_reward()
+    assert copied == [
+        (b"diff --git a/f b/f\n--- a/f\n+++ b/f\n", "/workspace/fix.patch")
+    ]
+
+
 def test_harbor_rmtree_removes_read_only_files(tmp_path, monkeypatch):
     import os
     import shutil

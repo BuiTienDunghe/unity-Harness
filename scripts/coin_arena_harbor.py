@@ -166,6 +166,11 @@ def _pilot_modules():
     return HeadlessBackend, IGNORE, install_hidden_tests, load_tasks, materialize
 
 
+def _write(path: Path, text: str) -> None:
+    # LF and UTF-8 on every host: these files run inside Linux containers.
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def copy_runner(dest: Path) -> None:
     for relative in RUNNER_FILES:
         target = dest / relative
@@ -239,23 +244,26 @@ def export(out: Path, image: str, task_ids: list[str] | None) -> list[str]:
             if task_dir.exists():
                 shutil.rmtree(task_dir)
             (task_dir / "environment").mkdir(parents=True)
-            (task_dir / "environment" / "Dockerfile").write_text(
-                f"FROM {image}\nWORKDIR /app\n"
+            _write(
+                task_dir / "environment" / "Dockerfile",
+                f"FROM {image}\nWORKDIR /app\n",
             )
-            (task_dir / "task.toml").write_text(TASK_TOML.format(image=image))
-            (task_dir / "instruction.md").write_text(
-                INSTRUCTION.format(prompt=task.prompt.strip())
+            _write(task_dir / "task.toml", TASK_TOML.format(image=image))
+            _write(
+                task_dir / "instruction.md",
+                INSTRUCTION.format(prompt=task.prompt.strip()),
             )
             shutil.copytree(mutated, task_dir / "workspace")
 
             tests = task_dir / "tests"
             tests.mkdir()
-            (tests / "test.sh").write_text(TEST_SH)
-            (tests / "grade.py").write_text(GRADE_PY)
+            _write(tests / "test.sh", TEST_SH)
+            _write(tests / "grade.py", GRADE_PY)
             copy_runner(tests / "runner")
             shutil.copytree(task.hidden_dir() / "Assets", tests / "hidden" / "Assets")
             shutil.copytree(clean / "Assets" / "Tests", tests / "pristine" / "Tests")
-            (tests / "expected.json").write_text(
+            _write(
+                tests / "expected.json",
                 json.dumps(
                     {
                         "task": task.id,
@@ -268,7 +276,7 @@ def export(out: Path, image: str, task_ids: list[str] | None) -> list[str]:
                     indent=1,
                     sort_keys=True,
                 )
-                + "\n"
+                + "\n",
             )
 
             solution = task_dir / "solution"
@@ -276,7 +284,7 @@ def export(out: Path, image: str, task_ids: list[str] | None) -> list[str]:
                 target = solution / "files" / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(clean / relative, target)
-            (solution / "solve.sh").write_text(SOLVE_SH)
+            _write(solution / "solve.sh", SOLVE_SH)
             written.append(task.id)
     return written
 

@@ -387,7 +387,9 @@ class KubernetesTaskRuntime:
         command_path = f"{command_directory}/command.sh"
         with tempfile.TemporaryDirectory(prefix="frognano-exec-") as directory_path:
             local_path = Path(directory_path) / "command.sh"
-            local_path.write_text(command, encoding="utf-8")
+            # newline="\n": a Windows host must not turn LF into CRLF, because
+            # bash in the container reads the carriage return as part of the line.
+            local_path.write_text(command, encoding="utf-8", newline="\n")
             self.copy_to_container(local_path, command_path)
         deadline = time.monotonic() + timeout + _COMMAND_START_GRACE
         try:
@@ -867,7 +869,7 @@ class KubernetesTaskRuntime:
             prefix="frognano-patch-eval-verified-"
         ) as directory:
             patch_path = Path(directory) / "fix.patch"
-            patch_path.write_text(patch, encoding="utf-8")
+            patch_path.write_text(patch, encoding="utf-8", newline="\n")
             self.copy_to_container(patch_path, "/workspace/fix.patch")
         output, exit_code = self.run(
             "bash fix-run.sh",
