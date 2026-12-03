@@ -4,7 +4,9 @@ Harness cho coding agent dưới 6B tham số sửa lỗi game Unity (Nhóm 03).
 [microsoft/FrogNano](https://github.com/microsoft/FrogNano) (harness Leaf, MIT). Baseline Leaf là code gốc
 của tác giả; phần đóng góp của nhóm là diff nằm trên đó.
 
-Cập nhật lần cuối: 2026-12-03. Trạng thái: Phase 0 (Leaf chạy local) đã xong, kể cả đếm token thật. Chưa bắt đầu tích hợp Unity.
+Cập nhật lần cuối: 2026-12-03. Trạng thái: Phase 0 (Leaf chạy local) đã xong. Bước 2 (Leaf-Unity) đã chạy được
+với Editor thật và đã có lượt so sánh đầu tiên với baseline (60 episode, 128k): cả hai model đạt 28/30, nhóm asset 9/9 và
+8/9. Theo ngưỡng GO/NO-GO đã chốt, bộ task coin-arena đã chạm trần: bước 6 (task khó hơn) phải đi trước thí nghiệm F0–F4.
 
 ## Vì sao làm đề tài này
 
@@ -69,11 +71,15 @@ frognano/                     Leaf upstream + phần Leaf-Local (xem Phase 0)
   harness/leaf/ollama_client.py  Adapter Ollama: reasoning -> reasoning_content, lỗi 400 tràn context -> max_context_len
   datasets/local_harbor.py    dataset: local:<dir>
   token_counter.py            model.tokenizer -> FROGNANO_TOKENIZER, cảnh báo khi đếm token rơi về bytes/4
-configs/                      local-smoke.yaml (S1/S2), swebench-verified-local.yaml (S3)
+  harness/leaf_unity/         Leaf-Unity: 7 tool Unity, turns-left, nối vào Leaf qua chat client và environment
+  unity/session.py            Editor batchmode + client MCP cho mỗi episode (chạy trên host)
+configs/                      local-smoke.yaml (S1/S2), swebench-verified-local.yaml (S3), coin-arena-unity.yaml (bước 2),
+                              coin-arena-unity-128k.yaml (nhánh so sánh với coin-arena-headless-128k.yaml)
 tasks/local-smoke/            2 task Harbor nhỏ cho smoke test S1/S2
 tasks/coin-arena-headless/    10 task pilot coin-arena dạng Harbor, chấm headless (sinh bởi scripts/coin_arena_harbor.py)
 docker/leaf-unity-headless/   Image dotnet 8 + NUnit (restore sẵn, chạy offline) + lệnh run-unity-tests cho agent
-scripts/                      smoke_scripted.py (S1 không cần model), oracle_check.py (kiểm verifier bằng lời giải mẫu)
+scripts/                      smoke_scripted.py (S1 không cần model), oracle_check.py (kiểm verifier bằng lời giải mẫu),
+                              smoke_unity.py (Leaf-Unity với Editor thật, không cần model)
 scripts/phase0/               Probe Ollama đã dùng để audit
 legacy/unity-harness-pilot/   Harness pilot đầu tiên (coin-arena, 10 task, mutation, evaluator, F0-F4), giữ nguyên lịch sử
 docs/reports/                 Báo cáo pilot headless, Phase 0c, Phase 0d; docs/go-no-go-proposal.md (đề xuất ngưỡng)
@@ -94,7 +100,8 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
 `_exec`. Agent loop không cần sửa.
 
 **1. Fork + sandbox local (Leaf-Local) — xong phần chính.**
-- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-03: 456 test pass, 71 fail. 65 test trong đó
+- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-03: 495 test pass (gồm 39 test của
+  Leaf-Unity), 71 fail. 65 test trong đó
   cũng fail trên `upstream-main` chạy cùng máy; theo thông báo lỗi, phần lớn do test cần host POSIX (không tìm thấy
   `/bin/bash`, không tạo được symlink). 6 test còn lại là `test_argv_decoder_round_trips_exactly` của nhóm (`bash` trên
   Windows trỏ vào WSL; decoder thật chạy trong container). Chưa có số đo nào trên Linux được ghi lại.
@@ -111,10 +118,74 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
   Config giờ có `model.tokenizer`, và `summary.json` ghi rõ đếm token bằng gì.
 - Còn lại: tải FrogNano-4B (đã được đồng ý 2026-12-02, đang chờ chạy trên PC) và import vào Ollama thành tag `frognano-4b-32k-fn`.
 
-**2. Leaf-Unity = Leaf + unity-mcp.** Harness thành MCP client của [unity-mcp](https://github.com/CoplayDev/unity-mcp),
-chỉ bọc một tập tool nhỏ cố định (`manage_prefabs`, `manage_components`, `find_gameobjects`, `read_console`,
-`run_tests` gộp với `get_test_job`, `unity_reflect`, `validate_script`). Không đưa `execute_code` cho agent vì mở đường
-reward hacking. Editor phải mở sẵn (unity-mcp nối qua HTTP tới Editor đang chạy; batchmode chưa kiểm). Thêm turns-left.
+**2. Leaf-Unity = Leaf + unity-mcp — chạy được, đã so với baseline trên 60 episode (2026-12-03).** Harness là MCP client của
+[unity-mcp](https://github.com/CoplayDev/unity-mcp) (ghim v10.3.0, MIT) và chỉ bọc 7 tool cố định: `manage_prefabs`,
+`manage_components`, `find_gameobjects`, `read_console`, `run_tests` (gộp với `get_test_job`), `unity_reflect`,
+`validate_script`. Tên ngoài danh sách không bao giờ được chuyển tới server, nên agent không gọi được tool `execute_code`.
+
+- **Giới hạn về sandbox, cần biết trước khi chạy model:** `Assets/` dùng chung, nên script C# do model viết sẽ được Editor
+  trên host biên dịch và chạy (khi refresh và khi chạy test), với quyền của tài khoản đang chạy harness. Danh sách tool chỉ
+  chặn tool `execute_code`, không chặn việc thực thi code. Trước bước này mọi thứ model làm đều nằm trong Docker. Hidden test
+  và lời giải mẫu nằm trên cùng ổ đĩa mà Editor đọc được. Nếu cần cô lập thật thì Editor phải chạy trong máy ảo hoặc dưới
+  một tài khoản quyền thấp.
+
+- Cách chạy: mỗi episode một Editor batchmode trên bản sao project của task (ngoài repo). `Assets/` của bản sao được
+  bind-mount vào container, nên sửa file trong container và sửa asset qua Editor rơi vào cùng một chỗ, và verifier
+  headless cũ chấm được cả hai. Không cần mở Editor bằng tay: package tự bật bridge trong batchmode khi có biến môi trường
+  `UNITY_MCP_ALLOW_BATCH`. Telemetry của unity-mcp bị tắt bằng biến môi trường ở cả Editor và server.
+- `frognano/harness/leaf/agent.py` không đổi. Tool Unity vào qua chat client (danh sách tool) và environment (thực thi);
+  trajectory ghi đúng 12 tool model nhìn thấy. `unity.enabled` và `turns_left` là hai công tắc riêng, mặc định tắt.
+- Harness tự làm ba việc mà tool gốc không làm: refresh Unity sau mỗi lần container sửa file; báo lỗi biên dịch thay vì
+  chạy test (khi script lỗi, Unity vẫn chạy assembly cũ và trả kết quả cũ); lưu scene sau `manage_components`.
+  Kết quả test được rút gọn (một lần fail trả về ~13k ký tự, harness gộp các test fail giống nhau) và đường dẫn host được
+  đổi thành `/app/...`.
+- Đã kiểm với Editor thật, không model (`scripts/smoke_unity.py`, 6/6): a1, a2, a3 mỗi task sửa bằng một lần gọi tool và
+  verifier ra 1; không sửa ra 0; lỗi code sửa từ container thì `run_tests` thấy ngay; sửa scene bằng text sau một lần gọi
+  tool bị từ chối vẫn được giữ. Mỗi episode smoke mất 32–51 giây.
+  Runner thật (`run_evaluation` với preset `configs/coin-arena-unity.yaml`, model thay bằng kịch bản) cũng đã chạy một task:
+  trajectory ghi 12 tool, ghi chú turns-left và reward 1; không còn Editor, container hay workspace nào sót lại.
+- Một episode với model thật (Qwen3.5-4B 32k, task a1, 1 seed, qua `frognano-eval`): reward 1, `clean_success`, 19 lượt,
+  77 giây, context cao nhất 7,9k token, không lỗi hạ tầng. Model gọi `run_tests`, thấy `MissingComponentException`, xem ba
+  prefab bằng `manage_prefabs`, rồi thêm `CoinArena.Health` bằng một lần `modify_contents`. Sau đó nó tự tìm thấy và chạy cả
+  `./run-unity-tests` (headless) trong `/app`. n = 1, nên đây chỉ là bằng chứng đường ống chạy được với model, không phải
+  kết quả so sánh. Dữ liệu: `phase0\runs\leaf-unity-first` trên PC.
+- **Lượt so sánh đầu tiên (2026-12-03, 10 task × 3 seed × 2 model, 128k, preset `configs/coin-arena-unity-128k.yaml`).**
+  Preset này chỉ khác `coin-arena-headless-128k.yaml` ở khối `unity` (`turns_left` tắt). Kết quả `clean_success`, baseline →
+  Leaf-Unity: Qwen3.5-4B 20/30 → 28/30 (asset 2/9 → 9/9), Spark-X2.6-4B Q4 24/30 → 28/30 (asset 5/9 → 8/9). Bootstrap theo
+  cặp trên 10 task: Qwen +0,267, CI 95% [+0,067; +0,500] (khác nhau); Spark +0,133, CI [−0,033; +0,300] (không khác nhau).
+  Qwen sửa a1 và a2 bằng tool Unity cả 6 lần; a3 thì cả hai model vẫn sửa YAML như text (6/6), vì `manage_prefabs get_info`
+  không cho xem giá trị field. Spark gần như chỉ dùng `run_tests` (55/64 lần gọi) và chỉ 2/8 lần đạt asset là nhờ tool; phần
+  tăng của Spark nhiều khả năng đến từ việc không còn `rut.pyz` để sa đà (suy luận, chưa có nhánh đối chứng). Median thời
+  gian thực mỗi episode 92 giây (Qwen) và 180 giây (Spark). Một lỗi hạ tầng trong 60 episode (xem dưới).
+  Báo cáo: `phase0\runs\leaf-unity-128k\report.md` trên PC; tóm tắt trong
+  [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md).
+- **Kết luận theo ngưỡng GO/NO-GO:** trần NO-GO (28/30 > 24/30; asset 9/9 và 8/9 > 7/9); sàn, thời gian, lỗi hạ tầng (1/60)
+  và thất bại do harness (0/4) đều GO. Bộ coin-arena hiện tại quá dễ để so F0–F4: làm bước 6 trước.
+- Ở nhánh Unity, lệnh test headless bị gỡ khỏi container: preset liệt kê `/usr/local/bin/run-unity-tests`,
+  `/app/run-unity-tests`, `rut.pyz` và `HeadlessTestConfig.cs` ở `unity.container_remove`, harness xoá chúng bằng lệnh setup
+  cuối. Verifier không đổi (dùng bản runner riêng dưới `/tests` và `/usr/lib/leaf-unity/cache`). Trong 60 episode không model
+  nào gọi lệnh đã gỡ hay tự build bằng `dotnet`.
+- `Assets/` cuối của mỗi episode được giữ cạnh trajectory (`trajectories/<task>/assets_seed-<n>/`, `unity.keep_assets`), để
+  chấm lại bằng Unity thật. Việc chấm lại chưa làm: target PlayMode của ba task asset vẫn chưa được chấm.
+- Lỗi đã sửa sau lượt chạy: trên Windows, xoá log của Editor ngay sau khi kill có thể bị từ chối; exception đó thoát ra từ
+  `finally` của runner, ghi một episode đã chấm xong thành `internal_error` và bỏ sót container (Qwen c5#2). Giờ việc dọn
+  dẹp thử lại vài giây và không bao giờ thay kết quả của episode.
+- Lỗi thứ hai đã sửa sau lượt chạy (cùng ngày): sau một lần `manage_components set_property` lỗi, chỉnh sửa text của scene
+  bị Editor ghi đè ở lần `run_tests` kế tiếp, có thể biến một bản sửa đúng thành reward 0 (Spark a2#2 gặp một lần và vẫn
+  đạt; tái hiện được không cần model). Nguyên nhân nằm ở unity-mcp 10.3.0: `set_property` đánh dấu scene chưa lưu trước khi
+  báo lỗi, `manage_scene load` từ chối nạp lại scene chưa lưu, và server lưu mọi scene chưa lưu trước mỗi lần chạy test. Giờ
+  harness lưu scene ngay sau lần gọi lỗi nếu Editor báo còn thay đổi chưa lưu, và nếu Unity không nạp lại được scene từ đĩa
+  thì observation kế tiếp có dòng WARNING. Còn hở: scene bị đánh dấu chưa lưu vì lý do khác (ví dụ test tự sửa scene) thì
+  harness chỉ cảnh báo, không chặn được việc ghi đè. Smoke có thêm ca này (6/6). 60 episode của lượt so sánh chạy với code
+  trước hai bản sửa.
+- **Lỗi harness đã biết, chưa sửa** (thấy trong lượt chạy; chi tiết ở mục 3d của báo cáo): `manage_components` không nhận
+  đường dẫn `/app/Assets/...` và thông báo lỗi không nói lý do; `run_tests` báo sai số dòng (`AssetConfigLoader.cs:76`); bộ
+  lọc `test_names` không khớp thì chỉ báo "No EditMode tests were found"; lời nhắc nói chạy được PlayMode trong khi workspace
+  không có test PlayMode; `read_console` với loại `log` lộ dòng của bridge (OS và cổng của host).
+- Lời nhắc trong `instruction-unity.md` chỉ khác `instruction.md` ở đoạn nói cách biên dịch và chạy test.
+- Giới hạn đã biết: chỉ `Assets/` được chia sẻ (sửa `Packages/` trong container thì Editor không thấy); một episode một
+  lúc; mất container giữa chừng thì cả lần thử bị bỏ, không phát lại như Leaf gốc; `validate_script` của server không bắt
+  được lỗi cú pháp nên harness lấy lỗi từ trình biên dịch.
 
 **3. Chuyển benchmark của pilot vào fork.** coin-arena, mutation engine, task, evaluator ngoài (batchmode trên bản sao
 workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thành một preset. Chạy lại kiểm chứng verifier trên Unity thật.
@@ -131,7 +202,11 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
   được `.pyc`, và Spark tốn ngân sách vào việc reverse-engineer nó. Muốn baseline sạch hẳn, agent phải không đọc được runner.
   Số chính từ nay là `clean_success` (reward không trừ regression).
   Xem [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md).
-  Còn lại: evaluator Unity batchmode, F0–F4 và metric localization (cần bước 2).
+  Kiểm trên Unity thật (2026-12-03, Editor batchmode, script thử ngoài repo): project mở và biên dịch được, Unity không
+  ghi lại file nào dưới `Assets/`. 10 task × (không sửa, lời giải mẫu) = 20/20 đúng: không sửa ra 0, lời giải mẫu ra 1 và
+  không regression. Các test PlayMode mục tiêu (bị bỏ qua ở headless) chạy và phân biệt được hai bản. Một lần chấm
+  EditMode + PlayMode mất khoảng 10,5 giây; lần mở project đầu tiên 26 giây.
+  Còn lại: đưa evaluator Unity batchmode vào repo, F0–F4 và metric localization.
 
 **4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
 (file/class/method/field, cạnh contain/invoke/inherit, parse bằng tree-sitter-c-sharp), nút asset theo Unity Insight
@@ -142,17 +217,39 @@ Rủi ro: LocAgent đạt kết quả với model 7B/32B đã fine-tune; chưa b
 **5. Verifier keypoint + mọi tick.** Keypoint dạng (P, a, Q) lưu thành file khai báo, inject state vào Unity thật,
 assertion ở mọi tick, sinh case từ seed (GameLogicBench), thêm loại lời giải "ngây thơ" khi hiệu chỉnh.
 
-**6. Bộ task khó hơn.** Pilot headless cho thấy task hiện tại quá dễ (F2 93%, F4 90%). Thêm lỗi asset không sinh
-exception, lỗi nhiều chỗ, project lớn hơn có prefab/scene gây nhiễu.
+**6. Bộ task khó hơn.** Pilot headless cho thấy task hiện tại quá dễ (F2 93%, F4 90%), và lượt Leaf-Unity 128k (agent dùng
+Editor thật, chấm headless) cho cùng kết luận: 28/30 ở cả hai model, asset 9/9 và 8/9, vượt ngưỡng trần đã chốt. Vì vậy
+bước này đi trước thí nghiệm F0–F4. Thêm lỗi asset không sinh exception, lỗi nhiều chỗ, project lớn hơn có prefab/scene gây nhiễu.
 
 ## Việc đang chờ quyết định
 
-- Unity trên PC: đã cài 2026-12-03 qua winget. Editor 2022.3.62f3 (changeset 96770f904ca7) ở
-  `C:\Program Files\Unity 2022.3.62f3\Editor\Unity.exe`, chỉ có module Windows Standalone; Unity Hub 4.0.2 (lệnh `unityhub`).
-  Chưa có license: cần đăng nhập tài khoản Unity trong Hub rồi kích hoạt license Personal trước khi chạy batchmode.
-  Editor cài ngoài Hub nên phải "Locate" trong Hub. Hub 4 đã bỏ `-- --headless`; muốn cài module từ dòng lệnh thì dùng Unity CLI.
+- Các nhánh so sánh: đã chạy Leaf gốc và Leaf + tool Unity (`turns_left` tắt). Chưa chạy nhánh nào có turns-left. Cần
+  quyết định có thêm một nhánh đối chứng để tách tác dụng của tool sửa asset khỏi tác dụng của việc bỏ runner headless hay
+  không (Leaf gốc với runner mà agent không đọc được, hoặc Leaf-Unity chỉ có `run_tests`); mỗi nhánh thêm 30 episode cho
+  mỗi model. Trên bộ task hiện tại nhánh này vẫn đụng trần, nên có thể để tới khi có bộ task khó hơn.
+- Đã làm (2026-12-03, theo yêu cầu cho lượt so sánh): agent trong nhánh Unity không có lệnh `run-unity-tests`; preset gỡ
+  nó khỏi container.
+- Có sửa các lỗi harness còn lại ở bước 2 trước lượt Leaf-Unity kế tiếp hay không (vụ ghi đè scene đã sửa; nên làm tiếp
+  đường dẫn `/app/Assets/...` và thông báo lỗi của `manage_components`).
+- Chấm lại 60 `assets_seed-<n>` của lượt 128k bằng Unity thật khi evaluator batchmode vào repo.
 - Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
-- Ngưỡng GO/NO-GO cụ thể. Bản đề xuất: [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md).
+- Ngưỡng GO/NO-GO đã chốt ngày 2026-12-03 trong [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md). Chỉ còn mở:
+  quyền dùng model lớn, chờ giảng viên.
+
+## Unity trên PC
+
+Cài 2026-12-03 qua winget: Editor 2022.3.62f3 (changeset 96770f904ca7) ở `C:\Program Files\Unity 2022.3.62f3\Editor\Unity.exe`,
+chỉ có module Windows Standalone; Unity Hub 4.0.2 (lệnh `unityhub`); license Personal đã kích hoạt. Hub 4 đã bỏ
+`-- --headless`; muốn cài module từ dòng lệnh thì dùng Unity CLI.
+
+```bash
+uv pip install -e ".[dev,unity]"       # thêm gói mcp cho Leaf-Unity
+python scripts/smoke_unity.py          # Leaf-Unity với Editor thật, không cần model (khoảng 4 phút)
+frognano-eval run --config configs/coin-arena-unity.yaml          # Leaf-Unity trên 10 task coin-arena
+frognano-eval run --config configs/coin-arena-unity-128k.yaml     # nhánh so sánh 128k (tool Unity bật, turns-left tắt)
+```
+
+Lần chạy đầu tải package unity-mcp (GitHub) và server `mcpforunityserver` (PyPI, qua `uvx`); các lần sau dùng cache.
 
 ## Chạy Phase 0 trên PC (Windows)
 

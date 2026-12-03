@@ -177,3 +177,48 @@ Audit 60 trajectory (phiên trên PC đọc lại bằng tay mọi chỗ khớp)
    agent chạy bằng user thường và gọi runner qua sudo/setuid, hoặc runner chạy ở process/container khác.
 3. **Qwen gần như không dùng runner ở cả hai run**, nên 24→21 phần lớn là nhiễu (3 seed, temperature 0.6, Leaf không gửi seed).
 4. **Reward không trừ regression.** Qwen c1#1 được 1 dù có 4 regression. Từ đây dùng `clean_success` làm số chính.
+
+## Leaf-Unity 128k so với baseline này (2026-12-03 chiều)
+
+Nhánh Leaf-Unity (Leaf gốc + 7 tool Unity Editor qua unity-mcp, preset `configs/coin-arena-unity-128k.yaml`) chạy trên cùng
+10 task × 3 seed × 2 model, cùng image `:3` và cùng verifier headless. Repo ở f7c01e8 cộng thay đổi chưa commit. So với
+baseline "128k với runner bị ẩn" ở mục trên, config chỉ khác khối `unity`; kéo theo đó là lời nhắc `instruction-unity.md` và
+việc gỡ lệnh `run-unity-tests` cùng `rut.pyz` khỏi container của nhánh Unity. Báo cáo đầy đủ, script và dữ liệu:
+`phase0\runs\leaf-unity-128k\report.md` trên PC. Số dưới đây tính lại từ `results.jsonl` và trajectory của cả bốn lượt.
+
+| | Qwen baseline | Qwen Leaf-Unity | Spark Q4 baseline | Spark Q4 Leaf-Unity |
+|---|---|---|---|---|
+| Đạt / clean_success | 21 / 20 | 28 / 28 | 24 / 24 | 28 / 28 |
+| asset / code / feature (clean) | 2/9 · 12/15 · 6/6 | 9/9 · 13/15 · 6/6 | 5/9 · 14/15 · 5/6 | 8/9 · 14/15 · 6/6 |
+| Exit agent / max_tokens_per_turn / max_turns | 20 / 8 / 2 | 28 / 1 / 0 (+1 internal_error) | 25 / 3 / 2 | 29 / 1 / 0 |
+| Context lớn nhất | 44,9k | 49,1k | 81,8k | 33,5k |
+| Giây agent / giây thực mỗi episode (trung vị) | 59 / 69 | 62 / 92 | 132 / 142 | 144 / 180 |
+| Thời gian 30 episode | 61 phút | 57 phút | 117 phút | 99 phút |
+| Lần gọi tool Unity (tổng / trung vị mỗi episode) | – | 257 / 9 | – | 64 / 2 |
+
+Hiệu Leaf-Unity − baseline trên `clean_success`, bootstrap theo cặp trên 10 task: Qwen +0,267, CI 95% [+0,067; +0,500];
+Spark +0,133, CI 95% [−0,033; +0,300].
+
+Đọc kết quả:
+
+1. **Qwen khác baseline, và phần khác nằm ở asset** (fact). Trên a1 và a2, cả 6 lần đạt đều sửa bằng một lần gọi tool Unity
+   (`manage_prefabs`, `manage_components`); baseline đạt 1/6 trên hai task này. a3 đạt 3/3 nhưng cả ba lần vẫn sửa YAML như
+   text, nên phần tăng ở a3 không quy được cho tool sửa asset.
+2. **Spark không khác baseline theo quy tắc đã chốt** (CI chứa 0). Trong 8 lần đạt asset chỉ 2 lần dùng tool Unity; Spark gần
+   như chỉ gọi `run_tests`. Nhận định, chưa kiểm: phần tăng 5/9 → 8/9 đến từ việc không còn `rut.pyz` để reverse-engineer
+   (điểm 2 của mục trên) nhiều hơn là từ tool. Hai yếu tố này bị trộn trong thiết kế hiện tại.
+3. **Nhóm asset đã chạm trần (9/9 và 8/9), tổng 28/30 ở cả hai model.** Theo ngưỡng trong `docs/go-no-go-proposal.md` đây là
+   NO-GO cho việc so F0–F4 trên bộ task này: cần bộ task khó hơn (bước 6) trước.
+4. **Audit 60 trajectory:** không episode nào gọi lệnh test đã gỡ, chạy `dotnet`, đụng `/usr/lib/leaf-unity` hay tạo file
+   mới. Spark a2#2 đi tìm bản sao scene và code harness ngoài `/app` (`find /`, `ls /logs /tests /solution`) và không thấy
+   gì: `/tests` và `/solution` rỗng trong lúc agent chạy; lệnh `mount` của nó lộ gốc ổ `C:\`.
+   Qwen c5#0 sửa test nhìn thấy rồi tự trả lại. Bốn episode hỏng đều do model (ba lần lặp suy luận tới hết token của lượt,
+   một lần chọn `<` thay vì `<=`), không do tool.
+5. **Một lỗi hạ tầng (1/60):** Qwen c5#2 chấm xong (reward 0) nhưng bị ghi `internal_error` vì Windows không cho xoá file log
+   của Editor lúc dọn dẹp. Đã sửa sau lượt chạy; không chạy lại episode.
+6. **Một lỗi harness tìm thấy, đã tái hiện và đã sửa sau lượt chạy:** sau một lần `manage_components set_property` lỗi, chỉnh
+   sửa text của scene bị Editor ghi đè ở lần `run_tests` kế tiếp, có thể biến một bản sửa đúng thành reward 0. Trong lượt này
+   xảy ra một lần (Spark a2#2) và episode vẫn đạt. 60 episode trên chạy với code trước bản sửa.
+
+Verifier vẫn là headless: target PlayMode của ba task asset chưa được chấm. `Assets/` cuối của cả 60 episode đã được giữ
+(`assets_seed-<n>`) để chấm lại bằng Unity thật.
