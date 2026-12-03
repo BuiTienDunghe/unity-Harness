@@ -102,8 +102,8 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
 `_exec`. Agent loop không cần sửa.
 
 **1. Fork + sandbox local (Leaf-Local) — xong phần chính.**
-- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-03: 506 test pass (gồm 39 test của
-  Leaf-Unity và 11 test của evaluator Unity), 71 fail. 65 test trong đó
+- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-04: 535 test pass (gồm 47 test của
+  Leaf-Unity, 13 test của evaluator Unity và 17 test của phần chấm trong lượt chạy), 71 fail. 65 test trong đó
   cũng fail trên `upstream-main` chạy cùng máy; theo thông báo lỗi, phần lớn do test cần host POSIX (không tìm thấy
   `/bin/bash`, không tạo được symlink). 6 test còn lại là `test_argv_decoder_round_trips_exactly` của nhóm (`bash` trên
   Windows trỏ vào WSL; decoder thật chạy trong container). Chưa có số đo nào trên Linux được ghi lại.
@@ -181,10 +181,17 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
   thì observation kế tiếp có dòng WARNING. Còn hở: scene bị đánh dấu chưa lưu vì lý do khác (ví dụ test tự sửa scene) thì
   harness chỉ cảnh báo, không chặn được việc ghi đè. Smoke có thêm ca này (6/6). 60 episode của lượt so sánh chạy với code
   trước hai bản sửa.
-- **Lỗi harness đã biết, chưa sửa** (thấy trong lượt chạy; chi tiết ở mục 3d của báo cáo): `manage_components` không nhận
-  đường dẫn `/app/Assets/...` và thông báo lỗi không nói lý do; `run_tests` báo sai số dòng (`AssetConfigLoader.cs:76`); bộ
-  lọc `test_names` không khớp thì chỉ báo "No EditMode tests were found"; lời nhắc nói chạy được PlayMode trong khi workspace
-  không có test PlayMode; `read_console` với loại `log` lộ dòng của bridge (OS và cổng của host).
+- Năm lỗi harness còn lại (mục 3d của báo cáo) đã sửa ngày 2026-12-04, mỗi lỗi có unit test; smoke với Editor thật 7/7:
+  - `manage_components` / `manage_prefabs`: đường dẫn `/app/Assets/...` được đổi thành `Assets/...` trước khi gửi Unity, và
+    khi lỗi, observation có thêm lý do của từng property (`data.errors`).
+  - Số dòng sai trong stack trace là do Editor biên dịch ở chế độ Release; Editor của agent giờ chạy với
+    `-debugCodeOptimization`, và lỗi của a1 báo đúng dòng 33 thay vì 76.
+  - Bộ lọc `test_names` không khớp: observation nói rõ là bộ lọc không khớp và liệt kê tên đầy đủ của các test.
+  - Lời nhắc `instruction-unity.md` không còn nói `run_tests` chạy được PlayMode ("the visible tests are EditMode tests");
+    chạy PlayMode thì nhận "This project has no PlayMode tests.".
+  - `read_console` bỏ các dòng của bridge MCP và của Boot.
+  **Đây là thay đổi định nghĩa nhánh Leaf-Unity:** lời nhắc và một số observation khác với lượt 60 episode ngày 2026-12-03,
+  nên số của lượt đó không gộp được với các lượt Leaf-Unity sau.
 - Lời nhắc trong `instruction-unity.md` chỉ khác `instruction.md` ở đoạn nói cách biên dịch và chạy test.
 - Giới hạn đã biết: chỉ `Assets/` được chia sẻ (sửa `Packages/` trong container thì Editor không thấy); một episode một
   lúc; mất container giữa chừng thì cả lần thử bị bỏ, không phát lại như Leaf gốc; `validate_script` của server không bắt
@@ -219,8 +226,14 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
   dịch; Editor bị cắt vì quá giờ ra trạng thái lỗi, không có điểm và không sót Editor. Một lần chấm mất khoảng 14 giây.
   Chấm lại 60 episode Leaf-Unity: trùng với headless ở cả 60 (dữ liệu: `phase0\runs\unity-eval-2026-12-03` và
   `unity_grades.jsonl` trong thư mục run trên PC).
-  Hiện evaluator chạy sau lượt chạy, trên `Assets/` đã lưu; verifier trong lúc chạy vẫn là headless. Nhánh baseline của lượt
-  128k không chấm lại được vì không lưu `Assets/`.
+  Nhánh baseline của lượt 128k không chấm lại được vì không lưu `Assets/`.
+  Từ 2026-12-04 evaluator là verifier chính của lượt chạy (khối `unity_grading`, bật trong cả hai preset 128k, giống hệt
+  nhau): mọi episode lưu `Assets/` cuối (nhánh Leaf gốc chép ra khỏi container bằng `docker cp` sau khi chấm headless; nhánh
+  Leaf-Unity dùng bản lưu của session), rồi sau job cuối cùng lượt chạy chấm tất cả bằng Unity, ghi `unity_grades.jsonl` và
+  các số `unity_*` trong `summary.json`. Điểm headless trong `results.jsonl` giữ nguyên làm số phụ. Episode không hoàn thành
+  (`status` khác `completed`) không được chấm Unity, để hai nhánh ngang nhau. Không có baseline cho trước thì lời giải mẫu của
+  mỗi task được chấm một lần và lưu ở `unity_baseline.json`. Lượt kiểm thật 2 task × 1 seed (Leaf gốc với Qwen 4B và 2B,
+  Leaf-Unity với Qwen 4B): 6/6 episode được chấm Unity, trùng với headless ở cả 6; chấm mất khoảng 45 giây mỗi lượt.
   Còn lại: F0–F4 và metric localization.
 
 **4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
@@ -243,16 +256,24 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
 1. [x] **Commit evaluator Unity** (`frognano/unity/evaluator.py`, `scripts/unity_grade.py`, test) cùng phần cập nhật PLAN và
    báo cáo. Xong 2026-12-04.
 2. [ ] **Chọn project thứ hai cho bộ task khó:** RedRunner hay một project của SWE-game-bench. Quyết định của chủ dự án;
-   chặn việc 6.
-3. [ ] **Sửa các lỗi harness còn lại của bước 2:** `manage_components` nhận đường dẫn `/app/Assets/...` và nói lý do khi lỗi;
+   chặn việc 6. Tìm hiểu ngày 2026-12-04 (`phase0\research\second-project-2026-12-04.md` trên PC): đề xuất RedRunner ghim ở
+   commit `4e06793` (MIT, Unity 2018.3.5f1); phải nâng lên 2022.3 và chuyển asset nhị phân sang text. Hai project 2022.3 của
+   SWE-game-bench bị loại vì giấy phép (JANOARG) và vì kích thước, package qua git, giấy phép nội dung (moorestech).
+3. [x] **Sửa các lỗi harness còn lại của bước 2** (xong 2026-12-04, xem bước 2): `manage_components` nhận đường dẫn
+   `/app/Assets/...` và nói lý do khi lỗi;
    số dòng sai trong stack trace của `run_tests`; thông báo rõ khi bộ lọc `test_names` không khớp test nào; lời nhắc không
    nhắc PlayMode khi workspace không có test PlayMode; bỏ dòng của bridge khỏi `read_console`. Xong khi mỗi điểm có test
    hoặc ca smoke.
-4. [ ] **Evaluator Unity thành verifier chính:** mọi nhánh, kể cả Leaf gốc, lưu `Assets/` cuối, và lượt chạy tự chấm bằng
-   Unity sau khi agent dừng; điểm headless giữ làm số phụ. Xong khi một lượt nhỏ của cả hai nhánh có điểm Unity cho mọi
-   episode.
+4. [x] **Evaluator Unity thành verifier chính:** mọi nhánh, kể cả Leaf gốc, lưu `Assets/` cuối, và lượt chạy tự chấm bằng
+   Unity sau khi agent dừng; điểm headless giữ làm số phụ. Xong 2026-12-04 (xem bước 3; lượt kiểm ở
+   `phase0\runs\e2e-2026-12-04` trên PC).
 5. [ ] **Model (song song với các việc khác):** tải FrogNano-4B và import vào Ollama; tạo tag 128k cho FrogNano-4B và
    Qwen3.5-2B với cùng preset sampling. Qwen3.5-2B giữ lại để kiểm H3 (chốt 2026-12-04).
+   - Xong: tag `qwen3.5-2b-128k-fn` (từ `qwen3.5:2b`, Q8_0 — khác Q4_K_M của hai model 4B), chạy được qua harness. Vocab
+     GGUF của nó trùng tokenizer Qwen3.5-4B (trừ 7 token âm thanh/TTS bị để trống), nên `token_counter` đếm bằng tokenizer đó.
+   - Đã tải trọng số chính thức `microsoft/FrogNano-4B-2609` (revision `1844d060`, Apache-2.0, 9,3 GB) vào
+     `C:\Users\dungbt06\unity-harness\models`; chat template và tokenizer giống hệt Qwen3.5-4B. Ollama 0.40.19 trên Windows
+     không nhập được safetensors (cần MLX), nên còn chờ chọn cách chuyển sang GGUF Q4_K_M.
 6. [ ] **Bước 6, bộ task khó hơn** trên project đã chọn: lỗi asset không sinh exception, lỗi nhiều chỗ, prefab/scene gây
    nhiễu; nhóm toán tử mutation của tập dev và tập test tách biệt. Hidden test viết bằng keypoint kiểm ở mọi tick (phần cốt
    lõi của bước 5). Xong khi evaluator Unity cho lời giải mẫu ra 1 và không sửa ra 0 trên mọi task, và test nhìn thấy bắt
@@ -279,8 +300,7 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
   nó khỏi container.
 - Có sửa các lỗi harness còn lại ở bước 2 trước lượt Leaf-Unity kế tiếp hay không (vụ ghi đè scene đã sửa; nên làm tiếp
   đường dẫn `/app/Assets/...` và thông báo lỗi của `manage_components`).
-- Có dùng evaluator Unity làm verifier chính cho các lượt sau hay không. Nếu có thì mọi nhánh (kể cả Leaf gốc không có
-  Editor) phải lưu `Assets/` cuối để chấm; hiện chỉ nhánh Unity lưu.
+- Cách đưa FrogNano-4B vào Ollama: tự chuyển bằng công cụ chính thức của llama.cpp, hay dùng GGUF có sẵn của bên thứ ba.
 - Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
 - Ngưỡng GO/NO-GO đã chốt ngày 2026-12-03 trong [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md). Chỉ còn mở:
   quyền dùng model lớn, chờ giảng viên.
