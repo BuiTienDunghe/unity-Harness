@@ -147,7 +147,10 @@ exception, lỗi nhiều chỗ, project lớn hơn có prefab/scene gây nhiễu
 
 ## Việc đang chờ quyết định
 
-- Cài Unity 2022.3 LTS qua Unity Hub trên PC (bước 2 cần). Đã được đồng ý 2026-12-02, chờ chạy lệnh cài trên PC.
+- Unity trên PC: đã cài 2026-12-03 qua winget. Editor 2022.3.62f3 (changeset 96770f904ca7) ở
+  `C:\Program Files\Unity 2022.3.62f3\Editor\Unity.exe`, chỉ có module Windows Standalone; Unity Hub 4.0.2 (lệnh `unityhub`).
+  Chưa có license: cần đăng nhập tài khoản Unity trong Hub rồi kích hoạt license Personal trước khi chạy batchmode.
+  Editor cài ngoài Hub nên phải "Locate" trong Hub. Hub 4 đã bỏ `-- --headless`; muốn cài module từ dòng lệnh thì dùng Unity CLI.
 - Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
 - Ngưỡng GO/NO-GO cụ thể. Bản đề xuất: [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md).
 
