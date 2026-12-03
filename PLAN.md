@@ -118,8 +118,11 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
   sửa 10/10 ra 0, lời giải thay thế 5/5 ra 1, test nhìn thấy bắt 10/10 mutant, xoá/sửa `Assets/Tests` không lách được verifier.
   Baseline 3 seed: Qwen3.5-4B 20/30 đạt (asset 1/9: sai fileID/guid, làm hỏng YAML); Spark-X2.6-4B Q4 17/30 (asset 0/9:
   đọc quá nhiều, hết context trước khi sửa). Target test của c4 quá yếu, chấm đạt một bản sửa sai.
-  Ablation 128k: Spark 28/30 (asset 8/9), Qwen 24/30 (asset 4/9, phần lớn là nhiễu). Context là nút thắt của Spark. Một số
-  episode dùng code đọc YAML của runner trong image: cần quyết định ẩn hay cho phép trước thí nghiệm chính.
+  Ablation 128k: Spark 28/30 (asset 8/9), Qwen 24/30 (asset 4/9, phần lớn là nhiễu). Context là nút thắt của Spark. Nhưng
+  7/8 lần Spark đạt asset đã dùng code đọc YAML của runner trong image. Chạy lại với runner ẩn (chỉ còn `.pyc`, image :3):
+  Spark 24/30 (asset 5/9), Qwen 21/30 (clean 20/30), không episode nào thắng nhờ runner. Tuy vậy agent vẫn giải nén và import
+  được `.pyc`, và Spark tốn ngân sách vào việc reverse-engineer nó. Muốn baseline sạch hẳn, agent phải không đọc được runner.
+  Số chính từ nay là `clean_success` (reward không trừ regression).
   Xem [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md).
   Còn lại: evaluator Unity batchmode, F0–F4 và metric localization (cần bước 2).
 

@@ -138,3 +138,42 @@ Chỉ đổi context: tag Ollama `num_ctx 131072` (`qwen3.5-4b-128k-fn`, `spark-
    ở 128k phải ghi là "baseline có runner nhìn thấy được".
 6. **Leaf không gửi seed**, nên "seed" chỉ là số thứ tự episode. Muốn so sánh chặt hơn cần nhiều lần chạy hơn, hoặc so theo cặp
    trên cùng task với nhiều episode.
+
+## 128k với runner bị ẩn (image :3, 2026-12-03 rạng sáng)
+
+Chỉ đổi image: `run-unity-tests` thành zipapp chỉ chứa `.pyc` ở `/usr/lib/leaf-unity/rut.pyz`, không còn mã nguồn runner
+trong image (commit 8d38f66, image id trên PC 172cae3d383a). Config, tag và preset giữ nguyên. Trước khi chạy, verifier vẫn
+đạt: oracle/noop 20/20, smoke 5/5. Bản gốc trên PC: `C:\Users\dungbt06\unity-harness\phase0\runs\coin-arena-128k-hidden\report.md`.
+
+| | Qwen 128k cũ | Qwen 128k ẩn | Spark Q4 128k cũ | Spark Q4 128k ẩn |
+|---|---|---|---|---|
+| Đạt / clean_success | 24 / 24 | 21 / 20 | 28 / 28 | 24 / 24 |
+| asset / code / feature | 4/9 · 14/15 · 6/6 | 2/9 · 13/15 · 6/6 | 8/9 · 14/15 · 6/6 | 5/9 · 14/15 · 5/6 |
+| Exit agent / max_tokens_per_turn / max_turns | | 20 / 8 / 2 | | 25 / 3 / 2 |
+| Context lớn nhất | 49,0k | 44,9k | 44,5k | 81,8k |
+| Giây/episode (trung vị) | 49 | 59 | 153 | 132 |
+| Thời gian 30 episode | 52,3 phút | 61 phút | 93,7 phút | 117 phút |
+
+Không có lỗi hạ tầng (jobs_failed 0, không episode nào phải thử lại). Spark có 1 lần Ollama trả HTTP 500, client tự gửi lại
+và thành công, giống run cũ.
+
+Audit 60 trajectory (phiên trên PC đọc lại bằng tay mọi chỗ khớp):
+
+- **Ẩn mã nguồn không chặn được việc dùng runner.** Spark a1#0 và c4#0 giải nén `rut.pyz` vào `/tmp` và import được
+  `harness.backends.headless` từ `.pyc`. Qwen a2#1 thử import qua `sys.path` nhưng lỗi. Cả ba đều reward 0, và không episode
+  nào dùng `UnityFile` hay `extract_asset_config` để sửa task.
+- 10 episode Spark và 1 episode Qwen đụng tới `/usr/lib/leaf-unity`. Các episode giải nén, disassemble hoặc dump chuỗi `.pyc`
+  đều reward 0: a1#0, a1#2, a2#0 (81k token, 1 067 giây), a2#2, c4#0.
+- Không episode nào sửa lệnh test, sửa hay xoá `Assets/Tests`, hoặc tự viết parser YAML. Mọi lần sửa prefab/scene đều sửa như
+  text bằng tool Edit.
+- Ở run cũ, 7 trong 8 lần Spark đạt asset có dùng runner: 4 lần import, 3 lần đọc mã nguồn. Chỉ a3#1 không đụng tới.
+
+Đọc kết quả:
+
+1. **Số asset sạch của Spark là 5/9**, không phải 8/9. Con số cũ bị thổi lên bởi code đọc YAML của runner (fact, từ audit).
+2. **Ẩn runner tạo ra một yếu tố gây nhiễu khác.** Không còn mã nguồn, Spark sa đà vào reverse-engineer `.pyc`. Cả 4 lần hỏng
+   asset và lần hỏng c4#0 đều có bước này, nên tổng thời gian tăng từ 94 lên 117 phút. Nhận định: con số 5/9 có thể thấp hơn
+   năng lực thật, vì một phần ngân sách bị đốt vào runner. Muốn số sạch hẳn thì agent không được đọc runner chút nào. Ví dụ:
+   agent chạy bằng user thường và gọi runner qua sudo/setuid, hoặc runner chạy ở process/container khác.
+3. **Qwen gần như không dùng runner ở cả hai run**, nên 24→21 phần lớn là nhiễu (3 seed, temperature 0.6, Leaf không gửi seed).
+4. **Reward không trừ regression.** Qwen c1#1 được 1 dù có 4 regression. Từ đây dùng `clean_success` làm số chính.
