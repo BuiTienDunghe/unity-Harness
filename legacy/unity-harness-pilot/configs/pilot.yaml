@@ -31,8 +31,9 @@ models:
   #   base_url: http://localhost:8000/v1
   #   model: FrogNano-4B
 
-# Ngưỡng GO/NO-GO phải chốt TRƯỚC khi chạy (kế hoạch, mục Pilot). null = chưa chốt.
+# Ngưỡng GO/NO-GO, chốt 2026-12-03 trước khi preset này chạy lần nào. Lý do và các
+# tiêu chí khác (trần, lỗi hạ tầng, verifier): docs/go-no-go-proposal.md ở gốc repo.
 gonogo:
-  min_easy_success: null          # ví dụ 0.2 = 20% episode dễ thành công
-  max_median_episode_s: null      # ví dụ 600
-  max_harness_failure_share: null # ví dụ 0.5
+  min_easy_success: 0.2           # 20% episode dễ thành công
+  max_median_episode_s: 300       # ngân sách 150 giờ PC cho 1 800 episode
+  max_harness_failure_share: 0.3  # thất bại do harness trên tổng số episode thất bại
