@@ -3,7 +3,8 @@
 Runs each task in a local Docker container instead of a Kubernetes pod. Only the
 transport and container lifecycle are replaced: command execution, checksummed
 file-backed output, file copies, patch capture, grading and pod recovery are
-inherited unchanged from :class:`KubernetesTaskRuntime`.
+inherited unchanged from :class:`KubernetesTaskRuntime`. Copying out of the
+container (`copy_from_container`) exists only here.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import base64
 import logging
 import subprocess
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from frognano.config import DockerConfig
@@ -243,6 +245,41 @@ class DockerTaskRuntime(KubernetesTaskRuntime):
                     f"could not disconnect {self.pod_name} from {network}: "
                     f"{_text(disconnect.stdout)[-2000:]}"
                 )
+
+    def copy_from_container(
+        self,
+        source: str,
+        destination: str | Path,
+        *,
+        timeout: int = 300,
+    ) -> None:
+        """Copy a file or folder out of the container to a new host path.
+
+        `destination` must not exist: given an existing folder, `docker cp`
+        would put the copy inside it instead of in its place.
+        """
+        source_path = PurePosixPath(source)
+        if not source_path.is_absolute() or ".." in source_path.parts:
+            raise ValueError("copy source must be an absolute path")
+        target = Path(destination).absolute()
+        if target.exists():
+            raise FileExistsError(f"copy destination already exists: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # An absolute host path: `docker cp` reads `C:\...` as a local path, not
+        # as a container named "C".
+        try:
+            result = self._docker(
+                "cp", f"{self.pod_name}:{source_path}", str(target), timeout=timeout
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError(
+                f"copy of {source} out of {self.pod_name} timed out after {timeout}s"
+            ) from exc
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"could not copy {source} out of {self.pod_name}: "
+                f"{_text(result.stdout)[-2000:]}"
+            )
 
     def recreate(self, *, verifier: bool = False) -> None:
         self._delete_resources()

@@ -173,6 +173,13 @@ def run_evaluation(config: EvalConfig) -> dict[str, Any]:
         "token_counter": token_counter,
     }
     _write_json(output_dir / "summary.json", summary)
+    if config.unity_grading.enabled and not stop_event.is_set():
+        # Once per run, after every agent's Editor has stopped. Never raises.
+        from frognano.unity.grading import grade_run
+
+        ran = {(str(task["instance_id"]), seed) for task, seed in jobs}
+        summary.update(grade_run(config, tasks, results, ran=ran))
+        _write_json(output_dir / "summary.json", summary)
     if tracker is not None:
         tracker.finish(summary)
     return summary
@@ -264,6 +271,11 @@ def _run_job(
             trajectory["reward"] = reward
             trajectory["test_output"] = test_output
             trajectory["attempt"] = attempt
+            if config.unity_grading.enabled and not config.unity.enabled:
+                # Leaf-Unity keeps Assets/ through its session. Never raises.
+                from frognano.unity.grading import keep_final_assets
+
+                keep_final_assets(runtime, task_dir / f"assets_seed-{seed}", trajectory)
             _write_json(
                 task_dir / f"trajectory_seed-{seed}.json",
                 trajectory,

@@ -310,3 +310,42 @@ def test_a_timed_out_editor_is_killed_with_its_helpers(tmp_path, monkeypatch):
         True,
     )
     assert [process.pid for process in killed] == [4242]
+
+
+def test_an_interrupted_grade_leaves_no_editor(tmp_path, monkeypatch):
+    # Ctrl-C while the runner grades a run after its last job.
+    killed = []
+
+    class Running:
+        pid = 4343
+
+        def wait(self, timeout=None):
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(
+        unity_evaluator, "find_editor", lambda config: Path("Unity.exe")
+    )
+    monkeypatch.setattr(unity_evaluator.subprocess, "Popen", lambda *a, **k: Running())
+    monkeypatch.setattr(unity_evaluator, "kill_tree", killed.append)
+    evaluator = UnityEvaluator(workspace_root=tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        evaluator._run_editor(tmp_path / "p", EDIT, tmp_path / "r", tmp_path / "l")
+    assert [process.pid for process in killed] == [4343]
+
+
+def test_evaluator_from_the_run_config(tmp_path):
+    from frognano.config import UnityGradingConfig
+
+    evaluator = UnityEvaluator.from_config(
+        UnityGradingConfig(
+            enabled=True,
+            workspace_root=tmp_path / "eval",
+            library_seed=tmp_path / "eval" / "_library-seed",
+            editor_path="Unity.exe",
+            timeout_sec=42,
+        )
+    )
+    assert evaluator.workspace_root == (tmp_path / "eval").resolve()
+    assert evaluator.library_seed == (tmp_path / "eval" / "_library-seed").resolve()
+    assert (evaluator.editor_path, evaluator.timeout_sec) == ("Unity.exe", 42)
+    assert UnityEvaluator.from_config(UnityGradingConfig()).library_seed is None

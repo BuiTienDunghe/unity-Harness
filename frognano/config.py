@@ -204,6 +204,51 @@ class UnityConfig:
 
 
 @dataclass(frozen=True)
+class UnityGradingConfig:
+    """Grade every episode with a Unity Editor in batchmode, after the run.
+
+    When enabled, each episode's final Assets/ is kept beside its trajectory
+    (trajectories/<task>/assets_seed-<n>/), and once every job has finished the
+    hidden tests, EditMode and PlayMode, are run on it by the evaluator in
+    frognano/unity/evaluator.py. The rows go to unity_grades.jsonl and the
+    counts to summary.json; the verifier's reward in results.jsonl is kept as
+    it is. Nothing the agent sees changes. Off by default.
+    """
+
+    enabled: bool = False
+    workspace_root: Path = Path("~/frognano-unity-workspaces/eval")
+    # The imported Library/ of the evaluator's project (not the one of the
+    # Leaf-Unity Editor: that project also has the MCP package). Saved from the
+    # first good grade if the folder does not exist yet. None: none is used.
+    library_seed: Path | None = None
+    editor_path: str | None = None
+    # Seconds per hidden test assembly.
+    timeout_sec: int = 300
+    # baseline.json from `scripts/unity_grade.py oracle`. None: grade each
+    # task's reference solution once, cached in <output_dir>/unity_baseline.json.
+    baseline: Path | None = None
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "UnityGradingConfig":
+        default = cls()
+        seed = _optional_string(value.get("library_seed"))
+        baseline = _optional_string(value.get("baseline"))
+        config = cls(
+            enabled=bool(value.get("enabled", False)),
+            workspace_root=Path(
+                str(value.get("workspace_root") or default.workspace_root)
+            ),
+            library_seed=Path(seed) if seed else None,
+            editor_path=_optional_string(value.get("editor_path")),
+            timeout_sec=int(value.get("timeout_sec", default.timeout_sec)),
+            baseline=Path(baseline) if baseline else None,
+        )
+        if config.timeout_sec <= 0:
+            raise ValueError("unity_grading.timeout_sec must be positive")
+        return config
+
+
+@dataclass(frozen=True)
 class WandbConfig:
     entity: str
     project: str
@@ -259,6 +304,8 @@ class EvalConfig:
     # turns_left is separate from the Unity tools so each can be ablated alone.
     unity: UnityConfig = field(default_factory=UnityConfig)
     turns_left: bool = False
+    # Outer verifier, also off by default; it changes nothing the agent sees.
+    unity_grading: UnityGradingConfig = field(default_factory=UnityGradingConfig)
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "EvalConfig":
@@ -311,11 +358,23 @@ class EvalConfig:
             docker=DockerConfig.from_dict(dict(value.get("docker") or {})),
             unity=UnityConfig.from_dict(dict(value.get("unity") or {})),
             turns_left=bool(value.get("turns_left", False)),
+            unity_grading=UnityGradingConfig.from_dict(
+                dict(value.get("unity_grading") or {})
+            ),
         )
         if config.unity.enabled and config.runtime != "docker":
             raise ValueError("unity.enabled requires runtime: docker")
         if config.unity.enabled and config.max_workers != 1:
             raise ValueError("unity.enabled requires max_workers: 1")
+        if (
+            config.unity_grading.enabled
+            and config.unity.enabled
+            and not config.unity.keep_assets
+        ):
+            # With the Editor attached, the session's snapshot is what is kept.
+            raise ValueError(
+                "unity_grading.enabled with unity.enabled needs unity.keep_assets"
+            )
         for name in (
             "seeds_per_task",
             "max_workers",

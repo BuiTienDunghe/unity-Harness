@@ -36,7 +36,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from frognano.config import UnityConfig
+from frognano.config import UnityConfig, UnityGradingConfig
 from frognano.unity.session import find_editor, kill_tree, remove_path
 
 logger = logging.getLogger(__name__)
@@ -192,6 +192,15 @@ class UnityEvaluator:
         self.editor_path = editor_path
         self.timeout_sec = timeout_sec
 
+    @classmethod
+    def from_config(cls, config: UnityGradingConfig) -> "UnityEvaluator":
+        return cls(
+            workspace_root=config.workspace_root,
+            library_seed=config.library_seed,
+            editor_path=config.editor_path,
+            timeout_sec=config.timeout_sec,
+        )
+
     def grade(
         self,
         task_dir: Path,
@@ -342,6 +351,10 @@ class UnityEvaluator:
             # kill leaves them holding the project folder.
             kill_tree(process)
             return None, True
+        except BaseException:
+            # Interrupted (Ctrl-C while the runner grades): leave no Editor.
+            kill_tree(process)
+            raise
 
     def _save_library_seed(self, project: Path, grade: UnityGrade) -> None:
         """First run: keep the imported Library so later Editors start warm."""
