@@ -73,13 +73,15 @@ frognano/                     Leaf upstream + phần Leaf-Local (xem Phase 0)
   token_counter.py            model.tokenizer -> FROGNANO_TOKENIZER, cảnh báo khi đếm token rơi về bytes/4
   harness/leaf_unity/         Leaf-Unity: 7 tool Unity, turns-left, nối vào Leaf qua chat client và environment
   unity/session.py            Editor batchmode + client MCP cho mỗi episode (chạy trên host)
+  unity/evaluator.py          Evaluator ngoài: chấm hidden test EditMode + PlayMode bằng Editor batchmode trên project tạm
 configs/                      local-smoke.yaml (S1/S2), swebench-verified-local.yaml (S3), coin-arena-unity.yaml (bước 2),
                               coin-arena-unity-128k.yaml (nhánh so sánh với coin-arena-headless-128k.yaml)
 tasks/local-smoke/            2 task Harbor nhỏ cho smoke test S1/S2
 tasks/coin-arena-headless/    10 task pilot coin-arena dạng Harbor, chấm headless (sinh bởi scripts/coin_arena_harbor.py)
 docker/leaf-unity-headless/   Image dotnet 8 + NUnit (restore sẵn, chạy offline) + lệnh run-unity-tests cho agent
 scripts/                      smoke_scripted.py (S1 không cần model), oracle_check.py (kiểm verifier bằng lời giải mẫu),
-                              smoke_unity.py (Leaf-Unity với Editor thật, không cần model)
+                              smoke_unity.py (Leaf-Unity với Editor thật, không cần model),
+                              unity_grade.py (evaluator Unity: kiểm bằng lời giải mẫu, chấm lại `Assets/` đã lưu)
 scripts/phase0/               Probe Ollama đã dùng để audit
 legacy/unity-harness-pilot/   Harness pilot đầu tiên (coin-arena, 10 task, mutation, evaluator, F0-F4), giữ nguyên lịch sử
 docs/reports/                 Báo cáo pilot headless, Phase 0c, Phase 0d; docs/go-no-go-proposal.md (đề xuất ngưỡng)
@@ -100,8 +102,8 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
 `_exec`. Agent loop không cần sửa.
 
 **1. Fork + sandbox local (Leaf-Local) — xong phần chính.**
-- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-03: 495 test pass (gồm 39 test của
-  Leaf-Unity), 71 fail. 65 test trong đó
+- S0: repo không còn CI, nên số dưới đây là đo tay trên PC Windows ngày 2026-12-03: 506 test pass (gồm 39 test của
+  Leaf-Unity và 11 test của evaluator Unity), 71 fail. 65 test trong đó
   cũng fail trên `upstream-main` chạy cùng máy; theo thông báo lỗi, phần lớn do test cần host POSIX (không tìm thấy
   `/bin/bash`, không tạo được symlink). 6 test còn lại là `test_argv_decoder_round_trips_exactly` của nhóm (`bash` trên
   Windows trỏ vào WSL; decoder thật chạy trong container). Chưa có số đo nào trên Linux được ghi lại.
@@ -166,7 +168,8 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
   cuối. Verifier không đổi (dùng bản runner riêng dưới `/tests` và `/usr/lib/leaf-unity/cache`). Trong 60 episode không model
   nào gọi lệnh đã gỡ hay tự build bằng `dotnet`.
 - `Assets/` cuối của mỗi episode được giữ cạnh trajectory (`trajectories/<task>/assets_seed-<n>/`, `unity.keep_assets`), để
-  chấm lại bằng Unity thật. Việc chấm lại chưa làm: target PlayMode của ba task asset vẫn chưa được chấm.
+  chấm lại bằng Unity thật. Đã chấm lại cả 60 episode của lượt 128k bằng evaluator ở bước 3: điểm không đổi ở episode nào
+  (Qwen 28/30, Spark 28/30), và 17 episode asset đạt cũng đạt target PlayMode mà headless không chấm được.
 - Lỗi đã sửa sau lượt chạy: trên Windows, xoá log của Editor ngay sau khi kill có thể bị từ chối; exception đó thoát ra từ
   `finally` của runner, ghi một episode đã chấm xong thành `internal_error` và bỏ sót container (Qwen c5#2). Giờ việc dọn
   dẹp thử lại vài giây và không bao giờ thay kết quả của episode.
@@ -206,7 +209,19 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
   ghi lại file nào dưới `Assets/`. 10 task × (không sửa, lời giải mẫu) = 20/20 đúng: không sửa ra 0, lời giải mẫu ra 1 và
   không regression. Các test PlayMode mục tiêu (bị bỏ qua ở headless) chạy và phân biệt được hai bản. Một lần chấm
   EditMode + PlayMode mất khoảng 10,5 giây; lần mở project đầu tiên 26 giây.
-  Còn lại: đưa evaluator Unity batchmode vào repo, F0–F4 và metric localization.
+  Evaluator Unity batchmode đã vào repo (2026-12-03 tối): `frognano/unity/evaluator.py` và `scripts/unity_grade.py`. Với mỗi
+  trạng thái cần chấm nó dựng một project tạm (`Packages/` và `ProjectSettings/` của task, `Assets/` cần chấm, `Assets/Tests`
+  từ bản pristine, thêm hidden test) rồi chạy từng assembly hidden bằng `Unity -batchmode -runTests`, tách khỏi Editor của
+  agent và không cần MCP. Chặt hơn `grade.py` ở ba chỗ: target không chạy được là trượt; Editor không trả kết quả (timeout,
+  không có file kết quả, test biến mất) là lỗi và không chấm điểm; regression đo trên cả 13 hidden test so với kết quả đo
+  trên project đã sửa đúng. Kiểm bằng lời giải mẫu: 10 task × 2 lần chấm = 20/20 ra 1 với 13/13 test đạt và hai lần giống
+  nhau; 10/10 lần không sửa ra 0. Hai đường lỗi cũng đã thử trên Editor thật: project không biên dịch được ra 0 kèm lỗi biên
+  dịch; Editor bị cắt vì quá giờ ra trạng thái lỗi, không có điểm và không sót Editor. Một lần chấm mất khoảng 14 giây.
+  Chấm lại 60 episode Leaf-Unity: trùng với headless ở cả 60 (dữ liệu: `phase0\runs\unity-eval-2026-12-03` và
+  `unity_grades.jsonl` trong thư mục run trên PC).
+  Hiện evaluator chạy sau lượt chạy, trên `Assets/` đã lưu; verifier trong lúc chạy vẫn là headless. Nhánh baseline của lượt
+  128k không chấm lại được vì không lưu `Assets/`.
+  Còn lại: F0–F4 và metric localization.
 
 **4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
 (file/class/method/field, cạnh contain/invoke/inherit, parse bằng tree-sitter-c-sharp), nút asset theo Unity Insight
@@ -221,6 +236,39 @@ assertion ở mọi tick, sinh case từ seed (GameLogicBench), thêm loại l�
 Editor thật, chấm headless) cho cùng kết luận: 28/30 ở cả hai model, asset 9/9 và 8/9, vượt ngưỡng trần đã chốt. Vì vậy
 bước này đi trước thí nghiệm F0–F4. Thêm lỗi asset không sinh exception, lỗi nhiều chỗ, project lớn hơn có prefab/scene gây nhiễu.
 
+## Thứ tự làm tiếp (lập 2026-12-04)
+
+Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, trừ chỗ ghi "song song". Xong việc nào thì đánh `[x]` và ghi ngày.
+
+1. [x] **Commit evaluator Unity** (`frognano/unity/evaluator.py`, `scripts/unity_grade.py`, test) cùng phần cập nhật PLAN và
+   báo cáo. Xong 2026-12-04.
+2. [ ] **Chọn project thứ hai cho bộ task khó:** RedRunner hay một project của SWE-game-bench. Quyết định của chủ dự án;
+   chặn việc 6.
+3. [ ] **Sửa các lỗi harness còn lại của bước 2:** `manage_components` nhận đường dẫn `/app/Assets/...` và nói lý do khi lỗi;
+   số dòng sai trong stack trace của `run_tests`; thông báo rõ khi bộ lọc `test_names` không khớp test nào; lời nhắc không
+   nhắc PlayMode khi workspace không có test PlayMode; bỏ dòng của bridge khỏi `read_console`. Xong khi mỗi điểm có test
+   hoặc ca smoke.
+4. [ ] **Evaluator Unity thành verifier chính:** mọi nhánh, kể cả Leaf gốc, lưu `Assets/` cuối, và lượt chạy tự chấm bằng
+   Unity sau khi agent dừng; điểm headless giữ làm số phụ. Xong khi một lượt nhỏ của cả hai nhánh có điểm Unity cho mọi
+   episode.
+5. [ ] **Model (song song với các việc khác):** tải FrogNano-4B và import vào Ollama; tạo tag 128k cho FrogNano-4B và
+   Qwen3.5-2B với cùng preset sampling. Qwen3.5-2B giữ lại để kiểm H3 (chốt 2026-12-04).
+6. [ ] **Bước 6, bộ task khó hơn** trên project đã chọn: lỗi asset không sinh exception, lỗi nhiều chỗ, prefab/scene gây
+   nhiễu; nhóm toán tử mutation của tập dev và tập test tách biệt. Hidden test viết bằng keypoint kiểm ở mọi tick (phần cốt
+   lõi của bước 5). Xong khi evaluator Unity cho lời giải mẫu ra 1 và không sửa ra 0 trên mọi task, và test nhìn thấy bắt
+   được mọi mutant.
+7. [ ] **Pilot trên bộ task mới:** Leaf gốc và Leaf-Unity, 2 model, 3 seed, áp ngưỡng GO/NO-GO. Chạm trần hoặc dưới sàn thì
+   quay lại việc 6. Cũng là lúc quyết định có chạy nhánh đối chứng hay không (mục dưới).
+8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
+   localization hit@k (tách code/asset, mức file và mức component/field).
+9. [ ] **Bước 4, đồ thị code-asset** với ba tool `search_entity` / `traverse_graph` / `retrieve_entity`; F3 dùng đồ thị con
+   chỉ có code, F4 dùng toàn bộ.
+10. [ ] **Bước 5, phần còn lại của verifier keypoint:** inject state, sinh case từ seed, lời giải "ngây thơ" khi hiệu chỉnh.
+    Xong khi đạt tiêu chí verifier của cổng 2 (bắt 100% mutant tập dev, nhận 100% lời giải đúng thay thế).
+11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`).
+12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × tập test × 3 seed trong ngân sách 150 giờ PC, rồi báo cáo H0–H3.
+    Hướng C chỉ làm nếu giảng viên đồng ý cho dùng model lớn.
+
 ## Việc đang chờ quyết định
 
 - Các nhánh so sánh: đã chạy Leaf gốc và Leaf + tool Unity (`turns_left` tắt). Chưa chạy nhánh nào có turns-left. Cần
@@ -231,7 +279,8 @@ bước này đi trước thí nghiệm F0–F4. Thêm lỗi asset không sinh e
   nó khỏi container.
 - Có sửa các lỗi harness còn lại ở bước 2 trước lượt Leaf-Unity kế tiếp hay không (vụ ghi đè scene đã sửa; nên làm tiếp
   đường dẫn `/app/Assets/...` và thông báo lỗi của `manage_components`).
-- Chấm lại 60 `assets_seed-<n>` của lượt 128k bằng Unity thật khi evaluator batchmode vào repo.
+- Có dùng evaluator Unity làm verifier chính cho các lượt sau hay không. Nếu có thì mọi nhánh (kể cả Leaf gốc không có
+  Editor) phải lưu `Assets/` cuối để chấm; hiện chỉ nhánh Unity lưu.
 - Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
 - Ngưỡng GO/NO-GO đã chốt ngày 2026-12-03 trong [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md). Chỉ còn mở:
   quyền dùng model lớn, chờ giảng viên.
@@ -247,6 +296,8 @@ uv pip install -e ".[dev,unity]"       # thêm gói mcp cho Leaf-Unity
 python scripts/smoke_unity.py          # Leaf-Unity với Editor thật, không cần model (khoảng 4 phút)
 frognano-eval run --config configs/coin-arena-unity.yaml          # Leaf-Unity trên 10 task coin-arena
 frognano-eval run --config configs/coin-arena-unity-128k.yaml     # nhánh so sánh 128k (tool Unity bật, turns-left tắt)
+python scripts/unity_grade.py oracle --out DIR --repeat 2          # evaluator Unity: lời giải mẫu ra 1, không sửa ra 0
+python scripts/unity_grade.py regrade RUN_DIR --baseline DIR/baseline.json   # chấm lại Assets/ đã lưu của một lượt chạy
 ```
 
 Lần chạy đầu tải package unity-mcp (GitHub) và server `mcpforunityserver` (PyPI, qua `uvx`); các lần sau dùng cache.

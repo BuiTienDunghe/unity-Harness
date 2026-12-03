@@ -132,7 +132,7 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def _remove(path: Path, *, attempts: int = 20, delay: float = 0.5) -> bool:
+def remove_path(path: Path, *, attempts: int = 20, delay: float = 0.5) -> bool:
     """Delete a file or folder the Editor's process tree may still hold.
 
     On Windows a killed Editor's helper processes keep the log file and the
@@ -238,26 +238,32 @@ class UnityEditor:
             # A killed Editor leaves its status file behind, and the server
             # would keep listing it as an instance.
             for stale in self._status_files():
-                _remove(stale, attempts=6)
+                remove_path(stale, attempts=6)
 
     def _stop_process(self) -> None:
         process, self._process = self._process, None
-        if process is None or process.poll() is not None:
-            return
-        if sys.platform == "win32":
-            # Unity starts helper processes (asset import workers, shader
-            # compiler); /T ends the whole tree.
-            subprocess.run(
-                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                capture_output=True,
-                check=False,
-            )
-        else:
-            process.kill()
-        try:
-            process.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            logger.warning("Unity Editor %s did not exit", process.pid)
+        if process is not None:
+            kill_tree(process)
+
+
+def kill_tree(process: subprocess.Popen[bytes]) -> None:
+    """End an Editor process and the helper processes it started."""
+    if process.poll() is not None:
+        return
+    if sys.platform == "win32":
+        # Unity starts helper processes (asset import workers, shader
+        # compiler); /T ends the whole tree.
+        subprocess.run(
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+            capture_output=True,
+            check=False,
+        )
+    else:
+        process.kill()
+    try:
+        process.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        logger.warning("Unity Editor %s did not exit", process.pid)
 
 
 class McpToolClient:
@@ -437,9 +443,9 @@ class UnitySession:
                 logger.warning("Could not save the Library seed", exc_info=True)
                 shutil.rmtree(seed.expanduser(), ignore_errors=True)
         if not self.config.keep_workspace:
-            _remove(self.workspace)
+            remove_path(self.workspace)
             for suffix in (".editor.log", ".mcp.log"):
-                _remove(self.workspace.parent / f"{self.workspace.name}{suffix}")
+                remove_path(self.workspace.parent / f"{self.workspace.name}{suffix}")
 
     def _save_assets(self, dest: Path) -> None:
         """Copy Assets/ as the Editor and the container left it.

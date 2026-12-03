@@ -860,7 +860,7 @@ def test_cleanup_waits_for_a_file_the_dying_editor_still_holds(tmp_path, monkeyp
 
     monkeypatch.setattr(Path, "unlink", locked_twice)
     monkeypatch.setattr(unity_session.time, "sleep", lambda seconds: None)
-    assert unity_session._remove(log) is True
+    assert unity_session.remove_path(log) is True
     assert len(failures) == 2 and not log.exists()
     # Still locked after every attempt: reported, not raised.
     log.write_text("editor log")
@@ -868,8 +868,8 @@ def test_cleanup_waits_for_a_file_the_dying_editor_still_holds(tmp_path, monkeyp
     monkeypatch.setattr(
         Path, "unlink", lambda self, missing_ok=False: (_ for _ in ()).throw(OSError())
     )
-    assert unity_session._remove(log, attempts=3) is False
-    assert unity_session._remove(tmp_path / "never-existed") is False
+    assert unity_session.remove_path(log, attempts=3) is False
+    assert unity_session.remove_path(tmp_path / "never-existed") is False
 
 
 def test_a_failed_cleanup_does_not_replace_the_episode_result(tmp_path, monkeypatch):

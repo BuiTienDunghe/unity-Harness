@@ -220,5 +220,9 @@ Spark +0,133, CI 95% [−0,033; +0,300].
    sửa text của scene bị Editor ghi đè ở lần `run_tests` kế tiếp, có thể biến một bản sửa đúng thành reward 0. Trong lượt này
    xảy ra một lần (Spark a2#2) và episode vẫn đạt. 60 episode trên chạy với code trước bản sửa.
 
-Verifier vẫn là headless: target PlayMode của ba task asset chưa được chấm. `Assets/` cuối của cả 60 episode đã được giữ
-(`assets_seed-<n>`) để chấm lại bằng Unity thật.
+Verifier của lượt chạy là headless, nên target PlayMode của ba task asset không được chấm trong các số trên. `Assets/` cuối
+của cả 60 episode được giữ lại (`assets_seed-<n>`) và đã được chấm lại bằng Unity thật sau lượt chạy
+(`scripts/unity_grade.py`, EditMode và PlayMode, 13 hidden test): điểm trùng với headless ở cả 60 episode (Qwen 28/30, Spark
+28/30, `clean_success` cũng vậy), và 17 episode asset đạt đều đạt target PlayMode. Trước đó evaluator được kiểm bằng lời
+giải mẫu: 20/20 lần chấm ra 1 với 13/13 test đạt, 10/10 lần không sửa ra 0. Nhánh baseline không chấm lại được vì không lưu
+`Assets/`, nên so sánh giữa hai nhánh vẫn là headless ở cả hai phía.
