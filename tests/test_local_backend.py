@@ -405,7 +405,9 @@ def test_summary_records_token_counter(tmp_path, monkeypatch):
         ("qwen3.5:4b", "Qwen/Qwen3.5-4B"),
         ("spark-x2.6-4b-32k-fn", "XHToken/Spark-X2.6-4B"),
         ("SparkLLM/Spark-X2.6-4B", "XHToken/Spark-X2.6-4B"),
-        ("qwen3.5-2b", None),
+        ("qwen3.5-2b-128k-fn", "Qwen/Qwen3.5-4B"),
+        ("qwen3.5:2b", "Qwen/Qwen3.5-4B"),
+        ("qwen3.5-0.8b", None),
         ("frognano-4b-32k-fn", None),
     ],
 )

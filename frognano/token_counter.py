@@ -32,9 +32,15 @@ ESTIMATE = "bytes/4 estimate"
 # PC, 2026-12-02): Qwen 248077/248077 ids equal (rev 851bf6e8), Spark
 # 131072/131072 (rev dd52a1a7). Used only for client "ollama" when neither
 # model.tokenizer nor FROGNANO_TOKENIZER is set.
+# Qwen3.5-2B (Ollama qwen3.5:2b, checked 2026-12-04 the same way against the
+# Qwen3.5-4B tokenizer): ids 0-248069 equal; the 7 audio/TTS special tokens
+# 248070-248076 are padding in that GGUF. Text-only chats never produce them,
+# so the 4B tokenizer counts this model's context exactly.
 OLLAMA_TOKENIZERS = {
     "qwen3.5:4b": "Qwen/Qwen3.5-4B",
     "qwen3.5-4b": "Qwen/Qwen3.5-4B",
+    "qwen3.5:2b": "Qwen/Qwen3.5-4B",
+    "qwen3.5-2b": "Qwen/Qwen3.5-4B",
     "sparkllm/spark-x2.6-4b": "XHToken/Spark-X2.6-4B",
     "spark-x2.6-4b": "XHToken/Spark-X2.6-4B",
 }
