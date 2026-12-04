@@ -53,7 +53,8 @@ Giả thuyết (đều có thể bị bác bỏ, kết quả âm vẫn báo cáo
 Câu hỏi phụ của hướng B: phần nào đến từ kích thước model, phần nào từ post-training. So Qwen3.5-4B với
 FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố.
 
-Model: Qwen3.5-4B, Spark-X2.6-4B, FrogNano-4B (chưa tải), Qwen3.5-2B; một model lớn qua API chỉ làm đối chứng.
+Model: Qwen3.5-4B, Spark-X2.6-4B, FrogNano-4B, Qwen3.5-2B (cả bốn đã có tag Ollama 128k); một model lớn qua API chỉ làm
+đối chứng.
 
 Metric: repair success (hidden test của evaluator ngoài), localization hit@k (tách code/asset, mức file và
 mức component/field), regression, chi phí (token, thời gian, số lần gọi Unity), chất lượng verifier (tỉ lệ bắt
@@ -118,7 +119,7 @@ trên PC (bản trước Unity 6, vì SWE-game-bench không hỗ trợ Unity 6).
 - S3 lần 2 (Phase 0d) với tokenizer thật (`Qwen/Qwen3.5-4B`, `XHToken/Spark-X2.6-4B`, đã so từng id với GGUF): kết quả
   giống trên. Lỗi bytes/4 cũ chỉ ảnh hưởng phần tool output của bước cuối, vì phần còn lại của context lấy `usage` thật từ Ollama.
   Config giờ có `model.tokenizer`, và `summary.json` ghi rõ đếm token bằng gì.
-- Còn lại: tải FrogNano-4B (đã được đồng ý 2026-12-02, đang chờ chạy trên PC) và import vào Ollama thành tag `frognano-4b-32k-fn`.
+- FrogNano-4B đã vào Ollama ngày 2026-12-04 (tag `frognano-4b-128k-fn`, xem việc 5 trong "Thứ tự làm tiếp").
 
 **2. Leaf-Unity = Leaf + unity-mcp — chạy được, đã so với baseline trên 60 episode (2026-12-03).** Harness là MCP client của
 [unity-mcp](https://github.com/CoplayDev/unity-mcp) (ghim v10.3.0, MIT) và chỉ bọc 7 tool cố định: `manage_prefabs`,
@@ -255,8 +256,8 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
 
 1. [x] **Commit evaluator Unity** (`frognano/unity/evaluator.py`, `scripts/unity_grade.py`, test) cùng phần cập nhật PLAN và
    báo cáo. Xong 2026-12-04.
-2. [ ] **Chọn project thứ hai cho bộ task khó:** RedRunner hay một project của SWE-game-bench. Quyết định của chủ dự án;
-   chặn việc 6. Tìm hiểu ngày 2026-12-04 (`phase0\research\second-project-2026-12-04.md` trên PC): đề xuất RedRunner ghim ở
+2. [x] **Chọn project thứ hai cho bộ task khó:** RedRunner hay một project của SWE-game-bench. Chủ dự án chọn RedRunner
+   ngày 2026-12-04. Tìm hiểu ngày 2026-12-04 (`phase0\research\second-project-2026-12-04.md` trên PC): đề xuất RedRunner ghim ở
    commit `4e06793` (MIT, Unity 2018.3.5f1); phải nâng lên 2022.3 và chuyển asset nhị phân sang text. Hai project 2022.3 của
    SWE-game-bench bị loại vì giấy phép (JANOARG) và vì kích thước, package qua git, giấy phép nội dung (moorestech).
 3. [x] **Sửa các lỗi harness còn lại của bước 2** (xong 2026-12-04, xem bước 2): `manage_components` nhận đường dẫn
@@ -267,18 +268,45 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
 4. [x] **Evaluator Unity thành verifier chính:** mọi nhánh, kể cả Leaf gốc, lưu `Assets/` cuối, và lượt chạy tự chấm bằng
    Unity sau khi agent dừng; điểm headless giữ làm số phụ. Xong 2026-12-04 (xem bước 3; lượt kiểm ở
    `phase0\runs\e2e-2026-12-04` trên PC).
-5. [ ] **Model (song song với các việc khác):** tải FrogNano-4B và import vào Ollama; tạo tag 128k cho FrogNano-4B và
-   Qwen3.5-2B với cùng preset sampling. Qwen3.5-2B giữ lại để kiểm H3 (chốt 2026-12-04).
+5. [x] **Model (song song với các việc khác):** tải FrogNano-4B và import vào Ollama; tạo tag 128k cho FrogNano-4B và
+   Qwen3.5-2B với cùng preset sampling. Qwen3.5-2B giữ lại để kiểm H3 (chốt 2026-12-04). Xong 2026-12-04.
    - Xong: tag `qwen3.5-2b-128k-fn` (từ `qwen3.5:2b`, Q8_0 — khác Q4_K_M của hai model 4B), chạy được qua harness. Vocab
      GGUF của nó trùng tokenizer Qwen3.5-4B (trừ 7 token âm thanh/TTS bị để trống), nên `token_counter` đếm bằng tokenizer đó.
    - Đã tải trọng số chính thức `microsoft/FrogNano-4B-2609` (revision `1844d060`, Apache-2.0, 9,3 GB) vào
      `C:\Users\dungbt06\unity-harness\models`; chat template và tokenizer giống hệt Qwen3.5-4B. Ollama 0.40.19 trên Windows
-     không nhập được safetensors (cần MLX), nên còn chờ chọn cách chuyển sang GGUF Q4_K_M.
+     không nhập được safetensors (cần MLX), nên chuyển bằng công cụ chính thức của llama.cpp build `b12800` (chủ dự án chọn):
+     `convert_hf_to_gguf.py` ra GGUF BF16, `llama-quantize` ra Q4_K_M (2,8 GB). Tag `frognano-4b-128k-fn`: renderer/parser
+     `qwen3.5`, cùng preset sampling, runner llamacpp. Vocab GGUF trùng tokenizer Qwen3.5-4B 248077/248077 id. Chạy thử 2 task
+     coin-arena qua harness: c1 đạt, a1 hết lượt; không lỗi hạ tầng. Công cụ và môi trường chuyển đổi ở
+     `C:\Users\dungbt06\unity-harness\tools`.
 6. [ ] **Bước 6, bộ task khó hơn** trên project đã chọn: lỗi asset không sinh exception, lỗi nhiều chỗ, prefab/scene gây
    nhiễu; nhóm toán tử mutation của tập dev và tập test tách biệt. Hidden test viết bằng keypoint kiểm ở mọi tick (phần cốt
    lõi của bước 5). Xong khi evaluator Unity cho lời giải mẫu ra 1 và không sửa ra 0 trên mọi task, và test nhìn thấy bắt
    được mọi mutant.
-7. [ ] **Pilot trên bộ task mới:** Leaf gốc và Leaf-Unity, 2 model, 3 seed, áp ngưỡng GO/NO-GO. Chạm trần hoặc dưới sàn thì
+   - Pha chuẩn bị xong 2026-12-04: RedRunner ở `C:\Users\dungbt06\unity-harness\redrunner` (nhánh cục bộ `unity-2022.3` từ
+     commit `4e06793`, chưa vào repo) đã lên Unity 2022.3.62f3, gỡ package Ads/Analytics/Purchasing, mọi asset ở dạng text,
+     biên dịch 0 lỗi, scene `Play` chạy được trong PlayMode. `run_tests` của agent chạy được test PlayMode thật.
+   - Đề xuất thiết kế bộ task (12 dev + 30 test, cách viết test, chia nhóm lỗi, việc phải làm):
+     [docs/task-set-v2-proposal.md](docs/task-set-v2-proposal.md). Chủ dự án duyệt ngày 2026-12-04 (cả bốn quyết định theo đề
+     xuất: F0–F4 chỉ trên Leaf-Unity; 12 task dev + 30 task test; sửa code game cho test; bỏ WAV lớn và asset không rõ giấy phép
+     khi game chạy được không cần chúng).
+   - P1 xong 2026-12-04: project gốc ở `games/redrunner` (xuất từ commit `0aff730` của repo cục bộ, 28,5 MiB, xem
+     `games/redrunner/README.md` và `TESTABILITY.md`). Âm thanh, ba font và hai shader không rõ giấy phép đã thay bằng bản giữ
+     chỗ (giữ GUID); CrossPlatformInput và SaveGameFree giữ lại, giấy phép chưa xác minh. Asmdef cho code game và plugin. Móc
+     cho test trong `GameManager.cs` (tắt chờ thời gian thực, đổi thư mục save, reset biến static khi GameManager bị huỷ), không
+     đổi luật chơi. Một kịch bản 3000 frame (seed cố định, `captureDeltaTime` 0,02, input giả lập) cho trace giống hệt nhau
+     qua 20 lần mở Editor riêng; một lần chạy mất khoảng 12 giây, trong Unity khoảng 6 giây cho 3 kịch bản.
+   - P4 xong 2026-12-04: task có thể dùng chung project gốc (`workspace.json` + bản vá), workspace lớn chép vào container bằng
+     file, `[verifier] kind = "unity"` lấy reward từ evaluator Unity, Library seed theo project (`{project}`), `Assets/` của
+     episode giữ dạng bản khác biệt. Kiểm thật bằng tác tử giả lập (`phase0\runs\p4-e2e-2026-12-04`): coin-arena dạng project
+     gốc + bản vá (sửa → 1, không sửa → 0, cả hai nhánh), RedRunner (không sửa → 1, bản khác biệt chỉ còn file đánh dấu), Unity
+     không chấm được → lần thử ghi lỗi hạ tầng, không thành 0. Thời gian một episode RedRunner: 188 giây lần đầu (chưa có seed),
+     110 giây khi đã có seed, 73 giây ở nhánh không có Editor; mỗi lần chấm Unity khoảng 28 giây.
+   - Lần kiểm đó tìm ra một lỗi cũ và hai điểm yếu, đã sửa: Library seed giữ đường dẫn của session đã tạo nó, nên stack trace
+     lộ đường dẫn host (giờ mọi thư mục session dưới cùng gốc đều được đổi thành `/app`); bản sao session bỏ các thư mục tên
+     `obj`, `Logs`... ở mọi độ sâu (giờ chỉ ở gốc project); `editor_path` trỏ tới file không có thì báo lỗi thay vì dùng Editor
+     khác.
+7. [ ] **Pilot trên bộ task mới:** Leaf-Unity (quyết định 1 của đề xuất bước 6), 2 model, 3 seed, áp ngưỡng GO/NO-GO. Chạm trần hoặc dưới sàn thì
    quay lại việc 6. Cũng là lúc quyết định có chạy nhánh đối chứng hay không (mục dưới).
 8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
    localization hit@k (tách code/asset, mức file và mức component/field).
@@ -300,7 +328,6 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
   nó khỏi container.
 - Có sửa các lỗi harness còn lại ở bước 2 trước lượt Leaf-Unity kế tiếp hay không (vụ ghi đè scene đã sửa; nên làm tiếp
   đường dẫn `/app/Assets/...` và thông báo lỗi của `manage_components`).
-- Cách đưa FrogNano-4B vào Ollama: tự chuyển bằng công cụ chính thức của llama.cpp, hay dùng GGUF có sẵn của bên thứ ba.
 - Project thứ hai cho task khó: RedRunner (MIT, Unity Insight đã dùng) hay một project của SWE-game-bench.
 - Ngưỡng GO/NO-GO đã chốt ngày 2026-12-03 trong [docs/go-no-go-proposal.md](docs/go-no-go-proposal.md). Chỉ còn mở:
   quyền dùng model lớn, chờ giảng viên.
