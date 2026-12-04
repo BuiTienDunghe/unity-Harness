@@ -36,11 +36,15 @@ ESTIMATE = "bytes/4 estimate"
 # Qwen3.5-4B tokenizer): ids 0-248069 equal; the 7 audio/TTS special tokens
 # 248070-248076 are padding in that GGUF. Text-only chats never produce them,
 # so the 4B tokenizer counts this model's context exactly.
+# FrogNano-4B (microsoft/FrogNano-4B-2609, rev 1844d060) ships the same
+# tokenizer.json and chat template as Qwen3.5-4B, byte for byte; its GGUF
+# (converted with llama.cpp b12800, 2026-12-04) matches 248077/248077 ids.
 OLLAMA_TOKENIZERS = {
     "qwen3.5:4b": "Qwen/Qwen3.5-4B",
     "qwen3.5-4b": "Qwen/Qwen3.5-4B",
     "qwen3.5:2b": "Qwen/Qwen3.5-4B",
     "qwen3.5-2b": "Qwen/Qwen3.5-4B",
+    "frognano-4b": "Qwen/Qwen3.5-4B",
     "sparkllm/spark-x2.6-4b": "XHToken/Spark-X2.6-4B",
     "spark-x2.6-4b": "XHToken/Spark-X2.6-4B",
 }

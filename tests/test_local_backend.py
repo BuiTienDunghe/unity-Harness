@@ -408,7 +408,8 @@ def test_summary_records_token_counter(tmp_path, monkeypatch):
         ("qwen3.5-2b-128k-fn", "Qwen/Qwen3.5-4B"),
         ("qwen3.5:2b", "Qwen/Qwen3.5-4B"),
         ("qwen3.5-0.8b", None),
-        ("frognano-4b-32k-fn", None),
+        ("frognano-4b-128k-fn", "Qwen/Qwen3.5-4B"),
+        ("frognano-8b", None),
     ],
 )
 def test_known_ollama_tokenizers(tag, expected):
