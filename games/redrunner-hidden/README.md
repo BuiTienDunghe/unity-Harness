@@ -90,7 +90,8 @@ These choices follow `docs/task-test-references.md`, section 5:
 - **Through the Unity evaluator:** two check tasks were built on the shared base. For the asset
   fault, the reference solution got 1 and the untouched task 0.
 
-  For the code fault, the untouched task also got 0, but for a wrong reason. Any change to a game
-  `.cs` file against the evaluator's Library seed leaves every component of that script "missing"
-  in the graded project. A one-line comment is enough to trigger it. This is an evaluator issue,
-  not a test issue; see the P2 report.
+  For the code fault, the first grade of the untouched task also gave 0, but for a wrong reason.
+  Any change to a game `.cs` file against the Library seed left every component of that script
+  "missing", and a one-line comment was enough to trigger it. The cause was the seed's
+  `Library/Bee`. It was fixed on 2026-12-05: seeds are now copied without `Bee`. After the fix the
+  untouched task fails exactly its 10 target tests and nothing else.
