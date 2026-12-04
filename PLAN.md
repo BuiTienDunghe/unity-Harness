@@ -306,6 +306,17 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      lộ đường dẫn host (giờ mọi thư mục session dưới cùng gốc đều được đổi thành `/app`); bản sao session bỏ các thư mục tên
      `obj`, `Logs`... ở mọi độ sâu (giờ chỉ ở gốc project); `editor_path` trỏ tới file không có thì báo lỗi thay vì dùng Editor
      khác.
+   - Tham khảo trước P2/P3 (2026-12-04, chủ dự án duyệt cả ba quyết định):
+     [docs/task-test-references.md](docs/task-test-references.md). Nội dung: cổng kiểm task 11 điều kiện (thêm
+     PASS_TO_PASS, chạy lặp bản lỗi, cách sửa gần đúng phải trượt, mô tả lỗi chỉ nêu triệu chứng, hai người duyệt mà người
+     thứ hai là một phiên Claude riêng); mở rộng A1 (thừa, tham chiếu sai), A4 (giá trị không có tác dụng), C3 (dọn dẹp thiếu).
+   - P2 xong 2026-12-04: phần agent thấy ở `games/redrunner/Assets/Tests` (fixture, 8 kịch bản, giá trị chung, 8 test nhìn
+     thấy); phần ẩn ở `games/redrunner-hidden` (7 kịch bản riêng, bảng spec đầy đủ, 16 test / 52 ca). Bản gốc đạt 20/20 lần
+     chạy (1 040/1 040 ca, khoảng 20 giây mỗi lần). 25 mutant làm tay đủ họ A1–A5, C1–C4: test ẩn bắt 25/25, test nhìn thấy
+     13/25; mỗi test ẩn bắt ít nhất một mutant của nó (`phase0\runs\p2-keypoints-2026-12-04\report.md`).
+   - Lần kiểm P2 qua evaluator tìm ra một lỗi phải sửa trước P3: file `.cs` của game khác Library seed (chỉ một dòng comment
+     cũng vậy) thì mọi component của script đó bị báo "missing" trong project chấm, nên task code bị chấm sai. Ngoài ra
+     `run_tests` cắt mỗi thông báo lỗi còn 400 ký tự, làm mất phần `state` của dòng `KEYPOINT_FAILED` (cần trước F2).
 7. [ ] **Pilot trên bộ task mới:** Leaf-Unity (quyết định 1 của đề xuất bước 6), 2 model, 3 seed, áp ngưỡng GO/NO-GO. Chạm trần hoặc dưới sàn thì
    quay lại việc 6. Cũng là lúc quyết định có chạy nhánh đối chứng hay không (mục dưới).
 8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
