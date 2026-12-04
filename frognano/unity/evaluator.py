@@ -41,7 +41,11 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import UnityConfig, UnityGradingConfig
-from frognano.datasets.workspace import library_seed_for, task_workspace
+from frognano.datasets.workspace import (
+    copy_library_seed,
+    library_seed_for,
+    task_workspace,
+)
 from frognano.unity.kept_assets import restore_assets
 from frognano.unity.session import find_editor, kill_tree, remove_path
 
@@ -130,7 +134,7 @@ def build_project(
         shutil.copytree(pristine, dest / "Assets" / "Tests")
     shutil.copytree(tests / "hidden" / "Assets", dest / "Assets", dirs_exist_ok=True)
     if library_seed is not None and library_seed.is_dir():
-        shutil.copytree(library_seed, dest / "Library")
+        copy_library_seed(library_seed, dest / "Library")
 
 
 def parse_results(xml_path: Path) -> dict[str, str]:
@@ -388,7 +392,7 @@ class UnityEvaluator:
         if grade.status != "graded" or grade.compile_errors:
             return  # do not seed later projects from a failed import
         try:
-            shutil.copytree(library, seed)
+            copy_library_seed(library, seed)
         except OSError:
             logger.warning("Could not save the evaluator Library seed", exc_info=True)
             shutil.rmtree(seed, ignore_errors=True)

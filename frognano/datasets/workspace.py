@@ -152,6 +152,28 @@ def project_name(task_dir: Path) -> str:
     return spec.project if spec is not None else _set_name(Path(task_dir))
 
 
+# Library/Bee is Unity's script build state: the build graph of the project that
+# made the seed, with that project's absolute paths. Reused in another folder, it
+# lets Unity rebuild the assembly of a changed script without its MonoScripts, so
+# every component of that script loads as "missing" (found 2026-12-04: one comment
+# line added to RedRunner's Saw.cs left all 37 saws without their script; Library
+# copied without Bee, or opened once in its new folder first, did not). Without Bee
+# the first Editor run does a full script build, about 6 s for RedRunner.
+SEED_SKIP = frozenset({"Bee"})
+
+
+def copy_library_seed(source: Path, dest: Path) -> None:
+    """Copy a Library to or from a seed, leaving out the top-level `Bee` folder."""
+    root = Path(source).resolve()
+
+    def ignore(folder: str, names: list[str]) -> list[str]:
+        if Path(folder).resolve() != root:
+            return []
+        return [name for name in names if name in SEED_SKIP]
+
+    shutil.copytree(source, dest, ignore=ignore)
+
+
 def library_seed_for(seed: Path | None, task_dir: Path) -> Path | None:
     """A configured Library seed path with `{project}` filled in for this task."""
     if seed is None or PROJECT_PLACEHOLDER not in str(seed):

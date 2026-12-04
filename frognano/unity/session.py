@@ -30,7 +30,11 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import UnityConfig
-from frognano.datasets.workspace import library_seed_for, task_workspace
+from frognano.datasets.workspace import (
+    copy_library_seed,
+    library_seed_for,
+    task_workspace,
+)
 from frognano.unity.kept_assets import keep_assets
 
 logger = logging.getLogger(__name__)
@@ -164,7 +168,7 @@ def prepare_workspace(
     _write(boot / "Editor" / "Boot.cs", _BOOT_SOURCE)
     seed = library_seed if library_seed is not None else config.library_seed
     if seed is not None and seed.expanduser().is_dir():
-        shutil.copytree(seed.expanduser(), dest / "Library")
+        copy_library_seed(seed.expanduser(), dest / "Library")
 
 
 def _write(path: Path, text: str) -> None:
@@ -500,7 +504,7 @@ class UnitySession:
         if seed is not None and library.is_dir() and not seed.expanduser().exists():
             # First run: keep the imported Library so later Editors start warm.
             try:
-                shutil.copytree(library, seed.expanduser())
+                copy_library_seed(library, seed.expanduser())
             except OSError:
                 logger.warning("Could not save the Library seed", exc_info=True)
                 shutil.rmtree(seed.expanduser(), ignore_errors=True)

@@ -21,6 +21,7 @@ from frognano.datasets import workspace as task_workspaces
 from frognano.datasets.local_harbor import load_local_harbor
 from frognano.datasets.workspace import (
     WorkspaceError,
+    copy_library_seed,
     library_seed_for,
     project_name,
     task_workspace,
@@ -260,6 +261,31 @@ def test_an_absolute_base_path_works(tmp_path, cache):
 
 
 # --- Library seeds per project -------------------------------------------------
+
+
+def test_library_seed_copies_leave_out_the_script_build_state(tmp_path):
+    # Library/Bee of another project folder makes Unity lose the script of any
+    # .cs file that changed since the seed was made; nested Bee folders stay.
+    library = tmp_path / "Library"
+    for rel in (
+        "Bee/1900b0aE.dag/graph.json",
+        "ScriptAssemblies/RedRunner.dll",
+        "PackageCache/pkg@1/Bee/keep.txt",
+        "ArtifactDB",
+    ):
+        (library / rel).parent.mkdir(parents=True, exist_ok=True)
+        (library / rel).write_text("x")
+    copy_library_seed(library, tmp_path / "seed")
+    copied = sorted(
+        p.relative_to(tmp_path / "seed").as_posix()
+        for p in (tmp_path / "seed").rglob("*")
+        if p.is_file()
+    )
+    assert copied == [
+        "ArtifactDB",
+        "PackageCache/pkg@1/Bee/keep.txt",
+        "ScriptAssemblies/RedRunner.dll",
+    ]
 
 
 def test_library_seed_paths_can_name_the_project(tmp_path, cache, monkeypatch):
