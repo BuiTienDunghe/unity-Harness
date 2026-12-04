@@ -1,9 +1,11 @@
 """One Unity Editor per episode, reachable through MCP for Unity.
 
 The Editor runs on the host in batchmode on a private copy of the task's Unity
-project. The agent's container sees the same `Assets/` folder through a bind
-mount, so file edits made in the container and asset edits made by the Editor
-land in one place, and the unchanged Harbor verifier grades both.
+project (its workspace/, or the workspace materialized from its base project:
+frognano/datasets/workspace.py). The agent's container sees the same `Assets/`
+folder through a bind mount, so file edits made in the container and asset
+edits made by the Editor land in one place, and the unchanged Harbor verifier
+grades both.
 
 MCP for Unity (https://github.com/CoplayDev/unity-mcp, MIT) is pinned in
 `UnityConfig`. Its Editor package is added to the copy's package manifest, and
@@ -28,15 +30,35 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import UnityConfig
+from frognano.datasets.workspace import library_seed_for, task_workspace
+from frognano.unity.kept_assets import keep_assets
 
 logger = logging.getLogger(__name__)
 
 BOOT_PACKAGE = "com.frognano.leafunity-boot"
 BOOT_METHOD = "FrogNano.LeafUnity.Boot.Start"
 MCP_PACKAGE = "com.coplaydev.unity-mcp"
-_IGNORE = shutil.ignore_patterns(
+_ROOT_IGNORE = shutil.ignore_patterns(
     "Library", "Temp", "Logs", "obj", "UserSettings", "*.csproj", "*.sln"
 )
+
+
+def _ignore_generated(root: Path):
+    """Skip the folders Unity and IDEs generate, at the project root only.
+
+    The same names deeper down (Assets/Plugins/obj, Assets/Docs/Logs) belong
+    to the project and must be copied; a no-op episode would otherwise record
+    them as deleted (p4-e2e check, 2026-12-04).
+    """
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        if Path(directory).resolve() != root:
+            return set()
+        return set(_ROOT_IGNORE(directory, names))
+
+    return ignore
+
+
 # Read by the Editor package and by the Python server. The first three switch
 # telemetry off; ALLOW_BATCH lets the bridge start in batchmode; the focus
 # nudge would otherwise try to bring an Editor window to the front.
@@ -93,7 +115,14 @@ class UnityError(RuntimeError):
 
 
 def find_editor(config: UnityConfig) -> Path:
-    candidates = [config.editor_path, os.environ.get("UNITY_EDITOR_PATH")]
+    # An Editor named explicitly must exist: falling back to another install
+    # would grade or run with an Editor the config did not ask for.
+    for named in (config.editor_path, os.environ.get("UNITY_EDITOR_PATH")):
+        if named:
+            if not Path(named).is_file():
+                raise UnityError(f"Unity Editor not found at {named}")
+            return Path(named)
+    candidates: list[str | None] = []
     for root in (Path(r"C:\Program Files"), Path(r"C:\Program Files\Unity\Hub\Editor")):
         if root.is_dir():
             for entry in sorted(root.glob("*2022.3*"), reverse=True):
@@ -106,11 +135,21 @@ def find_editor(config: UnityConfig) -> Path:
     )
 
 
-def prepare_workspace(source: Path, dest: Path, config: UnityConfig) -> None:
-    """Copy a Unity project and add what the Editor side of the bridge needs."""
+def prepare_workspace(
+    source: Path,
+    dest: Path,
+    config: UnityConfig,
+    *,
+    library_seed: Path | None = None,
+) -> None:
+    """Copy a Unity project and add what the Editor side of the bridge needs.
+
+    `library_seed` is the seed for this project (`{project}` filled in); by
+    default the configured one.
+    """
     if dest.exists():
         raise UnityError(f"Unity workspace already exists: {dest}")
-    shutil.copytree(source, dest, ignore=_IGNORE)
+    shutil.copytree(source, dest, ignore=_ignore_generated(source.resolve()))
     manifest_path = dest / "Packages" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest.setdefault("dependencies", {})[MCP_PACKAGE] = config.package_url
@@ -123,7 +162,7 @@ def prepare_workspace(source: Path, dest: Path, config: UnityConfig) -> None:
         json.dumps(_BOOT_ASMDEF, indent=2) + "\n",
     )
     _write(boot / "Editor" / "Boot.cs", _BOOT_SOURCE)
-    seed = config.library_seed
+    seed = library_seed if library_seed is not None else config.library_seed
     if seed is not None and seed.expanduser().is_dir():
         shutil.copytree(seed.expanduser(), dest / "Library")
 
@@ -384,20 +423,30 @@ class UnitySession:
     """Workspace, Editor and MCP client for one episode."""
 
     def __init__(self, task: dict[str, Any], config: UnityConfig, run_id: str) -> None:
-        source = Path(str(task["tests_dir"])).parent / "workspace"
+        task_dir = Path(str(task["tests_dir"])).parent
+        project = task_workspace(task_dir)
+        source = project.path
         if not (source / "Assets").is_dir():
             raise UnityError(f"task has no Unity project at {source}")
         root = config.workspace_root.expanduser().resolve()
         root.mkdir(parents=True, exist_ok=True)
         self.config = config
+        self.library_seed = library_seed_for(config.library_seed, task_dir)
+        # A task on a base project keeps only the Assets/ files that changed.
+        self.assets_base = (
+            (source / "Assets", project.key) if project.key is not None else None
+        )
         # The folder name is the Editor's instance name on the MCP side.
         self.workspace = root / f"{task['instance_id']}-{run_id}"[:60]
         self.repo_path = str(task["repo_path"]).rstrip("/")
-        prepare_workspace(source, self.workspace, config)
+        prepare_workspace(
+            source, self.workspace, config, library_seed=self.library_seed
+        )
         self.editor = UnityEditor(self.workspace, config)
         self.client: McpToolClient | None = None
         # Set by the caller to keep the final Assets/ when the session closes.
         self.assets_snapshot: Path | None = None
+        self._closed = False
 
     def docker_volumes(self) -> list[str]:
         return [f"{self.workspace / 'Assets'}:{self.repo_path}/Assets"]
@@ -429,6 +478,14 @@ class UnitySession:
         return self.client.read(uri, timeout=timeout)
 
     def close(self) -> None:
+        """Stop everything, keep Assets/ if asked, remove the workspace.
+
+        Once only: a Unity-verified episode closes its session before it is
+        graded, and the runner closes it again when the attempt ends.
+        """
+        if self._closed:
+            return
+        self._closed = True
         if self.client is not None:
             try:
                 self.client.close()
@@ -438,7 +495,7 @@ class UnitySession:
         self.editor.stop()
         if self.assets_snapshot is not None:
             self._save_assets(self.assets_snapshot)
-        seed = self.config.library_seed
+        seed = self.library_seed
         library = self.workspace / "Library"
         if seed is not None and library.is_dir() and not seed.expanduser().exists():
             # First run: keep the imported Library so later Editors start warm.
@@ -453,14 +510,16 @@ class UnitySession:
                 remove_path(self.workspace.parent / f"{self.workspace.name}{suffix}")
 
     def _save_assets(self, dest: Path) -> None:
-        """Copy Assets/ as the Editor and the container left it.
+        """Copy Assets/ as the Editor and the container left it (for a task on
+        a base project, only what differs from its workspace).
 
         Runs after the Editor has stopped, so nothing is still writing. The
         verifier grades a copy of the project, so this is the graded state.
-        A failed copy is logged, never raised: the episode's result stands.
+        A failed copy is logged, never raised: the episode's result stands,
+        and `dest` is left absent rather than partial or stale.
         """
+        base, key = self.assets_base or (None, None)
         try:
-            shutil.rmtree(dest, ignore_errors=True)
-            shutil.copytree(self.workspace / "Assets", dest)
-        except OSError:
+            keep_assets(self.workspace / "Assets", dest, base=base, key=key)
+        except Exception:  # noqa: BLE001 - closing must not mask the result
             logger.warning("Could not keep the final Assets in %s", dest, exc_info=True)

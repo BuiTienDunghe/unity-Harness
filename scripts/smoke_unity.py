@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 from frognano.config import EvalConfig, load_config
 from frognano.datasets.local_harbor import PREFIX, load_local_harbor
+from frognano.datasets.workspace import task_workspace
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf_unity.extension import LeafExtension
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
@@ -343,7 +344,7 @@ def run_case(name, task, turns, expected_reward, expect, config):
     if not (kept / "Scenes" / "Main.unity").is_file():
         problems.append(f"final Assets were not kept in {kept}")
     elif expected_reward == 1.0 and not _differs(
-        kept, Path(task["tests_dir"]).parent / "workspace" / "Assets"
+        kept, task_workspace(Path(task["tests_dir"]).parent).path / "Assets"
     ):
         problems.append("kept Assets are the unfixed task project")
     if reward != expected_reward:

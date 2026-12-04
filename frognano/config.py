@@ -143,6 +143,10 @@ class UnityConfig:
     enabled: bool = False
     editor_path: str | None = None
     workspace_root: Path = Path("~/frognano-unity-workspaces")
+    # An imported Library/ copied into each episode's project; saved from the
+    # first episode if missing. `{project}` in the path is replaced by the
+    # task's project name (its base project, or else its task set), so each
+    # project gets its own seed: frognano/datasets/workspace.py.
     library_seed: Path | None = None
     package_url: str = (
         "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0"
@@ -213,6 +217,10 @@ class UnityGradingConfig:
     frognano/unity/evaluator.py. The rows go to unity_grades.jsonl and the
     counts to summary.json; the verifier's reward in results.jsonl is kept as
     it is. Nothing the agent sees changes. Off by default.
+
+    A task whose verifier is Unity (`[verifier] kind = "unity"`) is graded with
+    these settings as soon as its episode ends, whether or not `enabled` is
+    set, and that grade is its reward: frognano/unity/verifier.py.
     """
 
     enabled: bool = False
@@ -220,6 +228,7 @@ class UnityGradingConfig:
     # The imported Library/ of the evaluator's project (not the one of the
     # Leaf-Unity Editor: that project also has the MCP package). Saved from the
     # first good grade if the folder does not exist yet. None: none is used.
+    # `{project}` is replaced as in UnityConfig.library_seed.
     library_seed: Path | None = None
     editor_path: str | None = None
     # Seconds per hidden test assembly.

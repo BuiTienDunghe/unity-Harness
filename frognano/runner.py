@@ -267,11 +267,25 @@ def _run_job(
                     "retryable Leaf failure: "
                     f"{trajectory['exit_reason']}: {trajectory.get('error')}"
                 )
-            reward, test_output = environment.compute_reward()
+            unity_verified = task.get("verifier_kind") == "unity"
+            if unity_verified:
+                # Graded on the host once the Editor has stopped; no grade at
+                # all raises, and the attempt fails. frognano/unity/verifier.py
+                from frognano.unity.verifier import unity_reward
+
+                reward, test_output = unity_reward(
+                    config, task, seed, runtime, extension, trajectory
+                )
+            else:
+                reward, test_output = environment.compute_reward()
             trajectory["reward"] = reward
             trajectory["test_output"] = test_output
             trajectory["attempt"] = attempt
-            if config.unity_grading.enabled and not config.unity.enabled:
+            if (
+                config.unity_grading.enabled
+                and not config.unity.enabled
+                and not unity_verified  # kept already, to be graded
+            ):
                 # Leaf-Unity keeps Assets/ through its session. Never raises.
                 from frognano.unity.grading import keep_final_assets
 

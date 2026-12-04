@@ -340,6 +340,10 @@ class KubernetesTaskRuntime:
             self._detect_repo_path()
         if self.task.get("hide_workspace_payload") and not self._verifier_mode:
             self._hide_workspace_payload()
+        # A local task's workspace too large for a setup command
+        # (frognano/datasets/local_harbor.py); a setup command moves it in place.
+        for item in self.task.get("copy_in") or ():
+            self.copy_to_container(item["source"], item["destination"])
         for command in self.task.get("setup_commands") or ():
             output, exit_code = self.run(
                 str(command),

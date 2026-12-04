@@ -7,14 +7,22 @@ One implementation, two callers:
   each episode's final Assets/ (runs with the Leaf-Unity Editor keep it
   through their session instead), and `grade_run` grades every completed
   episode once all jobs of the run have finished.
+- frognano/unity/verifier.py, for a task whose verifier is Unity: grades the
+  episode as soon as it ends (`grade_episode`), and `grade_run` then takes that
+  grade from the trajectory instead of grading the episode again.
+
+A task on a base project (frognano/datasets/workspace.py) keeps only the
+files of Assets/ that changed (frognano/unity/kept_assets.py); the evaluator
+rebuilds the full folder from the task's workspace.
 
 Each episode is one row of unity_grades.jsonl:
 
     {"task", "seed", "result_status", "headless", "unity"}
 
 `headless` is the grade the run's own verifier printed (the GRADE line of the
-trajectory's test_output). `unity` is a UnityGrade as a dict plus "attempts",
-or {"status": "error" | "skipped", "notes": [...]} when nothing was graded.
+trajectory's test_output; None for a task whose verifier is Unity). `unity` is
+a UnityGrade as a dict plus "attempts", or {"status": "error" | "skipped",
+"notes": [...]} when nothing was graded.
 """
 
 from __future__ import annotations
@@ -31,7 +39,9 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import EvalConfig
+from frognano.datasets.workspace import apply_overlay, task_workspace
 from frognano.unity.evaluator import UnityEvaluator, UnityGrade
+from frognano.unity.kept_assets import diff_base, keep_assets
 
 logger = logging.getLogger(__name__)
 
@@ -80,8 +90,8 @@ def solved_assets(task_dir: Path, scratch: Path) -> Path:
     if outside:
         raise SolutionError(f"{task_dir.name}: solution changes files outside Assets/")
     dest = scratch / f"{task_dir.name}-solved"
-    shutil.copytree(task_dir / "workspace" / "Assets", dest)
-    shutil.copytree(files / "Assets", dest, dirs_exist_ok=True)
+    shutil.copytree(task_workspace(task_dir).path / "Assets", dest)
+    apply_overlay(dest, files / "Assets")
     return dest
 
 
@@ -144,7 +154,7 @@ def oracle(
             baselines[task] = first.outcomes if first else {}
             grade = evaluator.grade(
                 task_dir,
-                task_dir / "workspace" / "Assets",
+                task_workspace(task_dir).path / "Assets",
                 baseline=baselines[task],
                 tag="noop",
                 evidence_dir=out / "evidence" / task / "noop",
@@ -282,6 +292,7 @@ def regrade(
     completed_only: bool = False,
     attempts: int = 2,
     report: Report = _ignore,
+    verifier_grades: bool = True,
 ) -> list[dict[str, Any]]:
     """Grade the kept Assets/ of each episode in `results` (the latest result
     row per task and seed) and write the rows to `out`, sorted.
@@ -289,8 +300,10 @@ def regrade(
     With `reuse`, a row of `out` that was graded is kept when its episode has
     the same result status and is not in `fresh` (episodes run again since).
     With `completed_only`, an episode whose result is not "completed" is not
-    graded; its row has status "skipped". The file is rewritten after every
-    episode, so an interrupted grading keeps what it has done.
+    graded; its row has status "skipped". With `verifier_grades`, an episode
+    that Unity already graded as its verifier (the trajectory's `unity_grade`)
+    is not graded again: that grade is its row. The file is rewritten after
+    every episode, so an interrupted grading keeps what it has done.
     """
     out = out or run_dir / GRADES_FILE
     rows: dict[Key, dict[str, Any]] = {}
@@ -312,18 +325,22 @@ def regrade(
         trajectory = _read_json(
             run_dir / "trajectories" / task / f"trajectory_seed-{seed}.json"
         )
+        verified = (trajectory or {}).get("unity_grade")
         row: dict[str, Any] = {
             "task": task,
             "seed": seed,
             "result_status": result.get("status"),
-            "headless": headless_grade(trajectory),
+            # Its GRADE line is Unity's own: there was no headless verifier.
+            "headless": None if verified else headless_grade(trajectory),
         }
         if completed_only and result.get("status") != "completed":
             row["unity"] = _not_graded(
                 f"episode did not complete ({result.get('status')})", "skipped"
             )
+        elif verified and verifier_grades:
+            row["unity"] = verified
         else:
-            row["unity"] = _grade_episode(
+            row["unity"] = grade_episode(
                 evaluator,
                 run_dir,
                 task,
@@ -348,7 +365,7 @@ def regrade(
     return ordered
 
 
-def _grade_episode(
+def grade_episode(
     evaluator: UnityEvaluator,
     run_dir: Path,
     task: str,
@@ -358,6 +375,8 @@ def _grade_episode(
     baselines: Baselines,
     attempts: int,
 ) -> dict[str, Any]:
+    """The `unity` value of one episode's row: its kept Assets/ graded (an
+    Editor that delivers nothing is tried once more), or why not."""
     if task not in task_dirs:
         return _not_graded("task folder not found")
     if baselines.unavailable(task):
@@ -514,9 +533,10 @@ def keep_final_assets(runtime: Any, dest: Path, trajectory: dict[str, Any]) -> N
     For runs without the Leaf-Unity Editor, whose session keeps its own copy.
     The runner calls this after the verifier and before the container closes;
     an earlier copy (from an attempt that was retried, or an earlier run) is
-    replaced. Never raises: the outcome goes into the trajectory, as
-    final_assets (the folder name) or final_assets_error, and the episode's
-    result stands either way.
+    replaced. For a task on a base project only the files that changed are
+    kept (frognano/unity/kept_assets.py). Never raises: the outcome goes into
+    the trajectory, as final_assets (the folder name) or final_assets_error,
+    and the episode's result stands either way.
     """
     try:
         copy = getattr(runtime, "copy_from_container", None)
@@ -527,7 +547,17 @@ def keep_final_assets(runtime: Any, dest: Path, trajectory: dict[str, Any]) -> N
         if dest.exists():
             shutil.rmtree(dest)
         repo = str(runtime.task["repo_path"]).rstrip("/")
-        copy(f"{repo}/Assets", dest)
+        tests_dir = runtime.task.get("tests_dir")
+        base = diff_base(Path(str(tests_dir)).parent) if tests_dir else None
+        if base is None:
+            copy(f"{repo}/Assets", dest)
+        else:
+            full = dest.parent / f".{dest.name}.full-{uuid.uuid4().hex[:8]}"
+            try:
+                copy(f"{repo}/Assets", full)
+                keep_assets(full, dest, base=base[0], key=base[1])
+            finally:
+                shutil.rmtree(full, ignore_errors=True)
         trajectory["final_assets"] = dest.name
     except Exception as exc:  # noqa: BLE001 - see the docstring
         logger.warning("Could not keep the final Assets in %s", dest, exc_info=True)

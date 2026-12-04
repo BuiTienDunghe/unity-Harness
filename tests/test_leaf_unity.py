@@ -1137,3 +1137,58 @@ def test_a_failed_cleanup_does_not_replace_the_episode_result(tmp_path, monkeypa
     broken = _unity_extension(tmp_path, monkeypatch, task)
     monkeypatch.setattr(broken.session, "close", explode)
     broken.close()
+
+
+# --- p4-e2e findings (2026-12-04) -------------------------------------------
+
+
+def test_paths_of_the_session_that_built_the_library_seed_are_hidden_too():
+    toolbox, _ = _toolbox()
+    stale = "C:/ws/a1-0-1-079bfd/Assets/Scripts/AssetConfigLoader.cs:33"
+    observation = toolbox._localize(
+        f"at Build in {stale}\nalso C:\\ws\\other-run\\Assets\\X.cs:1 and "
+        "C:\\\\ws\\\\third\\\\Assets\\\\Y.cs and c:/WS/Upper/Assets/Z.cs"
+    )
+    assert observation == (
+        "at Build in /app/Assets/Scripts/AssetConfigLoader.cs:33\n"
+        "also /app\\Assets\\X.cs:1 and /app\\\\Assets\\\\Y.cs and /app/Assets/Z.cs"
+    )
+    # Paths outside the workspace root are not touched.
+    assert toolbox._localize("C:/elsewhere/a/b.cs") == "C:/elsewhere/a/b.cs"
+
+
+def test_session_copy_skips_generated_folders_only_at_the_project_root(tmp_path):
+    source = tmp_path / "task" / "workspace"
+    for relative in (
+        "Assets/Plugins/obj/keep.txt",
+        "Assets/Docs/Logs/keep.txt",
+        "Assets/Tools/Helper.csproj",
+        "Library/drop.txt",
+        "Logs/drop.txt",
+        "Root.sln",
+    ):
+        path = source / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    (source / "Packages").mkdir()
+    (source / "Packages" / "manifest.json").write_text("{}")
+    dest = tmp_path / "ws"
+    unity_session.prepare_workspace(source, dest, UnityConfig(enabled=True))
+    assert (dest / "Assets" / "Plugins" / "obj" / "keep.txt").is_file()
+    assert (dest / "Assets" / "Docs" / "Logs" / "keep.txt").is_file()
+    assert (dest / "Assets" / "Tools" / "Helper.csproj").is_file()
+    assert not (dest / "Library").exists() and not (dest / "Logs").exists()
+    assert not (dest / "Root.sln").exists()
+
+
+def test_an_editor_path_that_does_not_exist_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.delenv("UNITY_EDITOR_PATH", raising=False)
+    missing = str(tmp_path / "Unity.exe")
+    with pytest.raises(unity_session.UnityError, match="not found at"):
+        unity_session.find_editor(UnityConfig(editor_path=missing))
+    monkeypatch.setenv("UNITY_EDITOR_PATH", missing)
+    with pytest.raises(unity_session.UnityError, match="not found at"):
+        unity_session.find_editor(UnityConfig())
+    real = tmp_path / "Editor.exe"
+    real.write_text("")
+    assert unity_session.find_editor(UnityConfig(editor_path=str(real))) == real

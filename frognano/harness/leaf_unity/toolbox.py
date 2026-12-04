@@ -486,10 +486,26 @@ class UnityToolbox:
         return text
 
     def _localize(self, text: str) -> str:
-        """Show container paths, not the host folder the Editor works in."""
+        """Show container paths, not the host folder the Editor works in.
+
+        Besides this session's folder, any sibling session folder is mapped
+        too: an Editor started from a saved Library seed reuses assemblies
+        compiled in the session that saved the seed, and their debug symbols
+        name that session's folder (p4-e2e check, 2026-12-04).
+        """
         host = str(self.session.workspace)
         for variant in (host, host.replace("\\", "/"), host.replace("\\", "\\\\")):
             text = text.replace(variant, self.session.repo_path)
+        root = host.replace("\\", "/").rstrip("/").rsplit("/", 1)[0]
+        if root:
+            spellings = {root, root.replace("/", "\\"), root.replace("/", "\\\\")}
+            pattern = "|".join(re.escape(s) for s in sorted(spellings, key=len)[::-1])
+            text = re.sub(
+                rf"(?:{pattern})(?:\\\\|\\|/)+[^\\/\s:\"']+",
+                lambda _match: self.session.repo_path,
+                text,
+                flags=re.IGNORECASE,
+            )
         return text
 
     def _asset_paths(self, value: Any) -> Any:

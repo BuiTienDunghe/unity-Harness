@@ -56,6 +56,15 @@ class LeafExtension:
         if self.session is None:
             return {}
         overrides: dict[str, Any] = {"docker_volumes": self.session.docker_volumes()}
+        copies = self.task.get("copy_in")
+        if copies:
+            # A large workspace is copied in by the runtime, a folder at a time
+            # (frognano/datasets/local_harbor.py). Assets/ is there already: it
+            # is the session's copy of the same workspace, bind-mounted, and
+            # copying it in would write every file a second time through the mount.
+            overrides["copy_in"] = [
+                item for item in copies if item.get("workspace_path") != "Assets"
+            ]
         remove = self.config.unity.container_remove
         if remove:
             # Last, so it also removes what an earlier setup command unpacked.
@@ -105,10 +114,14 @@ class LeafExtension:
             "unity_tool_calls": self.toolbox.calls if self.toolbox else 0,
             "turns_left": self.budget is not None,
         }
-        if self.session is not None and self.config.unity.keep_assets:
+        keep = (
+            self.config.unity.keep_assets or self.task.get("verifier_kind") == "unity"
+        )
+        if self.session is not None and keep:
             # Where the runner writes this trajectory. The copy itself is made
-            # when the session closes, after grading and after the Editor has
-            # stopped. An attempt the runner retries is overwritten by the next.
+            # when the session closes, after the Editor has stopped (a task
+            # whose verifier is Unity is graded from it, so it is always kept).
+            # An attempt the runner retries is overwritten by the next.
             name = f"assets_seed-{trajectory['seed']}"
             self.session.assets_snapshot = (
                 self.config.output_dir.expanduser()

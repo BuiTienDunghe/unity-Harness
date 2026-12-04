@@ -5,9 +5,13 @@ part of the game with dotnet and cannot run PlayMode tests. This evaluator runs
 every hidden test assembly, EditMode and PlayMode, in a Unity Editor on a
 throwaway project:
 
-    Packages/, ProjectSettings/   from the task's workspace/
-    Assets/                       the state to grade (an episode's kept Assets/)
+    Packages/, ProjectSettings/   from the task's workspace/ (materialized from
+                                  its base project if it has one)
+    Assets/                       the state to grade (an episode's kept Assets/,
+                                  rebuilt from the workspace if only the
+                                  changes were kept: frognano/unity/kept_assets.py)
     Assets/Tests                  restored from the task's pristine copy
+                                  (tests/pristine/Tests, else the workspace's own)
     hidden tests                  added from the task's tests/hidden
 
 It is separate from the Editor an agent works in (frognano/unity/session.py):
@@ -37,6 +41,8 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import UnityConfig, UnityGradingConfig
+from frognano.datasets.workspace import library_seed_for, task_workspace
+from frognano.unity.kept_assets import restore_assets
 from frognano.unity.session import find_editor, kill_tree, remove_path
 
 logger = logging.getLogger(__name__)
@@ -99,18 +105,29 @@ def hidden_assemblies(hidden_assets: Path) -> list[HiddenAssembly]:
 def build_project(
     task_dir: Path, assets: Path, dest: Path, library_seed: Path | None = None
 ) -> None:
-    """Assemble the project to grade. `assets` is copied, never changed."""
+    """Assemble the project to grade. `assets` is copied, never changed.
+
+    `assets` is a full Assets/ folder or a kept diff of one; `library_seed` is
+    the seed path for this task (`{project}` already filled in).
+    """
     if dest.exists():
         raise FileExistsError(f"evaluator workspace already exists: {dest}")
     if not assets.is_dir():
         raise FileNotFoundError(f"no Assets folder to grade: {assets}")
     tests = task_dir / "tests"
-    shutil.copytree(task_dir / "workspace", dest, ignore=_SKIP)
-    shutil.copytree(assets, dest / "Assets")
+    workspace = task_workspace(task_dir)
+    shutil.copytree(workspace.path, dest, ignore=_SKIP)
+    restore_assets(
+        assets, dest / "Assets", base=workspace.path / "Assets", key=workspace.key
+    )
     # The agent may have edited or deleted the visible tests and their support
     # code; the hidden tests are built against the pristine copy.
     shutil.rmtree(dest / "Assets" / "Tests", ignore_errors=True)
-    shutil.copytree(tests / "pristine" / "Tests", dest / "Assets" / "Tests")
+    pristine = tests / "pristine" / "Tests"
+    if not pristine.is_dir():  # the task's own, as the agent was given them
+        pristine = workspace.path / "Assets" / "Tests"
+    if pristine.is_dir():
+        shutil.copytree(pristine, dest / "Assets" / "Tests")
     shutil.copytree(tests / "hidden" / "Assets", dest / "Assets", dirs_exist_ok=True)
     if library_seed is not None and library_seed.is_dir():
         shutil.copytree(library_seed, dest / "Library")
@@ -224,15 +241,16 @@ class UnityEvaluator:
         project = self.workspace_root / f"eval-{task_dir.name}-{tag}"[:80]
         self.workspace_root.mkdir(parents=True, exist_ok=True)
         grade = UnityGrade(status="graded")
+        seed = library_seed_for(self.library_seed, task_dir)
         try:
-            build_project(task_dir, assets, project, self.library_seed)
+            build_project(task_dir, assets, project, seed)
             for assembly in assemblies:
                 self._run_assembly(project, assembly, grade, evidence_dir)
                 if grade.compile_errors or grade.status == "error":
                     # The next assembly would stop on the same compile errors;
                     # after an Editor failure nothing will be scored anyway.
                     break
-            self._save_library_seed(project, grade)
+            self._save_library_seed(project, grade, seed)
         finally:
             if not remove_path(project):
                 grade.notes.append(f"evaluator workspace not removed: {project}")
@@ -356,9 +374,14 @@ class UnityEvaluator:
             kill_tree(process)
             raise
 
-    def _save_library_seed(self, project: Path, grade: UnityGrade) -> None:
-        """First run: keep the imported Library so later Editors start warm."""
-        seed = self.library_seed
+    def _save_library_seed(
+        self, project: Path, grade: UnityGrade, seed: Path | None = None
+    ) -> None:
+        """First run: keep the imported Library so later Editors start warm.
+
+        `seed` is this task's seed path; by default the configured one.
+        """
+        seed = self.library_seed if seed is None else seed
         library = project / "Library"
         if seed is None or seed.exists() or not library.is_dir():
             return

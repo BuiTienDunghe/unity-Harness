@@ -14,6 +14,13 @@ regrade  Grade the Assets/ kept for each episode of a run (Leaf-Unity, or any
          and write unity_grades.jsonl in
          the run folder, each row beside the headless grade of the same episode.
          The Editor log and result file of every grade go to RUN_DIR/unity-grade.
+         An episode of a task whose verifier is Unity was graded when it ran;
+         that grade is its row unless --force.
+
+Tasks on a shared base project are graded from their materialized workspace
+(frognano/datasets/workspace.py), and kept Assets/ that hold only the changed
+files are rebuilt from it. `{project}` in --library-seed is replaced by each
+task's project name, so each base project gets its own seed.
 
 Needs a licensed Unity 2022.3 Editor on this machine. One Editor at a time.
 The work is done in frognano/unity/grading.py, which the runner also uses when
@@ -71,6 +78,7 @@ def regrade(evaluator: UnityEvaluator, args: argparse.Namespace) -> int:
         out=Path(args.out) if args.out else None,
         reuse=not args.force,
         report=_print,
+        verifier_grades=not args.force,
     )
     counts = grading.tally(rows)
     _print(counts)
