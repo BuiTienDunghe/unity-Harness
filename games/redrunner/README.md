@@ -17,6 +17,10 @@ stored), minus `Assets/Tests/` with `Assets/Tests.meta` (dev tests, see below) a
 `Logs/Packages-Update.log` (an upstream log file). The upstream `README.md` is kept as
 `README.upstream.md`; the upstream `LICENSE` (MIT) is unchanged.
 
+`Assets/Tests/` was added afterwards in this repository (step 6, P2). It holds the keypoint
+tests that agents see: `TestKit/` (fixture, keypoint scenarios, design values in `Spec.cs`) and
+`Visible/` (8 tests). The hidden tests that use the same scenarios are in `games/redrunner-hidden`.
+
 A batchmode open of this folder with a fresh `Library/` (`-batchmode -nographics -quit`) on
 2026-12-04 compiled with 0 errors and 0 import errors (asset refresh 37 s, whole run 59 s) and
 changed no file; the generated `Library/`, `Logs/` and `UserSettings/` were deleted afterwards.
