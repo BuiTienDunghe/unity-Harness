@@ -97,6 +97,10 @@ có số đo. Pilot (mục 6) đo con số này trước khi chốt 30 task.
 
 ## 5. Kiểm từng task trước khi dùng (cổng kiểm)
 
+> **Đã thay (duyệt 2026-12-04):** [task-test-references.md](task-test-references.md) mục 2 thay cổng dưới đây bằng
+> 11 điều kiện, thêm tập PASS_TO_PASS, chạy lặp bản lỗi, cách sửa gần đúng phải trượt, mô tả lỗi chỉ nêu triệu chứng và hai
+> người duyệt; mục 3 đề xuất mở rộng A1, A4, C3.
+
 Như SWE-game-bench và cổng verifier đã chốt: với mọi task, evaluator Unity phải cho (1) bản lỗi trượt mọi target, (2) lời
 giải mẫu đạt mọi hidden test, (3) lời giải thay thế đạt, (4) test nhìn thấy bắt được lỗi, (5) lời giải mẫu chạy 5 lần cho kết
 quả giống hệt nhau. Task nào trượt một điều kiện thì sửa hoặc bỏ.
