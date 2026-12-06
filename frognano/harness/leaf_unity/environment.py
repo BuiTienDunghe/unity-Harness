@@ -51,6 +51,14 @@ class ExtendedChatClient:
         self.budget = budget
         self.tools_seen: list[dict[str, Any]] | None = None
 
+    @property
+    def queue_wait_sec(self) -> float:
+        return float(getattr(self.inner, "queue_wait_sec", 0.0) or 0.0)
+
+    @property
+    def llm_sec(self) -> float:
+        return float(getattr(self.inner, "llm_sec", 0.0) or 0.0)
+
     def complete(
         self,
         messages: list[dict[str, Any]],

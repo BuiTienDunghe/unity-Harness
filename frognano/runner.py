@@ -241,6 +241,8 @@ def _run_job(
                 extra_body=config.model.extra_body,
             )
             agent = _create_agent(config, leaf_config)
+            if config.model.send_seed and hasattr(agent.client, "set_sampling_seed"):
+                agent.client.set_sampling_seed(config.seed + seed)
             if extension:
                 extension.attach(agent)
             trajectory = agent.run(
@@ -354,7 +356,13 @@ def _create_agent(config: EvalConfig, leaf_config: LeafConfig) -> LeafAgent:
     if config.model.client == "ollama":
         from frognano.harness.leaf.ollama_client import OllamaChatClient
 
-        return LeafAgent(leaf_config, client=OllamaChatClient(leaf_config))
+        return LeafAgent(
+            leaf_config,
+            client=OllamaChatClient(
+                leaf_config,
+                max_concurrent_requests=config.model.max_concurrent_requests,
+            ),
+        )
     return LeafAgent(leaf_config)
 
 

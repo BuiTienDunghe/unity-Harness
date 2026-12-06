@@ -41,6 +41,12 @@ class ModelConfig:
     # Leaf-Local: Hugging Face tokenizer id (or tiktoken name) used to count
     # context tokens when the served model name is not one, e.g. an Ollama tag.
     tokenizer: str | None = None
+    # Ollama client only. At most this many requests of the run in flight at
+    # once (None: no cap); see frognano/harness/leaf/ollama_client.py.
+    max_concurrent_requests: int | None = None
+    # Ollama client only. Send a sampling seed: the run's seed plus the
+    # episode's seed index, the same in every condition.
+    send_seed: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -63,6 +69,12 @@ class ModelConfig:
             extra_body=dict(value.get("extra_body") or {}),
             client=_choice(value.get("client"), "openai", ("openai", "ollama")),
             tokenizer=_optional_string(value.get("tokenizer")),
+            max_concurrent_requests=(
+                None
+                if value.get("max_concurrent_requests") in (None, 0, "0", "")
+                else int(value["max_concurrent_requests"])
+            ),
+            send_seed=bool(value.get("send_seed", False)),
         )
 
 

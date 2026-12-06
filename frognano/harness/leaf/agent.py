@@ -152,7 +152,8 @@ class LeafAgent:
                 break
             if (
                 self.config.max_total_time_sec is not None
-                and time.monotonic() - started >= self.config.max_total_time_sec
+                and time.monotonic() - started - _queue_wait(self.client)
+                >= self.config.max_total_time_sec
             ):
                 exit_reason = "max_time"
                 break
@@ -294,6 +295,18 @@ def _is_length_finish(choice: Any) -> bool:
         str(getattr(choice, "finish_reason", None) or "").lower()
         in _LENGTH_FINISH_REASONS
     )
+
+
+def _queue_wait(client: Any) -> float:
+    """Seconds the client's requests waited for a turn at the model server.
+
+    Left out of the time limit, so episodes that share one model server
+    (max_workers > 1) are not stopped earlier than they would be alone.
+    """
+    try:
+        return float(getattr(client, "queue_wait_sec", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _is_context_overflow(error: Exception) -> bool:

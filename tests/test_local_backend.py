@@ -447,3 +447,41 @@ def test_explicit_env_beats_tokenizer_table(monkeypatch):
         }
     ).model
     assert configure_token_counter(model) == "tiktoken:o200k_base"
+
+
+def test_ollama_client_counts_queue_wait_and_sends_a_seed(monkeypatch):
+    import threading
+    import time as time_module
+
+    from frognano.harness.leaf.agent import LeafConfig, _queue_wait
+    from frognano.harness.leaf.ollama_client import _shared_gate
+
+    sent = []
+
+    def fake(self, messages, *, tools):
+        sent.append(self.config.extra_body)
+        time_module.sleep(0.05)
+        return SimpleNamespace(choices=[])
+
+    monkeypatch.setattr("frognano.harness.leaf.agent.OpenAIChatClient.complete", fake)
+    config = LeafConfig(
+        model="m", base_url="http://h/v1", api_key="k", extra_body={"top_k": 20}
+    )
+    first = OllamaChatClient(config, max_concurrent_requests=1)
+    second = OllamaChatClient(config, max_concurrent_requests=1)
+    assert first._gate is second._gate is _shared_gate(1)
+    first.set_sampling_seed(43)
+    threads = [
+        threading.Thread(target=client.complete, args=([],), kwargs={"tools": []})
+        for client in (first, second)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert {"top_k": 20, "seed": 43} in sent and {"top_k": 20} in sent
+    assert config.extra_body == {"top_k": 20}
+    waited = first.queue_wait_sec + second.queue_wait_sec
+    assert waited >= 0.03 and first.llm_sec >= 0.04
+    assert _queue_wait(first) == first.queue_wait_sec
+    assert _queue_wait(object()) == 0.0
