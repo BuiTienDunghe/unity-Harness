@@ -1,0 +1,108 @@
+# Leaf-Unity on the RedRunner task set (tasks/redrunner) at 128k context: the
+# configuration of the P5 pilot and of the main experiment (decided 2026-12-07).
+#
+# Settings shared with configs/coin-arena-unity-128k.yaml are copied from it.
+# What differs, and why:
+#   - one episode at a time for now. Two at once (max_workers: 2, with at most
+#     one model request in flight, model.max_concurrent_requests: 1) was the
+#     plan, but in the check of 2026-12-07 one episode's tools reached the
+#     other episode's Editor (both bridges on port 6400). The cap stays set:
+#     with one worker it changes nothing, and the time a request waits for its
+#     turn is left out of max_total_time_sec once workers can be raised;
+#   - a sampling seed is sent (model.send_seed): the run's seed plus the seed
+#     index, the same in every condition;
+#   - the project is RedRunner: scene Assets/Scenes/Play.unity, and every task
+#     is graded by Unity (`[verifier] kind = "unity"` in its task.toml);
+#   - short workspace folders: Library/PackageCache paths are about 170
+#     characters, so a long root passes the Windows path limit. Session and
+#     evaluator keep separate Library seeds; the evaluator's seed is built with
+#     the hidden tests and must never be given to an agent's Editor.
+#
+# P5 runs the 12 dev tasks below. The main experiment replaces task_ids with
+# the 30 test tasks (rr-test-*).
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/redrunner}
+task_ids:
+  - rr-dev-a2-chest-narrow
+  - rr-dev-a2-generate-range
+  - rr-dev-a2-jump-prefab
+  - rr-dev-a3-jump-override
+  - rr-dev-a3-max-override
+  - rr-dev-a3-run-override
+  - rr-dev-c1-air-jump
+  - rr-dev-c1-no-jump
+  - rr-dev-c1-spike-normal
+  - rr-dev-c2-chest-range
+  - rr-dev-c2-fall-threshold
+  - rr-dev-c2-generate-range
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/redrunner-unity-128k
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: 1800
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  # Empty = UNITY_EDITOR_PATH, else the 2022.3 Editor found under C:\Program Files.
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s
+  # Built from the first episode if missing; separate from the evaluator's.
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+
+# Every RedRunner task is graded by Unity at the end of its episode (one grade
+# at a time per process, frognano/unity/verifier.py); `enabled` adds the
+# post-run summary in summary.json.
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval/_seed-{project}
+  timeout_sec: 900
+  baseline: null
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900
