@@ -1,0 +1,32 @@
+{
+ "task": "rr-test-a4-start-coin-flag",
+ "split": "test",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Start\")"
+ ],
+ "target_keypoints": [
+  "coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Start.prefab",
+   "kind": "asset",
+   "file_id": "114856253782820774",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin (1)",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "make the collider solid so the collision path collects it",
+ "near_misses": [
+  "disable-collider"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One of the first coins of every run cannot be collected: the runner passes through it and the coin counter does not change."
+}

@@ -1,0 +1,11 @@
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -51677,7 +51677,7 @@
+   m_EditorClassIdentifier: 
+   m_Settings: {fileID: 11400000, guid: 594767ce7306ebf43aa3e06528257f32, type: 2}
+   m_DestroyRange: 100
+-  m_GenerateRange: 100
++  m_GenerateRange: 400
+   m_BackgroundGenerateRange: 600
+   m_Character: {fileID: 292}
+ --- !u!114 &290

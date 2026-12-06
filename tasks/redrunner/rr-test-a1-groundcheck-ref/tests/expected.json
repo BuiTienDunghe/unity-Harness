@@ -1,0 +1,32 @@
+{
+ "task": "rr-test-a1-groundcheck-ref",
+ "split": "test",
+ "family": "A1",
+ "kind": "asset",
+ "difficulty": "easy",
+ "target_tests": [
+  "*"
+ ],
+ "target_keypoints": [
+  "exception"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/RedRunner.prefab",
+   "kind": "asset",
+   "file_id": "114034318196363972",
+   "type": "MonoBehaviour:RedCharacter",
+   "object": "RedRunner",
+   "field": "m_GroundCheck"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "one reference, one correct target: no distinct alternative",
+ "near_misses": [
+  "null-guards"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Pressing Play fills the console with NullReferenceExceptions, and the runner cannot play."
+}

@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Coin.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Coin.cs
+@@ -69,6 +69,7 @@
+ 			m_Animator.SetTrigger (COLLECT_TRIGGER);
+ 			m_ParticleSystem.Play ();
+ 			m_SpriteRenderer.enabled = false;
++			m_Collider2D.enabled = false;
+ 			Destroy (gameObject, m_ParticleSystem.main.duration);
+ 			AudioManager.Singleton.PlayCoinSound (transform.position);
+ 		}

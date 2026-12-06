@@ -1,0 +1,29 @@
+{
+ "task": "rr-test-c3-terrain-reset",
+ "split": "test",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "hard",
+ "target_tests": [
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [
+  "restart_terrain"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Reset"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "set m_CurrentX later in Reset",
+ "near_misses": [
+  "previous-x"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "After a restart the level does not begin again from its first section."
+}

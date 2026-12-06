@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -496,7 +496,6 @@
+ 
+ 		public override void Reset ()
+ 		{
+-            IsDead.Value = false;
+ 			m_ClosingEye = false;
+ 			m_Guard = false;
+ 			m_Block = false;

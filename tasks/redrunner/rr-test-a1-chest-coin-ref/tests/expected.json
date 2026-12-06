@@ -1,0 +1,32 @@
+{
+ "task": "rr-test-a1-chest-coin-ref",
+ "split": "test",
+ "family": "A1",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_14\")"
+ ],
+ "target_keypoints": [
+  "exception"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_14.prefab",
+   "kind": "asset",
+   "file_id": "114489432919020108",
+   "type": "MonoBehaviour:Chest",
+   "object": "Chest Big (2)",
+   "field": "m_CoinRigidbody2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "one reference, one correct target: no distinct alternative",
+ "near_misses": [
+  "guard"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Touching one of the chests in the levels logs an error and no coins come out."
+}

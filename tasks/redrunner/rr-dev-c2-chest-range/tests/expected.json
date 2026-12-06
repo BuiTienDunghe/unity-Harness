@@ -1,0 +1,31 @@
+{
+ "task": "rr-dev-c2-chest-range",
+ "split": "dev",
+ "family": "C2",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "BlockChest_DropsCoins(\"Middle_9\")",
+  "BlockChest_DropsCoins(\"Middle_14\")"
+ ],
+ "target_keypoints": [
+  "chest_coin_count"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Chest.cs",
+   "kind": "code",
+   "symbol": "Chest.OnChestOpened"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "an equivalent expression",
+ "near_misses": [
+  "clamp-min"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-dev-a2-chest-narrow",
+ "report": "The chests placed in the levels sometimes drop 6 coins. A chest is meant to drop 4 or 5."
+}

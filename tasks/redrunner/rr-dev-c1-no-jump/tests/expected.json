@@ -1,0 +1,29 @@
+{
+ "task": "rr-dev-c1-no-jump",
+ "split": "dev",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Jump_ReachesDesignHeight"
+ ],
+ "target_keypoints": [
+  "jump_takeoff"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Jump"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "the same condition written differently",
+ "near_misses": [
+  "grounded-only-when-dead"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Pressing Jump does nothing: the runner never leaves the ground."
+}

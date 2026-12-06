@@ -1,0 +1,42 @@
+{
+ "task": "rr-test-m-chest-water",
+ "split": "test",
+ "family": "M",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_14\")",
+  "BlockHazards_KillOnContact(\"Middle_14\")"
+ ],
+ "target_keypoints": [
+  "exception",
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_14.prefab",
+   "kind": "asset",
+   "file_id": "114489432919020108",
+   "type": "MonoBehaviour:Chest",
+   "object": "Chest Big (2)",
+   "field": "m_CoinRigidbody2D"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_14.prefab",
+   "kind": "asset",
+   "file_id": "61778940401259586",
+   "type": "BoxCollider2D",
+   "object": "Water (28)",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "each fault has one correct value: no distinct alternative",
+ "near_misses": [
+  "water-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "In one section, touching the chest logs an error instead of dropping coins, and the water there does not kill the runner."
+}

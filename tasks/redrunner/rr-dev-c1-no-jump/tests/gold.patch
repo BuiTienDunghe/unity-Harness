@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -448,7 +448,7 @@
+ 
+ 		public override void Jump ()
+ 		{
+-			if ( IsDead.Value )
++			if ( !IsDead.Value )
+ 			{
+ 				if ( m_GroundCheck.IsGrounded )
+ 				{

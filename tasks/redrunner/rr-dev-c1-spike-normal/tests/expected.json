@@ -1,0 +1,35 @@
+{
+ "task": "rr-dev-c1-spike-normal",
+ "split": "dev",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle\")",
+  "BlockHazards_KillOnContact(\"Middle_2\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Spike.cs",
+   "kind": "code",
+   "symbol": "Spike.OnCollisionStay2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "the same test written the other way round",
+ "near_misses": [
+  "any-contact"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Landing on spikes no longer kills the runner."
+}

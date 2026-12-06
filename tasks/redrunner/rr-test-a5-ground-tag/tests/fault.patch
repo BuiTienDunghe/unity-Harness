@@ -1,0 +1,110 @@
+--- a/Assets/Prefabs/Blocks/Start.prefab
++++ b/Assets/Prefabs/Blocks/Start.prefab
+@@ -13,7 +13,7 @@
+   - component: {fileID: 61032438072350252}
+   m_Layer: 9
+   m_Name: GrassLeft (2)
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -313,7 +313,7 @@
+   - component: {fileID: 212781909727009560}
+   m_Layer: 9
+   m_Name: DirtLeft (1)
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -398,7 +398,7 @@
+   - component: {fileID: 61129976684692190}
+   m_Layer: 9
+   m_Name: GrassRight (1)
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -527,7 +527,7 @@
+   - component: {fileID: 212248639500039186}
+   m_Layer: 9
+   m_Name: DirtRight
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -662,7 +662,7 @@
+   - component: {fileID: 212173606179856562}
+   m_Layer: 9
+   m_Name: Dirt
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -747,7 +747,7 @@
+   - component: {fileID: 61377765224046454}
+   m_Layer: 9
+   m_Name: GrassLeft (1)
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -877,7 +877,7 @@
+   - component: {fileID: 61976273231528412}
+   m_Layer: 9
+   m_Name: GrassLeft
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -1007,7 +1007,7 @@
+   - component: {fileID: 61703480697931046}
+   m_Layer: 9
+   m_Name: GrassRight
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -11047,7 +11047,7 @@
+   - component: {fileID: 212740324103915310}
+   m_Layer: 9
+   m_Name: DirtLeft
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -11433,7 +11433,7 @@
+   - component: {fileID: 61101521716698212}
+   m_Layer: 9
+   m_Name: GrassMid
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -11826,7 +11826,7 @@
+   - component: {fileID: 212731499129945314}
+   m_Layer: 9
+   m_Name: Dirt (1)
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+@@ -11916,7 +11916,7 @@
+   - component: {fileID: 61859545104374018}
+   m_Layer: 9
+   m_Name: GrassMid (1)
+-  m_TagString: Ground
++  m_TagString: Untagged
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0

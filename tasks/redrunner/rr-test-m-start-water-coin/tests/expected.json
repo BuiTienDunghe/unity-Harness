@@ -1,0 +1,41 @@
+{
+ "task": "rr-test-m-start-water-coin",
+ "split": "test",
+ "family": "M",
+ "kind": "asset",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Start\")",
+  "BlockCoins_CollectedOnce(\"Start\")"
+ ],
+ "target_keypoints": [
+  "hazard_collider",
+  "coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Start.prefab",
+   "kind": "asset",
+   "file_id": "61238218146003414",
+   "type": "BoxCollider2D",
+   "object": "Water"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Start.prefab",
+   "kind": "asset",
+   "file_id": "114584797682555632",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "a new water collider with another fileID",
+ "near_misses": [
+  "coin-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Right at the start of a run, the water does not kill the runner and one of the first coins cannot be collected."
+}

@@ -1,0 +1,39 @@
+{
+ "task": "rr-dev-a2-jump-prefab",
+ "split": "dev",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "easy",
+ "target_tests": [
+  "Jump_ReachesDesignHeight"
+ ],
+ "target_keypoints": [
+  "jump_height"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/RedRunner.prefab",
+   "kind": "asset",
+   "file_id": "114034318196363972",
+   "type": "MonoBehaviour:RedCharacter",
+   "object": "RedRunner",
+   "field": "m_JumpStrength"
+  }
+ ],
+ "also_acceptable_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "type": "PrefabInstance",
+   "field": "m_JumpStrength"
+  }
+ ],
+ "alternative_fix": "alt",
+ "alternative_note": "restore the jump on the scene instance instead",
+ "near_misses": [
+  "too-high"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-dev-a3-jump-override",
+ "report": "The runner's jump has become much lower. It barely leaves the ground and can no longer clear the gaps it used to."
+}

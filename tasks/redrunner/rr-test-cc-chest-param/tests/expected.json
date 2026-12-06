@@ -1,0 +1,32 @@
+{
+ "task": "rr-test-cc-chest-param",
+ "split": "test",
+ "family": "CC",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "BlockChest_DropsCoins(\"Middle_9\")",
+  "BlockChest_DropsCoins(\"Middle_14\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "chest_opens"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Chest.cs",
+   "kind": "code",
+   "symbol": "Chest.Collect"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "rename the Animator parameter in the controller instead of the code",
+ "near_misses": [
+  "bool-false"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Chests no longer open when the runner touches them."
+}

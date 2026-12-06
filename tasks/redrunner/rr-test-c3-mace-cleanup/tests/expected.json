@@ -1,0 +1,27 @@
+{
+ "task": "rr-test-c3-mace-cleanup",
+ "split": "test",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "hard",
+ "target_tests": [
+  "Restart_AfterLongRunIsClean"
+ ],
+ "target_keypoints": [
+  "exception"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Mace.cs",
+   "kind": "code",
+   "symbol": "Mace.OnDestroy"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "unsubscribe a destroyed mace from inside its handler",
+ "near_misses": [],
+ "near_miss_note": "none: guarding the animator call also removes the errors, which is all the report asks for (it was tried as a near-miss and passed, 2026-12-05)",
+ "pair": null,
+ "report": "Restarting after a long run logs MissingReferenceException errors in the console."
+}

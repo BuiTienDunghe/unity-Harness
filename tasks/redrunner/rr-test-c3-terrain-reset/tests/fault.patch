@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -90,7 +90,6 @@
+ 		{
+ 			m_Reset = true;
+ 			RemoveAll ();
+-			m_CurrentX = 0f;
+ 			m_LastBlock = null;
+ 			m_LastBackgroundBlock = null;
+ 			for ( int i = 0; i < m_BackgroundLayers.Length; i++ )

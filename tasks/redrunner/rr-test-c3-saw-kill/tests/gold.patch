@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Saw.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Saw.cs
+@@ -53,7 +53,7 @@
+ 		{
+ 			Character character = collision2D.collider.GetComponent<Character> ();
+ 			if (character != null) {
+-				
++				Kill (character);
+ 			}
+ 		}
+ 

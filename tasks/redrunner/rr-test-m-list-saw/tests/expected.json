@@ -1,0 +1,45 @@
+{
+ "task": "rr-test-m-list-saw",
+ "split": "test",
+ "family": "M",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Terrain_UsesEveryMiddleBlock",
+  "BlockHazards_KillOnContact(\"Middle_13\")"
+ ],
+ "target_keypoints": [
+  "terrain_variety",
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Generation Settings.asset",
+   "kind": "asset",
+   "file_id": "11400000",
+   "type": "MonoBehaviour",
+   "field": "m_MiddleBlocks",
+   "extra": {
+    "removed_item": "{fileID: 114362099631458554, guid: b57aef71f258b074c9241d85be4936fb, type: 3}",
+    "index": 2
+   }
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_13.prefab",
+   "kind": "asset",
+   "file_id": "1004865736690642",
+   "type": "GameObject",
+   "object": "Saw 512 With Circle (3)",
+   "field": "m_IsActive"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "add the block back at the end of the list",
+ "near_misses": [
+  "list-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One kind of terrain section never appears any more, and in another section a saw is missing."
+}

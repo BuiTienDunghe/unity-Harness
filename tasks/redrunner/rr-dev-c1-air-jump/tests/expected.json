@@ -1,0 +1,29 @@
+{
+ "task": "rr-dev-c1-air-jump",
+ "split": "dev",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Jump_OnlyFromGround"
+ ],
+ "target_keypoints": [
+  "no_air_jump"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Jump"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "keep the null check and add the grounded check",
+ "near_misses": [
+  "inverted"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The runner can jump again in mid-air, so pressing Jump repeatedly lets it climb into the sky."
+}

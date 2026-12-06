@@ -1,0 +1,21 @@
+--- a/Assets/Prefabs/Blocks/Middle_14.prefab
++++ b/Assets/Prefabs/Blocks/Middle_14.prefab
+@@ -16126,7 +16126,8 @@
+   m_UseOnTriggerEnter2D: 1
+   m_MinimumCoins: 4
+   m_MaximumCoins: 6
+-  m_CoinRigidbody2D: {fileID: 0}
++  m_CoinRigidbody2D: {fileID: 114112487321861638, guid: 9d671a82b72516f4b8a0f1383c9fc34b,
++    type: 3}
+   m_SpawnPoint: {fileID: 4751133003255190}
+   m_ParticleSystem: {fileID: 198977675543620032}
+   m_RandomForceYMinimum: 10
+@@ -18154,7 +18155,7 @@
+   m_CallbackLayers:
+     serializedVersion: 2
+     m_Bits: 4294967295
+-  m_IsTrigger: 0
++  m_IsTrigger: 1
+   m_UsedByEffector: 0
+   m_UsedByComposite: 0
+   m_Offset: {x: 0, y: -0.22}

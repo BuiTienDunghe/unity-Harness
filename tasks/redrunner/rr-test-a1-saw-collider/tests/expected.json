@@ -1,0 +1,31 @@
+{
+ "task": "rr-test-a1-saw-collider",
+ "split": "test",
+ "family": "A1",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_5\")"
+ ],
+ "target_keypoints": [
+  "hazard_collider"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_5.prefab",
+   "kind": "asset",
+   "file_id": "60264421497177158",
+   "type": "PolygonCollider2D",
+   "object": "Saw Semicircular Right (1)"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "a new collider component, with another fileID",
+ "near_misses": [
+  "trigger-collider"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The runner can run straight through one of the saws without being harmed."
+}

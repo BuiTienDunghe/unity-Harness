@@ -1,0 +1,70 @@
+--- a/Assets/Prefabs/Blocks/Middle.prefab
++++ b/Assets/Prefabs/Blocks/Middle.prefab
+@@ -5608,6 +5608,7 @@
+   m_Component:
+   - component: {fileID: 4227041370563830}
+   - component: {fileID: 212791879923305938}
++  - component: {fileID: 60026447803561488}
+   - component: {fileID: 114055287641424068}
+   - component: {fileID: 50653033840147596}
+   - component: {fileID: 255246945855546628}
+@@ -5685,6 +5686,59 @@
+   m_WasSpriteAssigned: 1
+   m_MaskInteraction: 0
+   m_SpriteSortPoint: 0
++--- !u!60 &60026447803561488
++PolygonCollider2D:
++  m_ObjectHideFlags: 0
++  m_CorrespondingSourceObject: {fileID: 0}
++  m_PrefabInstance: {fileID: 0}
++  m_PrefabAsset: {fileID: 0}
++  m_GameObject: {fileID: 1651223456215086}
++  m_Enabled: 1
++  m_Density: 1
++  m_Material: {fileID: 0}
++  m_IncludeLayers:
++    serializedVersion: 2
++    m_Bits: 0
++  m_ExcludeLayers:
++    serializedVersion: 2
++    m_Bits: 0
++  m_LayerOverridePriority: 0
++  m_ForceSendLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_ForceReceiveLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_ContactCaptureLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_CallbackLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_IsTrigger: 0
++  m_UsedByEffector: 0
++  m_UsedByComposite: 0
++  m_Offset: {x: 0, y: 0}
++  m_SpriteTilingProperty:
++    border: {x: 0, y: 0, z: 0, w: 0}
++    pivot: {x: 0.5, y: 0.5}
++    oldSize: {x: 1.28, y: 1.28}
++    newSize: {x: 7.68, y: 1.28}
++    adaptiveTilingThreshold: 0.5
++    drawMode: 2
++    adaptiveTiling: 0
++  m_AutoTiling: 1
++  m_Points:
++    m_Paths:
++    - - {x: 0.62745446, y: -0.28199977}
++      - {x: 0.2303043, y: 0.16873527}
++      - {x: 0.26819098, y: 0.20570827}
++      - {x: 0.001331687, y: 0.17053652}
++      - {x: -0.23580468, y: 0.22348952}
++      - {x: -0.21819699, y: 0.18583488}
++      - {x: -0.6211816, y: -0.27781793}
++      - {x: 0.00068778545, y: -0.6406319}
++  m_UseDelaunayMesh: 0
+ --- !u!114 &114055287641424068
+ MonoBehaviour:
+   m_ObjectHideFlags: 0

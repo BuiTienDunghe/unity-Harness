@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs
+@@ -177,7 +177,7 @@
+ 		protected virtual IEnumerator IgnoreAndEnableCollision (Collider2D collider2D1, Collider2D collider2D2)
+ 		{
+ 			Physics2D.IgnoreCollision (collider2D1, collider2D2, true);
+-			yield return new WaitForSeconds (0.3f);
++			yield return new WaitForSeconds (3f);
+ 			Physics2D.IgnoreCollision (collider2D1, collider2D2, false);
+ 		}
+ 	

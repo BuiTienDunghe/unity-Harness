@@ -1,0 +1,39 @@
+{
+ "task": "rr-test-c3-water-die",
+ "split": "test",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Start\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")",
+  "BlockHazards_KillOnContact(\"Middle_9\")",
+  "BlockHazards_KillOnContact(\"Middle_10\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_12\")",
+  "BlockHazards_KillOnContact(\"Middle_13\")",
+  "BlockHazards_KillOnContact(\"Middle_14\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Water.cs",
+   "kind": "code",
+   "symbol": "Water.Kill"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "Die(false) is the same call",
+ "near_misses": [
+  "splash-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Water no longer kills the runner."
+}

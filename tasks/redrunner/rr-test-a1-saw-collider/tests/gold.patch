@@ -1,0 +1,68 @@
+--- a/Assets/Prefabs/Blocks/Middle_5.prefab
++++ b/Assets/Prefabs/Blocks/Middle_5.prefab
+@@ -782,6 +782,7 @@
+   m_Component:
+   - component: {fileID: 4924393413793160}
+   - component: {fileID: 114197173489255630}
++  - component: {fileID: 60264421497177158}
+   - component: {fileID: 82248520192583358}
+   m_Layer: 0
+   m_Name: Saw Semicircular Right (1)
+@@ -825,6 +826,57 @@
+   m_DefaultSound: {fileID: 8300000, guid: 2ef0beac4af64de49a7e1e93b9645a3a, type: 3}
+   m_SawingSound: {fileID: 8300000, guid: 70b3c96416a46f34b829d259afb09559, type: 3}
+   m_AudioSource: {fileID: 82248520192583358}
++--- !u!60 &60264421497177158
++PolygonCollider2D:
++  m_ObjectHideFlags: 0
++  m_CorrespondingSourceObject: {fileID: 0}
++  m_PrefabInstance: {fileID: 0}
++  m_PrefabAsset: {fileID: 0}
++  m_GameObject: {fileID: 1141562998954006}
++  m_Enabled: 1
++  m_Density: 1
++  m_Material: {fileID: 0}
++  m_IncludeLayers:
++    serializedVersion: 2
++    m_Bits: 0
++  m_ExcludeLayers:
++    serializedVersion: 2
++    m_Bits: 0
++  m_LayerOverridePriority: 0
++  m_ForceSendLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_ForceReceiveLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_ContactCaptureLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_CallbackLayers:
++    serializedVersion: 2
++    m_Bits: 4294967295
++  m_IsTrigger: 0
++  m_UsedByEffector: 0
++  m_UsedByComposite: 0
++  m_Offset: {x: 0, y: 0}
++  m_SpriteTilingProperty:
++    border: {x: 0, y: 0, z: 0, w: 0}
++    pivot: {x: 0.5, y: 0.5}
++    oldSize: {x: 2.56, y: 2.56}
++    newSize: {x: 1.28, y: 1.28}
++    adaptiveTilingThreshold: 0.5
++    drawMode: 0
++    adaptiveTiling: 0
++  m_AutoTiling: 0
++  m_Points:
++    m_Paths:
++    - - {x: -0.003112793, y: 0.78979206}
++      - {x: 0.6247559, y: 0.7879713}
++      - {x: 1.010254, y: 0.33101088}
++      - {x: 1.005524, y: -0.39875066}
++      - {x: 0.5694885, y: -0.88433826}
++      - {x: 0.0033569336, y: -1.0818352}
++  m_UseDelaunayMesh: 0
+ --- !u!82 &82248520192583358
+ AudioSource:
+   m_ObjectHideFlags: 0

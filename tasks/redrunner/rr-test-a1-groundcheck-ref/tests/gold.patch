@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/RedRunner.prefab
++++ b/Assets/Prefabs/RedRunner.prefab
+@@ -6349,7 +6349,7 @@
+   m_Rigidbody2D: {fileID: 50120193809232062}
+   m_Collider2D: {fileID: 70389374301985556}
+   m_Animator: {fileID: 95029887990676034}
+-  m_GroundCheck: {fileID: 0}
++  m_GroundCheck: {fileID: 114717820864580112}
+   m_RunParticleSystem: {fileID: 198270310177792922}
+   m_JumpParticleSystem: {fileID: 198568243280554294}
+   m_WaterParticleSystem: {fileID: 198332193062908510, guid: 8dd7c1a7934a4294db7147a9d20054a5,

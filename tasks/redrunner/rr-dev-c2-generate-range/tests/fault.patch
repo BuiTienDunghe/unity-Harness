@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -156,7 +156,7 @@
+ 				{
+ 					newX = 0f;
+ 				}
+-				if ( block != null && ( m_LastBlock == null || newX < m_Character.transform.position.x + m_GenerateRange ) )
++				if ( block != null && ( m_LastBlock == null || newX < m_Character.transform.position.x + m_GenerateRange * 0.25f ) )
+ 				{
+ 					if ( isStart )
+ 					{

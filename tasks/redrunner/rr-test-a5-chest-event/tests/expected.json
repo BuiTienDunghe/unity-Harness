@@ -1,0 +1,35 @@
+{
+ "task": "rr-test-a5-chest-event",
+ "split": "test",
+ "family": "A5",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "BlockChest_DropsCoins(\"Middle_9\")",
+  "BlockChest_DropsCoins(\"Middle_14\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "chest_opens",
+  "error"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Animations/Chest Big/Open.anim",
+   "kind": "asset",
+   "file_id": "7400000",
+   "type": "AnimationClip",
+   "field": "functionName"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "rename the receiving method in code instead of the event in the clip",
+ "near_misses": [
+  "empty-receiver"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Chests open their lid but never release any coins, and the console shows an error each time."
+}

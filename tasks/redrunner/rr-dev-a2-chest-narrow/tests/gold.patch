@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Blocks/Middle_6.prefab
++++ b/Assets/Prefabs/Blocks/Middle_6.prefab
+@@ -8106,7 +8106,7 @@
+   m_SpriteRenderer: {fileID: 212244332933358266}
+   m_UseOnTriggerEnter2D: 1
+   m_MinimumCoins: 4
+-  m_MaximumCoins: 5
++  m_MaximumCoins: 6
+   m_CoinRigidbody2D: {fileID: 114112487321861638, guid: 9d671a82b72516f4b8a0f1383c9fc34b,
+     type: 3}
+   m_SpawnPoint: {fileID: 4125642674197124}

@@ -1,0 +1,14 @@
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -57232,11 +57232,6 @@
+     serializedVersion: 3
+     m_TransformParent: {fileID: 0}
+     m_Modifications:
+-    - target: {fileID: 114034318196363972, guid: 639fab1b9d4c44d44908b5a6ecaceafc,
+-        type: 3}
+-      propertyPath: m_RunSpeed
+-      value: 10
+-      objectReference: {fileID: 0}
+     - target: {fileID: 4765768628993670, guid: 639fab1b9d4c44d44908b5a6ecaceafc, type: 3}
+       propertyPath: m_RootOrder
+       value: 2

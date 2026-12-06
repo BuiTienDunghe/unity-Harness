@@ -1,0 +1,29 @@
+{
+ "task": "rr-dev-c2-fall-threshold",
+ "split": "dev",
+ "family": "C2",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Fall_BelowLevelKills"
+ ],
+ "target_keypoints": [
+  "fall_death"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Update"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "a slightly lower threshold still kills a falling runner",
+ "near_misses": [
+  "still-low"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Falling off the level no longer ends the run: the runner keeps falling below the level instead of dying."
+}

@@ -1,0 +1,11 @@
+--- a/Assets/Animations/Chest Big/Open.anim
++++ b/Assets/Animations/Chest Big/Open.anim
+@@ -95,7 +95,7 @@
+   m_HasMotionFloatCurves: 0
+   m_Events:
+   - time: 0.25
+-    functionName: OnChestOpen
++    functionName: OnChestOpened
+     data: 
+     objectReferenceParameter: {fileID: 0}
+     floatParameter: 0

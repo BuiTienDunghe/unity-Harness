@@ -1,0 +1,36 @@
+{
+ "task": "rr-test-a1-coin-extra-collider",
+ "split": "test",
+ "family": "A1",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_8\")"
+ ],
+ "target_keypoints": [
+  "coin_once"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_8.prefab",
+   "kind": "asset",
+   "file_id": "1048442185847774",
+   "type": "GameObject",
+   "object": "Coin (39)",
+   "extra": {
+    "added_file_id": "61930931244250257",
+    "copy_of": "61930931244242338",
+    "copy_type": "BoxCollider2D"
+   }
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "remove the original collider and keep the copy",
+ "near_misses": [
+  "wrong-coin"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Some coins count twice when the runner collects them."
+}

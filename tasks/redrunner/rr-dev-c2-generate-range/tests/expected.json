@@ -1,0 +1,31 @@
+{
+ "task": "rr-dev-c2-generate-range",
+ "split": "dev",
+ "family": "C2",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "Terrain_StaysAhead(1)",
+  "Terrain_StaysAhead(2)",
+  "Terrain_StaysAhead(3)"
+ ],
+ "target_keypoints": [
+  "terrain_ahead"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Generate"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "an equivalent expression",
+ "near_misses": [
+  "half"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-dev-a2-generate-range",
+ "report": "During a run, the level is generated only about 100 units ahead of the runner (watch the Scene view while playing). It used to be generated about 400 units ahead, and it should be again."
+}

@@ -1,0 +1,31 @@
+{
+ "task": "rr-test-a1-spike-collider",
+ "split": "test",
+ "family": "A1",
+ "kind": "asset",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle\")"
+ ],
+ "target_keypoints": [
+  "hazard_collider"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle.prefab",
+   "kind": "asset",
+   "file_id": "60026447803561488",
+   "type": "PolygonCollider2D",
+   "object": "Spike Up"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "a new collider component, with another fileID",
+ "near_misses": [
+  "trigger-collider"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The runner can stand on one of the spike strips without dying."
+}

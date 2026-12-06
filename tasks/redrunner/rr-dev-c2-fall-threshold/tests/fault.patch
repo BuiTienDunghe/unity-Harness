@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -282,7 +282,7 @@
+ 				return;
+ 			}
+ 
+-			if ( transform.position.y < 0f )
++			if ( transform.position.y < -100f )
+ 			{
+ 				Die ();
+ 			}

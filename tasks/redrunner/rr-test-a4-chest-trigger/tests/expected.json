@@ -1,0 +1,33 @@
+{
+ "task": "rr-test-a4-chest-trigger",
+ "split": "test",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "chest_opens"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_6.prefab",
+   "kind": "asset",
+   "file_id": "61437131905447296",
+   "type": "BoxCollider2D",
+   "object": "Chest Big",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "keep the solid collider and switch the chest to the collision path",
+ "near_misses": [
+  "disable"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One chest no longer opens when the runner touches it."
+}

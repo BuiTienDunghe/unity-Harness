@@ -1,0 +1,29 @@
+{
+ "task": "rr-test-c4-end-delay",
+ "split": "test",
+ "family": "C4",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay"
+ ],
+ "target_keypoints": [
+  "end_screen_delay"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.DeathCrt"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "an equivalent expression",
+ "near_misses": [
+  "realtime"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "After the runner dies, the end screen appears after only half a second. It should appear after a 1.5 second pause."
+}

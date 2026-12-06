@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -450,7 +450,7 @@
+ 		{
+ 			if ( !IsDead.Value )
+ 			{
+-				if ( m_GroundCheck.IsGrounded )
++				if ( m_GroundCheck != null )
+ 				{
+ 					Vector2 velocity = m_Rigidbody2D.velocity;
+ 					velocity.y = m_JumpStrength;

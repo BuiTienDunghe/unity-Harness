@@ -1,0 +1,29 @@
+{
+ "task": "rr-test-c3-score-event",
+ "split": "test",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Score_FollowsFurthestDistance"
+ ],
+ "target_keypoints": [
+  "score_distance"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.Update"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "raise the event with ?.Invoke",
+ "near_misses": [
+  "on-death-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The score never changes during a run."
+}

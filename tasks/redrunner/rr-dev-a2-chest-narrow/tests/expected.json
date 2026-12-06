@@ -1,0 +1,32 @@
+{
+ "task": "rr-dev-a2-chest-narrow",
+ "split": "dev",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_6\")"
+ ],
+ "target_keypoints": [
+  "chest_coin_spread"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_6.prefab",
+   "kind": "asset",
+   "file_id": "114218548823741572",
+   "type": "MonoBehaviour:Chest",
+   "object": "Chest Big",
+   "field": "m_MaximumCoins"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "one field, one correct value: no distinct alternative",
+ "near_misses": [
+  "min-lowered"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-dev-c2-chest-range",
+ "report": "One of the chests in the levels always drops exactly 4 coins. Chests are meant to drop 4 or 5."
+}

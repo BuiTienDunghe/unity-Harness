@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/RedRunner.prefab
++++ b/Assets/Prefabs/RedRunner.prefab
+@@ -6339,7 +6339,7 @@
+   m_RunSmoothTime: 5
+   m_RunSpeed: 4.5
+   m_WalkSpeed: 1.75
+-  m_JumpStrength: 12
++  m_JumpStrength: 8
+   m_Actions:
+   - Left Punch
+   - Left Punch

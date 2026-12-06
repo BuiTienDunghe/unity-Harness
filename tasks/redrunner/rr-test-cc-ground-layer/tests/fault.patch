@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Utilities/GroundCheck.cs
++++ b/Assets/Scripts/RedRunner/Utilities/GroundCheck.cs
+@@ -13,7 +13,7 @@
+ 		public event GroundedHandler OnGrounded;
+ 
+ 		public const string GROUND_TAG = "Ground";
+-		public const string GROUND_LAYER_NAME = "Ground";
++		public const string GROUND_LAYER_NAME = "Grounds";
+ 
+ 		[SerializeField]
+ 		private Collider2D m_Collider2D;

@@ -1,0 +1,40 @@
+{
+ "task": "rr-test-cc-ground-layer",
+ "split": "test",
+ "family": "CC",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Run_StartsAtRunSpeedAndAccelerates",
+  "Run_FacesMoveDirection",
+  "Jump_ReachesDesignHeight",
+  "Jump_OnlyFromGround",
+  "Fall_BelowLevelKills",
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun",
+  "Score_FollowsFurthestDistance",
+  "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+  "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")"
+ ],
+ "target_keypoints": [
+  "setup"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+   "kind": "code",
+   "symbol": "GroundCheck"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "an equivalent expression",
+ "near_misses": [
+  "tag-instead"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The runner can never jump: the game always treats it as being in the air."
+}

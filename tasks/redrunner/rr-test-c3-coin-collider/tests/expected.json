@@ -1,0 +1,45 @@
+{
+ "task": "rr-test-c3-coin-collider",
+ "split": "test",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Start\")",
+  "BlockCoins_CollectedOnce(\"Middle\")",
+  "BlockCoins_CollectedOnce(\"Middle_1\")",
+  "BlockCoins_CollectedOnce(\"Middle_2\")",
+  "BlockCoins_CollectedOnce(\"Middle_3\")",
+  "BlockCoins_CollectedOnce(\"Middle_4\")",
+  "BlockCoins_CollectedOnce(\"Middle_5\")",
+  "BlockCoins_CollectedOnce(\"Middle_6\")",
+  "BlockCoins_CollectedOnce(\"Middle_7\")",
+  "BlockCoins_CollectedOnce(\"Middle_8\")",
+  "BlockCoins_CollectedOnce(\"Middle_9\")",
+  "BlockCoins_CollectedOnce(\"Middle_10\")",
+  "BlockCoins_CollectedOnce(\"Middle_11\")",
+  "BlockCoins_CollectedOnce(\"Middle_12\")",
+  "BlockCoins_CollectedOnce(\"Middle_13\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "coin_once",
+  "chest_coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Coin.cs",
+   "kind": "code",
+   "symbol": "Coin.Collect"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "disable the collider through GetComponent",
+ "near_misses": [
+  "hide-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Coins can be collected more than once: touching a coin that was already collected counts it again."
+}

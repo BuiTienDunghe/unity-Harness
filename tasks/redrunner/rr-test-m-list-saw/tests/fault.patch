@@ -1,0 +1,21 @@
+--- a/Assets/Generation Settings.asset
++++ b/Assets/Generation Settings.asset
+@@ -21,7 +21,6 @@
+   m_MiddleBlocks:
+   - {fileID: 114259622553350070, guid: c07f66edcdd541d40b0e601dcce20742, type: 3}
+   - {fileID: 114634210047326798, guid: d6f19279df1a14b45a881bf136d25d2a, type: 3}
+-  - {fileID: 114362099631458554, guid: b57aef71f258b074c9241d85be4936fb, type: 3}
+   - {fileID: 114787008004763082, guid: 2313e32de9b2f0c4fbf0d5d7fa7478b6, type: 3}
+   - {fileID: 114140439695782052, guid: d89492603b5ef0b44968fe7cbb6529be, type: 3}
+   - {fileID: 114546030562783916, guid: 5f0424de7d9fa9342a23732f3e037378, type: 3}
+--- a/Assets/Prefabs/Blocks/Middle_13.prefab
++++ b/Assets/Prefabs/Blocks/Middle_13.prefab
+@@ -20,7 +20,7 @@
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+-  m_IsActive: 1
++  m_IsActive: 0
+ --- !u!4 &4362971553326164
+ Transform:
+   m_ObjectHideFlags: 0

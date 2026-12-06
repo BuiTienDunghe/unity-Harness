@@ -1,0 +1,29 @@
+{
+ "task": "rr-test-c3-reset-event",
+ "split": "test",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [
+  "restart_alive"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.Reset"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "raise the event with ?.Invoke",
+ "near_misses": [
+  "respawn"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "After a game over, pressing restart does not start a new run: the runner is still dead."
+}

@@ -1,0 +1,32 @@
+{
+ "task": "rr-test-a4-water-trigger",
+ "split": "test",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_9\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_9.prefab",
+   "kind": "asset",
+   "file_id": "61633837780423084",
+   "type": "BoxCollider2D",
+   "object": "Water (18)",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "Water reacts only to triggers: no distinct alternative",
+ "near_misses": [
+  "bigger"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One stretch of water no longer kills the runner; the runner can even stand on it."
+}

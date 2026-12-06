@@ -1,0 +1,20 @@
+--- a/Assets/Prefabs/Blocks/Middle_8.prefab
++++ b/Assets/Prefabs/Blocks/Middle_8.prefab
+@@ -5202,7 +5202,7 @@
+   m_SpriteRenderer: {fileID: 212811581050236642}
+   m_Collider2D: {fileID: 61930931244242338}
+   m_Animator: {fileID: 95829470338013466}
+-  m_UseOnTriggerEnter2D: 1
++  m_UseOnTriggerEnter2D: 0
+ --- !u!61 &61930931244242338
+ BoxCollider2D:
+   m_ObjectHideFlags: 0
+@@ -5393,7 +5393,7 @@
+   m_PrefabInstance: {fileID: 0}
+   m_PrefabAsset: {fileID: 0}
+   m_GameObject: {fileID: 1102922643504804}
+-  m_Enabled: 1
++  m_Enabled: 0
+   m_Density: 1
+   m_Material: {fileID: 0}
+   m_IncludeLayers:

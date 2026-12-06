@@ -1,0 +1,29 @@
+{
+ "task": "rr-test-c4-chest-ignore",
+ "split": "test",
+ "family": "C4",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "chest_coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Chest.cs",
+   "kind": "code",
+   "symbol": "Chest.IgnoreAndEnableCollision"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "a slightly shorter wait",
+ "near_misses": [
+  "still-long"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Coins dropped by a chest cannot be picked up for several seconds after they come out. They should be collectable almost at once (0.3 s after they come out)."
+}

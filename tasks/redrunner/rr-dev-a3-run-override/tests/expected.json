@@ -1,0 +1,35 @@
+{
+ "task": "rr-dev-a3-run-override",
+ "split": "dev",
+ "family": "A3",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Run_StartsAtRunSpeedAndAccelerates"
+ ],
+ "target_keypoints": [
+  "run_speed_cap"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "404170161",
+   "type": "PrefabInstance",
+   "field": "m_RunSpeed",
+   "extra": {
+    "target_file_id": "114034318196363972",
+    "prefab_guid": "639fab1b9d4c44d44908b5a6ecaceafc"
+   }
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "keep the override but give it the prefab's value",
+ "near_misses": [
+  "prefab-only"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The runner starts every run far too fast, faster than its top speed of 9."
+}

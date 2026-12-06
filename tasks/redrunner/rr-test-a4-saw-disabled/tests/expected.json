@@ -1,0 +1,32 @@
+{
+ "task": "rr-test-a4-saw-disabled",
+ "split": "test",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_8\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_8.prefab",
+   "kind": "asset",
+   "file_id": "60349312186606618",
+   "type": "PolygonCollider2D",
+   "object": "Saw Semicircular Right (3)",
+   "field": "m_Enabled"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "enable the collider: no distinct alternative",
+ "near_misses": [
+  "trigger"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One saw no longer harms the runner: the runner passes straight through it."
+}

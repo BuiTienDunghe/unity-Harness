@@ -1,0 +1,35 @@
+{
+ "task": "rr-test-a4-generation-list",
+ "split": "test",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [
+  "terrain_variety"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Generation Settings.asset",
+   "kind": "asset",
+   "file_id": "11400000",
+   "type": "MonoBehaviour",
+   "field": "m_MiddleBlocks",
+   "extra": {
+    "removed_item": "{fileID: 114855586137282916, guid: 2d64712e7f51a2044b6538986806f5a7, type: 3}",
+    "index": 6
+   }
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "add the block back at the end of the list",
+ "near_misses": [
+  "duplicate-other"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One kind of terrain section never appears in the game any more."
+}

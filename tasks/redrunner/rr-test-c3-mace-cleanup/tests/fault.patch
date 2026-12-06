@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Mace.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Mace.cs
+@@ -37,7 +37,7 @@
+ 
+ 		protected virtual void OnDestroy ()
+ 		{
+-			GameManager.OnReset -= Reset;
++			
+ 		}
+ 
+ 		void Reset ()

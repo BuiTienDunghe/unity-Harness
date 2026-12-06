@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs
+@@ -156,7 +156,7 @@
+ 
+ 		public override void Collect ()
+ 		{
+-			m_Animator.SetBool ("IsOpen", true);
++			m_Animator.SetBool ("Open", true);
+ 		}
+ 
+ 		public virtual void OnChestOpened ()
