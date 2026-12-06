@@ -1,7 +1,7 @@
 // The keypoints of RedRunner: gameplay rules checked in small, repeatable scenarios. Each method
 // is one scenario; on a violation it fails with a KEYPOINT_FAILED line (see Keypoint.cs) naming
-// the keypoint, what was expected and the observed state. The visible tests call these methods;
-// the hidden suite has scenarios of its own on top of them.
+// the keypoint, what was expected and the observed state. The visible tests run them as a few
+// coarse tests; the hidden suite runs them one case per block, chest and seed.
 //
 // Scenarios only use what a player could observe: positions and velocities, alive or dead, the
 // coin counter, the score sent by GameManager.OnScoreChanged, which screen is open and which
@@ -223,12 +223,21 @@ namespace RedRunner.TestKit
                         yield return BlockCopy(block, c => copy = c);
                     }
                     Place(points[p]);
+                    // Spikes kill only from above, so the character drops onto them. Any other hazard
+                    // must kill where the character is put: it is held there (no gravity), so it
+                    // cannot fall onto another hazard and die from that one instead.
+                    float gravity = Body.gravityScale;
+                    if (!spike)
+                    {
+                        Body.gravityScale = 0f;
+                    }
                     int budget = spike ? 60 : 20;
                     for (int i = 0; i < budget && !killed; i++)
                     {
                         yield return Frames(1);
                         killed = Dead;
                     }
+                    Body.gravityScale = gravity;
                 }
                 Check(killed, "hazard_kills", "touching a hazard does not kill the character",
                     "dead after touching " + where + " of " + block, "alive", Frame, State());
@@ -293,6 +302,9 @@ namespace RedRunner.TestKit
                 yield return Until("coin_collect", "touching a coin does not add to the coin counter", 5,
                     () => Coins > before, "coins = " + (before + 1) + " after touching " + where + " of " + block,
                     () => Coins);
+                yield return Frames(3);
+                // Leave and touch the coin again: a collected coin must not count twice.
+                Place(new Vector2(FarX - 500f, FarY));
                 yield return Frames(3);
                 Place(at);
                 yield return Frames(3);
@@ -387,6 +399,178 @@ namespace RedRunner.TestKit
             yield return Frames(20);
             Check(Score >= before - 0.001f, "score_monotonic", "the score goes down when the character runs back",
                 "score >= " + R(before), R(Score), Frame, State());
+        }
+
+        // --- scenarios over every block (the visible suite) --------------------------------------
+
+        protected static IEnumerable<string> BlocksWith(System.Func<Spec.BlockContents, int> count)
+        {
+            return Spec.Blocks.Where(kv => count(kv.Value) > 0).Select(kv => kv.Key);
+        }
+
+        /// <summary>Every hazard of every block kills on contact.</summary>
+        protected IEnumerator AllBlockHazardsKill()
+        {
+            foreach (string block in BlocksWith(c => c.Hazards))
+            {
+                yield return BlockHazardsKill(block, Spec.Blocks[block]);
+            }
+        }
+
+        /// <summary>Every coin of every block adds exactly one, once.</summary>
+        protected IEnumerator AllBlockCoinsCollectedOnce()
+        {
+            foreach (string block in BlocksWith(c => c.Coins))
+            {
+                yield return BlockCoinsCollectedOnce(block, Spec.Blocks[block]);
+            }
+        }
+
+        /// <summary>Every chest of every block drops its range of coins (six seeds).</summary>
+        protected IEnumerator AllBlockChestsDropCoins()
+        {
+            foreach (string block in BlocksWith(c => c.Chests))
+            {
+                yield return BlockChestDropsCoins(block, Spec.Blocks[block], Spec.BlockChest, new[] { 1, 2, 3, 4, 5, 6 });
+            }
+        }
+
+        /// <summary>Terrain stays ahead of the character for three seeds.</summary>
+        protected IEnumerator TerrainStaysAheadForSeeds()
+        {
+            foreach (int seed in new[] { 1, 2, 3 })
+            {
+                yield return TerrainStaysAhead(seed);
+            }
+        }
+
+        // --- more scenarios -----------------------------------------------------------------------
+
+        /// <summary>Pressing Jump in the air does nothing: there is no second jump.</summary>
+        protected IEnumerator JumpOnlyFromGround()
+        {
+            yield return Settle();
+            float y0 = Body.position.y;
+            yield return Tap("Jump");
+            yield return Frames(10);
+            float vyBefore = Body.velocity.y;
+            yield return Tap("Jump");
+            float vyAfter = Body.velocity.y;
+            Check(vyAfter <= vyBefore + 0.05f, "no_air_jump", "pressing Jump in the air boosts the character",
+                "vy after the press <= vy before (" + R(vyBefore) + ")", R(vyAfter), Frame, State());
+            float apex = Body.position.y;
+            for (int i = 0; i < 80; i++)
+            {
+                yield return Frames(1);
+                apex = Mathf.Max(apex, Body.position.y);
+            }
+            Check(apex - y0 <= Spec.JumpRiseMax, "no_air_jump", "pressing Jump in the air makes the jump higher",
+                "rise <= " + R(Spec.JumpRiseMax), R(apex - y0), Frame, State());
+        }
+
+        /// <summary>Falling below the level (y below 0) kills the character.</summary>
+        protected IEnumerator FallBelowLevelKills()
+        {
+            yield return Settle();
+            Place(new Vector2(-60f, 4f));   // no terrain left of the Start block
+            yield return Until("fall_death", "falling below the level does not kill the character", 80,
+                () => Dead, "dead within 80 frames of falling from y=4 with nothing below");
+        }
+
+        /// <summary>Restarting after a death puts a living character back at the start of fresh terrain.</summary>
+        protected IEnumerator RestartRestoresRun()
+        {
+            yield return Settle();
+            yield return DieInStartWater();
+            yield return Until("end_screen", "the end screen does not open after a death", 100, EndScreenOpen, "end screen open");
+            Restart();
+            yield return Frames(3);
+            Check(!Dead, "restart_alive", "the character is still dead after a restart", "alive", "dead", Frame, State());
+            Vector3 p = Character.transform.position;
+            Check(Mathf.Abs(p.x - Spec.StartX) < 0.1f, "restart_position", "the character does not go back to the start",
+                "x = " + R(Spec.StartX), R(p.x), Frame, State());
+            Block first = TerrainBlocks().OrderBy(b => b.transform.position.x).FirstOrDefault();
+            Check(first != null && BlockName(first) == "Start" && Mathf.Abs(first.transform.position.x) < 0.01f,
+                "restart_terrain", "the terrain does not start again with the Start block at x=0", "Start@0",
+                first == null ? "no block" : BlockName(first) + "@" + R(first.transform.position.x), Frame, State());
+            yield return Frames(40);
+            float x0 = Body.position.x;
+            Hold("Horizontal", 1f);
+            yield return Frames(30);
+            Check(Body.position.x > x0 + 2f && !Dead, "restart_runs", "the character cannot run after a restart",
+                "x > " + R(x0 + 2f) + " and alive", R(Body.position.x), Frame, State());
+        }
+
+        /// <summary>
+        /// Restarting after a long run (terrain with maces built and then removed by the restart)
+        /// raises no errors, also on the second restart.
+        /// </summary>
+        protected IEnumerator RestartAfterLongRunIsClean()
+        {
+            yield return LoadGame(3);
+            yield return TeleportRun(150);
+            Check(All<Mace>().Any(), "setup", "no mace was generated in the run", "at least one mace", "none", Frame, State());
+            Restart();
+            yield return Frames(5);
+            yield return TeleportRun(100);
+            Restart();
+            yield return Frames(5);
+            Restart();
+            yield return Frames(5);
+            Check(!Dead, "restart_alive", "the character is dead after restarting", "alive", "dead", Frame, State());
+        }
+
+        /// <summary>Over a few runs the generator uses every kind of middle block, after the Start block.</summary>
+        protected IEnumerator TerrainUsesEveryMiddleBlock(IEnumerable<int> seeds)
+        {
+            var seen = new HashSet<string>();
+            foreach (int seed in seeds)
+            {
+                yield return LoadGame(seed);
+                yield return TeleportRun(300);
+                List<Block> blocks = TerrainBlocks().OrderBy(b => b.transform.position.x).ToList();
+                Check(blocks.Count > 0 && BlockName(blocks[0]) == "Start", "terrain_start", "the terrain does not begin with the Start block",
+                    "Start", blocks.Count == 0 ? "no block" : BlockName(blocks[0]), Frame, State());
+                foreach (Block b in blocks.Skip(1))
+                {
+                    seen.Add(BlockName(b));
+                }
+            }
+            string[] missing = Spec.MiddleBlocks.Where(n => !seen.Contains(n)).ToArray();
+            Check(missing.Length == 0, "terrain_variety", "some middle blocks are never generated",
+                "all of " + string.Join(",", Spec.MiddleBlocks), "missing " + string.Join(",", missing), Frame, State());
+        }
+
+        /// <summary>Coins dropped by the chest of a block can be collected, each adding one.</summary>
+        protected IEnumerator ChestCoinsCanBeCollected(string block)
+        {
+            GameObject copy = null;
+            yield return BlockCopy(block, c => copy = c);
+            foreach (Enemy e in copy.GetComponentsInChildren<Enemy>(true))
+            {
+                e.gameObject.SetActive(false);
+            }
+            Chest chest = copy.GetComponentInChildren<Chest>(true);
+            int start = Coins;
+            Place(chest.GetComponent<Collider2D>().bounds.center);
+            yield return Until("chest_opens", "touching a chest does not make it drop coins", 40,
+                () => DroppedCoins(chest) > 0, "coins dropped within 40 frames");
+            yield return Frames(50);
+            CoinRigidbody2D[] dropped = chest.GetComponentsInChildren<CoinRigidbody2D>(true);
+            foreach (CoinRigidbody2D coin in dropped)
+            {
+                if (coin == null || !coin.Collider2D.enabled)
+                {
+                    continue;   // already collected while the character stood by the chest
+                }
+                int before = Coins;
+                Place(coin.transform.position);
+                yield return Until("chest_coin_collect", "a coin dropped by a chest cannot be collected", 5,
+                    () => Coins > before, "coins = " + (before + 1), () => Coins);
+            }
+            yield return Frames(3);
+            Check(Coins == start + dropped.Length, "chest_coin_collect", "collecting the dropped coins does not add one each",
+                "coins = " + (start + dropped.Length) + " (" + dropped.Length + " dropped)", Coins, Frame, State());
         }
     }
 }
