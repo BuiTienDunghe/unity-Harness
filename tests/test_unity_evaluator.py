@@ -349,3 +349,13 @@ def test_evaluator_from_the_run_config(tmp_path):
     assert evaluator.library_seed == (tmp_path / "eval" / "_library-seed").resolve()
     assert (evaluator.editor_path, evaluator.timeout_sec) == ("Unity.exe", 42)
     assert UnityEvaluator.from_config(UnityGradingConfig()).library_seed is None
+
+
+def test_project_folder_names_stay_short_and_unique():
+    from frognano.unity.session import short_name
+
+    assert short_name("a1-noop", "seed-0") == "a1-noop-seed-0"
+    long_a = short_name("rr-test-a1-coin-extra-collider", "near-wrong-coin-0")
+    long_b = short_name("rr-test-a1-coin-extra-collider", "near-wrong-coin-1")
+    assert len(long_a) == len(long_b) == 40 and long_a != long_b
+    assert long_a.startswith("rr-test-a1-coin-extra-col")

@@ -47,7 +47,7 @@ from frognano.datasets.workspace import (
     task_workspace,
 )
 from frognano.unity.kept_assets import restore_assets
-from frognano.unity.session import find_editor, kill_tree, remove_path
+from frognano.unity.session import find_editor, kill_tree, remove_path, short_name
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +242,7 @@ class UnityEvaluator:
             (task_dir / "tests" / "expected.json").read_text(encoding="utf-8")
         )
         assemblies = hidden_assemblies(task_dir / "tests" / "hidden" / "Assets")
-        project = self.workspace_root / f"eval-{task_dir.name}-{tag}"[:80]
+        project = self.workspace_root / ("eval-" + short_name(task_dir.name, tag))
         self.workspace_root.mkdir(parents=True, exist_ok=True)
         grade = UnityGrade(status="graded")
         seed = library_seed_for(self.library_seed, task_dir)

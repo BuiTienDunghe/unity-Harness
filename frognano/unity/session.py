@@ -16,6 +16,7 @@ switched off in both processes before either starts.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -173,6 +174,21 @@ def prepare_workspace(
 
 def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def short_name(*parts: str, limit: int = 40) -> str:
+    """A project folder name of at most `limit` characters, unique for its parts.
+
+    Unity packages bring files whose path inside Library/PackageCache is about 170
+    characters long, and the Editor's copy of a seed fails past Windows' 260-character
+    limit (found 2026-12-05 with RedRunner task names); long names keep a readable
+    prefix and end with a hash of the full name.
+    """
+    full = "-".join(parts)
+    if len(full) <= limit:
+        return full
+    digest = hashlib.sha1(full.encode("utf-8")).hexdigest()[:8]
+    return f"{full[: limit - 9]}-{digest}"
 
 
 def remove_path(path: Path, *, attempts: int = 20, delay: float = 0.5) -> bool:
@@ -441,7 +457,7 @@ class UnitySession:
             (source / "Assets", project.key) if project.key is not None else None
         )
         # The folder name is the Editor's instance name on the MCP side.
-        self.workspace = root / f"{task['instance_id']}-{run_id}"[:60]
+        self.workspace = root / short_name(str(task["instance_id"]), str(run_id))
         self.repo_path = str(task["repo_path"]).rstrip("/")
         prepare_workspace(
             source, self.workspace, config, library_seed=self.library_seed
