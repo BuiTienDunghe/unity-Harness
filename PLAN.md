@@ -321,6 +321,19 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      giây. Kiểm lại: task lỗi code ra lời giải 1, không sửa 0 với đúng 10 test đích trượt và không test nào khác; smoke
      Leaf-Unity 7/7. Còn mở: `run_tests` cắt mỗi thông báo lỗi còn 400 ký tự, làm mất phần `state` của dòng
      `KEYPOINT_FAILED` (cần trước F2).
+   - P3 (máy) xong 2026-12-05, còn chờ chủ dự án duyệt: 42 task (12 dev + 30 test) ở `tasks/redrunner`, sinh bằng
+     `scripts/redrunner_tasks.py` từ các sửa YAML có kiểu (`frognano/unity/yaml_edits.py`), nên chỗ lỗi đúng (ground truth
+     cho localization) có tới mức component và field. Họ lỗi: dev A2, A3, C1, C2; test A1, A4, A5, C3, C4, lỗi code liên quan
+     asset và 4 task nhiều lỗi. Cả 42 task qua cổng kiểm trên bộ test đã đóng băng: bản gốc trùng lời giải mẫu, bản lỗi chấm 5
+     lần đều trượt đúng các test đích (và trượt vì lỗi, không vì lỗi biên dịch), test nhìn thấy bắt được lỗi, cách sửa khác qua,
+     cách sửa gần đúng trượt (6 327 giây, 3 Editor song song). Bản gốc 20/20 lần (hidden 1 040/1 040, visible 280/280).
+     Test nhìn thấy đổi thành 14 test thô (mỗi test chạy cả một tính năng trên mọi block), bảng block ra lại phần nhìn thấy.
+     Người duyệt thứ hai (một phiên Claude riêng) chấm báo lỗi 36×0, 5×1, 1×2 và test 32×0, 10×1. Điểm 2 và 4 trong 5
+     điểm 1 của báo lỗi đã sửa; điểm 1 của test phần lớn là giới hạn đã biết hoặc giữ có chủ ý. Bảng duyệt cho chủ dự án và
+     báo cáo: `phase0\runs\p3-tasks-2026-12-05`. Cũng sửa: tên thư mục project chấm vượt giới hạn 260 ký tự của Windows (giờ
+     rút gọn bằng `short_name`). 7 task sửa sau duyệt được chấm lại: không điểm 2; test của c4-chest-ignore và c4-end-delay
+     được 1. Giới hạn còn lại: collider bị xoá thêm lại cỡ nào cũng qua; test của hai task C4 lỏng; C4 chỉ có 2 task; 9 task
+     không có cách sửa khác, 1 task không có cách sửa gần đúng (có ghi lý do).
 7. [ ] **Pilot trên bộ task mới:** Leaf-Unity (quyết định 1 của đề xuất bước 6), 2 model, 3 seed, áp ngưỡng GO/NO-GO. Chạm trần hoặc dưới sàn thì
    quay lại việc 6. Cũng là lúc quyết định có chạy nhánh đối chứng hay không (mục dưới).
 8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
