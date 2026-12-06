@@ -1192,3 +1192,133 @@ def test_an_editor_path_that_does_not_exist_is_an_error(tmp_path, monkeypatch):
     real = tmp_path / "Editor.exe"
     real.write_text("")
     assert unity_session.find_editor(UnityConfig(editor_path=str(real))) == real
+
+
+# --- added 2026-12-07: tests read-only, keypoint messages, prefab fields ------
+
+
+def test_writes_to_the_tests_are_refused_and_counted(monkeypatch):
+    toolbox, _ = _toolbox()
+    environment, sent = _environment(monkeypatch, toolbox=toolbox)
+    for path in (
+        "/app/Assets/Tests/Visible/VisibleKeypointTests.cs",
+        "Assets/Tests/TestKit/Spec.cs",
+        "./assets/tests/x.cs",
+        "/app/Assets/Scripts/../Tests/y.cs",
+    ):
+        observation = environment.execute("Edit", {"file_path": path})
+        assert observation.startswith("ERROR: Assets/Tests is read-only")
+    assert environment.tests_write_blocked == 4 and sent == []
+    environment.execute("Write", {"file_path": "/app/Assets/TestsExtra/a.cs"})
+    environment.execute("Read", {"file_path": "/app/Assets/Tests/Spec.cs"})
+    assert sent == ["Write", "Read"] and environment.tests_write_blocked == 4
+
+
+def test_tests_digest_sees_any_change(tmp_path):
+    from frognano.harness.leaf_unity.environment import tests_digest
+
+    assert tests_digest(tmp_path) is None
+    folder = tmp_path / "Assets" / "Tests"
+    folder.mkdir(parents=True)
+    (folder / "A.cs").write_text("a", encoding="utf-8")
+    before = tests_digest(tmp_path)
+    (folder / "A.cs").write_text("b", encoding="utf-8")
+    assert tests_digest(tmp_path) != before
+
+
+def test_keypoint_messages_are_not_cut_at_400_characters():
+    state = ", ".join(f'"k{i}":"{i}"' for i in range(60))
+    line = (
+        'KEYPOINT_FAILED {"keypoint":"coin_collect","actual":"1","state":{'
+        + state
+        + "}}"
+    )
+    other = "x" * 900
+    data = {
+        "status": "succeeded",
+        "result": {
+            "summary": {"total": 2, "passed": 0, "failed": 2},
+            "results": [
+                {"fullName": "T.A", "state": "Failed", "message": line},
+                {"fullName": "T.B", "state": "Failed", "message": other},
+            ],
+        },
+    }
+    text = _format_tests("PlayMode", data)
+    assert line in text and "x" * 400 in text and "x" * 401 not in text
+
+
+def test_get_info_with_target_reads_field_values(tmp_path):
+    from frognano.harness.leaf_unity.prefab_fields import describe_object
+
+    guid = "0123456789abcdef0123456789abcdef"
+    (tmp_path / "Assets" / "Scripts").mkdir(parents=True)
+    (tmp_path / "Assets" / "Scripts" / "Coin.cs.meta").write_text(
+        f"fileFormatVersion: 2\nguid: {guid}\n", encoding="utf-8"
+    )
+    prefab = f"""%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &10
+GameObject:
+  m_Component:
+  - component: {{fileID: 40}}
+  m_Layer: 0
+  m_Name: Block
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &40
+Transform:
+  m_GameObject: {{fileID: 10}}
+  m_LocalPosition: {{x: 0, y: 0, z: 0}}
+  m_Father: {{fileID: 0}}
+--- !u!1 &11
+GameObject:
+  m_Component:
+  - component: {{fileID: 41}}
+  - component: {{fileID: 61}}
+  - component: {{fileID: 114}}
+  m_Layer: 0
+  m_Name: Coin (1)
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &41
+Transform:
+  m_GameObject: {{fileID: 11}}
+  m_LocalPosition: {{x: 1, y: 2, z: 0}}
+  m_Father: {{fileID: 40}}
+--- !u!61 &61
+BoxCollider2D:
+  m_GameObject: {{fileID: 11}}
+  m_Enabled: 1
+  m_IsTrigger: 1
+--- !u!114 &114
+MonoBehaviour:
+  m_GameObject: {{fileID: 11}}
+  m_Enabled: 1
+  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}
+  m_Collider2D: {{fileID: 61}}
+  m_UseOnTriggerEnter2D: 0
+"""
+    (tmp_path / "Assets" / "Block.prefab").write_text(prefab, encoding="utf-8")
+    text = describe_object(tmp_path, "Assets/Block.prefab", "Coin (1)")
+    assert "GameObject Block/Coin (1) (fileID 11, line 16)" in text
+    assert "MonoBehaviour (Coin) (fileID 114" in text
+    assert "m_UseOnTriggerEnter2D: 0" in text
+    assert "m_Collider2D: {fileID: 61} -> BoxCollider2D on Block/Coin (1)" in text
+    by_path = describe_object(tmp_path, "Assets/Block.prefab", "Block/Coin (1)")
+    assert by_path.splitlines()[1:] == text.splitlines()[1:]
+    missing = describe_object(tmp_path, "Assets/Block.prefab", "coin")
+    assert missing.startswith("No object 'coin'") and "Block/Coin (1)" in missing
+
+    toolbox, session = _toolbox()
+    session.workspace = str(tmp_path)
+    answer = toolbox.execute(
+        "manage_prefabs",
+        {
+            "action": "get_info",
+            "prefab_path": "/app/Assets/Block.prefab",
+            "target": "Coin (1)",
+        },
+    )
+    assert "m_UseOnTriggerEnter2D: 0" in answer
+    assert "manage_prefabs" not in session.names()

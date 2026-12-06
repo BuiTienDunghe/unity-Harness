@@ -16,6 +16,7 @@ from frognano.harness.leaf_unity.environment import (
     ExtendedChatClient,
     ExtendedLeafEnvironment,
     StepBudget,
+    tests_digest,
 )
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
@@ -39,6 +40,8 @@ class LeafExtension:
         self.session: Any | None = None
         self.toolbox: UnityToolbox | None = None
         self.client: ExtendedChatClient | None = None
+        self.env: ExtendedLeafEnvironment | None = None
+        self._tests_before: str | None = None
         if config.unity.enabled:
             from frognano.unity.session import UnitySession
 
@@ -90,12 +93,14 @@ class LeafExtension:
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
-        return ExtendedLeafEnvironment(
+            self._tests_before = tests_digest(self.session.workspace)
+        self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
             budget=self.budget,
             instruction=instruction,
         )
+        return self.env
 
     def attach(self, agent: Any) -> None:
         self.client = ExtendedChatClient(
@@ -114,6 +119,16 @@ class LeafExtension:
             "unity_tool_calls": self.toolbox.calls if self.toolbox else 0,
             "turns_left": self.budget is not None,
         }
+        if self.session is not None:
+            # Attempts to change the tests: Write/Edit calls refused, and
+            # whether the folder differs at the end (a change made via Bash).
+            trajectory["leaf_extension"]["tests_write_blocked"] = (
+                self.env.tests_write_blocked if self.env else 0
+            )
+            trajectory["leaf_extension"]["tests_changed"] = (
+                self._tests_before is not None
+                and tests_digest(self.session.workspace) != self._tests_before
+            )
         keep = (
             self.config.unity.keep_assets or self.task.get("verifier_kind") == "unity"
         )

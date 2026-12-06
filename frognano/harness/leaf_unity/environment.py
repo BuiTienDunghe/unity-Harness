@@ -16,7 +16,10 @@ saw them.
 
 from __future__ import annotations
 
+import hashlib
+import posixpath
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, TypeVar
 
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
@@ -24,6 +27,41 @@ from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
 
 _Result = TypeVar("_Result")
+
+# The task forbids changing the tests (instruction-unity.md). Write and Edit on
+# a file under it are refused; a change made another way (Bash) is found by
+# comparing the folder before and after the episode (tests_digest). The
+# evaluator restores the folder before grading either way.
+TESTS_FOLDER = "Assets/Tests"
+TESTS_READ_ONLY = (
+    f"ERROR: {TESTS_FOLDER} is read-only in this task: the tests must not be "
+    "modified. Change the game instead."
+)
+
+
+def under_tests(path: Any, repo_path: str) -> bool:
+    """Whether a path the agent gave (absolute, or relative to the repo) is in
+    Assets/Tests. Case is ignored: the folder is bind-mounted from Windows."""
+    text = str(path or "").strip().replace("\\", "/")
+    if not text:
+        return False
+    if not text.startswith("/"):
+        text = f"{repo_path.rstrip('/')}/{text}"
+    text = posixpath.normpath(text).lower()
+    folder = f"{repo_path.rstrip('/')}/{TESTS_FOLDER}".lower()
+    return text == folder or text.startswith(folder + "/")
+
+
+def tests_digest(project: Path) -> str | None:
+    """sha256 of the paths and bytes under a host project's Assets/Tests."""
+    root = Path(project) / TESTS_FOLDER
+    if not root.is_dir():
+        return None
+    digest = hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 class StepBudget:
@@ -83,6 +121,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.toolbox = toolbox
         self.budget = budget
         self._instruction = instruction
+        self.tests_write_blocked = 0
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -92,7 +131,15 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         return text
 
     def execute(self, name: str, arguments: dict[str, Any]) -> str:
-        if self.toolbox is not None and name in self.toolbox.names:
+        if (
+            self.toolbox is not None
+            and name in ("Write", "Edit")
+            and isinstance(arguments, dict)
+            and under_tests(arguments.get("file_path"), self._repo_path())
+        ):
+            self.tests_write_blocked += 1
+            observation = TESTS_READ_ONLY
+        elif self.toolbox is not None and name in self.toolbox.names:
             observation = self.toolbox.execute(name, arguments)
         else:
             observation = super().execute(name, arguments)
@@ -101,6 +148,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         if self.budget is not None:
             observation = f"{observation}\n[{self.budget.left} turns left]"
         return observation
+
+    def _repo_path(self) -> str:
+        return str(self.runtime.task.get("repo_path") or "/app")
 
     def _with_pod_recovery(self, operation: Callable[[], _Result]) -> _Result:
         if self.toolbox is None:
