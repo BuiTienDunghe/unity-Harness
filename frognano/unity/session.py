@@ -39,6 +39,9 @@ from frognano.datasets.workspace import (
 from frognano.unity.kept_assets import keep_assets
 
 logger = logging.getLogger(__name__)
+# Saving a Library seed: one session at a time in a process, so two episodes
+# that finish together do not both write it.
+_SEED_SAVE_LOCK = threading.Lock()
 
 BOOT_PACKAGE = "com.frognano.leafunity-boot"
 BOOT_METHOD = "FrogNano.LeafUnity.Boot.Start"
@@ -517,17 +520,29 @@ class UnitySession:
             self._save_assets(self.assets_snapshot)
         seed = self.library_seed
         library = self.workspace / "Library"
-        if seed is not None and library.is_dir() and not seed.expanduser().exists():
+        if seed is not None and library.is_dir():
             # First run: keep the imported Library so later Editors start warm.
-            try:
-                copy_library_seed(library, seed.expanduser())
-            except OSError:
-                logger.warning("Could not save the Library seed", exc_info=True)
-                shutil.rmtree(seed.expanduser(), ignore_errors=True)
+            self._save_seed(library, seed.expanduser())
         if not self.config.keep_workspace:
             remove_path(self.workspace)
             for suffix in (".editor.log", ".mcp.log"):
                 remove_path(self.workspace.parent / f"{self.workspace.name}{suffix}")
+
+    @staticmethod
+    def _save_seed(library: Path, seed: Path) -> None:
+        """Copy to a temporary folder, then rename: an episode starting
+        meanwhile sees either no seed or a whole one, never a partial copy."""
+        with _SEED_SAVE_LOCK:
+            if seed.exists():
+                return
+            partial = seed.with_name(f"{seed.name}.partial-{os.getpid()}")
+            try:
+                shutil.rmtree(partial, ignore_errors=True)
+                copy_library_seed(library, partial)
+                partial.rename(seed)
+            except OSError:
+                logger.warning("Could not save the Library seed", exc_info=True)
+                shutil.rmtree(partial, ignore_errors=True)
 
     def _save_assets(self, dest: Path) -> None:
         """Copy Assets/ as the Editor and the container left it (for a task on

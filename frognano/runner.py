@@ -180,6 +180,8 @@ def run_evaluation(config: EvalConfig) -> dict[str, Any]:
         ran = {(str(task["instance_id"]), seed) for task, seed in jobs}
         summary.update(grade_run(config, tasks, results, ran=ran))
         _write_json(output_dir / "summary.json", summary)
+    summary.update(_throughput(results, jobs, time.time() - started))
+    _write_json(output_dir / "summary.json", summary)
     if tracker is not None:
         tracker.finish(summary)
     return summary
@@ -197,12 +199,17 @@ def _run_job(
     task_dir.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
     last_exit_reason = "infrastructure_error"
+    # Wall-clock seconds per stage of the last attempt, in results.jsonl (the
+    # teardown is only known after the trajectory file is written).
+    timings: dict[str, float] = {}
     for attempt in range(1, config.max_attempts + 1):
         if stop_event is not None and stop_event.is_set():
             return _cancelled_result(task, seed, attempt)
         last_exit_reason = "infrastructure_error"
         runtime: KubernetesTaskRuntime | None = None
         extension: LeafExtension | None = None
+        timings.clear()
+        clock = _StageClock(timings)
         try:
             max_total_time = (
                 config.max_total_time_sec
@@ -221,11 +228,13 @@ def _run_job(
                 config,
                 run_id=run_id,
             )
+            clock.lap("setup_sec")  # container and task files
             environment = (
                 extension.environment(runtime)
                 if extension
                 else LeafEnvironment(runtime)
             )
+            clock.lap("editor_sec")  # Unity Editor start (Leaf-Unity only)
             leaf_config = LeafConfig(
                 model=config.model.name,
                 base_url=config.model.base_url,
@@ -255,6 +264,12 @@ def _run_job(
                 ),
                 stop_event=stop_event,
             )
+            clock.lap("agent_sec")
+            client = getattr(agent, "client", None)
+            timings["llm_sec"] = round(float(getattr(client, "llm_sec", 0.0)), 2)
+            timings["queue_wait_sec"] = round(
+                float(getattr(client, "queue_wait_sec", 0.0)), 2
+            )
             if extension:
                 extension.annotate(trajectory)
             if trajectory["exit_reason"] == "cancelled":
@@ -280,6 +295,8 @@ def _run_job(
                 )
             else:
                 reward, test_output = environment.compute_reward()
+            clock.lap("grade_sec")  # with a Unity verifier: Editor stop, grade
+            trajectory["timings"] = dict(timings)
             trajectory["reward"] = reward
             trajectory["test_output"] = test_output
             trajectory["attempt"] = attempt
@@ -313,6 +330,7 @@ def _run_job(
                 "exit_reason": trajectory["exit_reason"],
                 "trajectory": str(task_dir / f"trajectory_seed-{seed}.json"),
                 "source": task["source"],
+                "timings": timings,
             }
         except Exception as exc:
             errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
@@ -327,6 +345,8 @@ def _run_job(
                 extension.close()
             if runtime is not None:
                 runtime.close()
+            clock.lap("teardown_sec")
+            timings["total_sec"] = round(clock.total(), 2)
     return {
         "instance_id": instance_id,
         "seed": seed,
@@ -336,7 +356,53 @@ def _run_job(
         "exit_reason": last_exit_reason,
         "error": "\n".join(errors),
         "source": task["source"],
+        "timings": timings,
     }
+
+
+def _throughput(
+    results: list[dict[str, Any]], jobs: list[Any], wall_sec: float
+) -> dict[str, Any]:
+    """Time per episode for the time budget (docs/go-no-go-proposal.md).
+
+    `sec_per_episode` is this invocation's wall clock, post-run grading
+    included, over the episodes it ran; the median is of single episodes.
+    """
+    totals = sorted(
+        float(row["timings"]["total_sec"])
+        for row in results
+        if isinstance(row.get("timings"), dict) and "total_sec" in row["timings"]
+    )
+    median = None
+    if totals:
+        middle = len(totals) // 2
+        median = (
+            totals[middle]
+            if len(totals) % 2
+            else (totals[middle - 1] + totals[middle]) / 2
+        )
+    return {
+        "wall_sec_with_grading": round(wall_sec, 1),
+        "episodes_run": len(jobs),
+        "sec_per_episode": round(wall_sec / len(jobs), 1) if jobs else None,
+        "episode_sec_median": None if median is None else round(median, 1),
+    }
+
+
+class _StageClock:
+    """Records the wall-clock seconds between laps into a dict."""
+
+    def __init__(self, into: dict[str, float]) -> None:
+        self.into = into
+        self.started = self.last = time.monotonic()
+
+    def lap(self, name: str) -> None:
+        now = time.monotonic()
+        self.into[name] = round(now - self.last, 2)
+        self.last = now
+
+    def total(self) -> float:
+        return time.monotonic() - self.started
 
 
 def _create_runtime(
