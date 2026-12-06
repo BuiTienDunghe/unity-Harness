@@ -143,6 +143,8 @@ MonoBehaviour:
   m_SpawnPoint: {fileID: 4000}
 """
     doc = ye.documents(doc_text)[1]
-    text, _ = ye.set_field("A.prefab", doc_text, doc, "m_CoinRigidbody2D", "{fileID: 0}")
+    text, _ = ye.set_field(
+        "A.prefab", doc_text, doc, "m_CoinRigidbody2D", "{fileID: 0}"
+    )
     assert "  m_CoinRigidbody2D: {fileID: 0}\n  m_SpawnPoint: {fileID: 4000}\n" in text
     assert "type: 3}" not in text

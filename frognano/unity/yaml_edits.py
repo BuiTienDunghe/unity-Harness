@@ -130,10 +130,14 @@ def set_field(
     m = found[0]
     end = m.end()
     old_value = m.group(2)
-    while old_value.count("{") + old_value.count("[") > old_value.count("}") + old_value.count("]"):
+    while old_value.count("{") + old_value.count("[") > old_value.count(
+        "}"
+    ) + old_value.count("]"):
         nl = doc.text.find("\n", end + 1)
         if nl == -1 or not doc.text[end + 1 : end + 5] == "    ":
-            raise EditError(f"unbalanced flow value of {name} in document {doc.file_id}")
+            raise EditError(
+                f"unbalanced flow value of {name} in document {doc.file_id}"
+            )
         old_value += " " + doc.text[end + 1 : nl].strip()
         end = nl
     new_doc = doc.text[: m.start()] + m.group(1) + value + doc.text[end:]
