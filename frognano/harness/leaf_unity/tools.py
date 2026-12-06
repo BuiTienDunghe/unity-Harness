@@ -85,7 +85,9 @@ UNITY_TOOLS = [
     _tool(
         "manage_prefabs",
         "Inspect or edit a prefab asset through the Unity Editor. get_info and "
-        "get_hierarchy list its objects and component types. modify_contents "
+        "get_hierarchy list its objects and component types; get_info with a "
+        "target gives that object's components with their serialized field "
+        "values and the line where each starts in the file. modify_contents "
         "adds or removes components or sets serialized fields, then saves the "
         "prefab.",
         {
@@ -99,7 +101,10 @@ UNITY_TOOLS = [
             },
             "target": {
                 "type": "string",
-                "description": "Child object to edit. Default: the prefab root.",
+                "description": (
+                    "Child object to inspect (get_info) or edit "
+                    "(modify_contents), by name or path. Default: the prefab root."
+                ),
             },
             "components_to_add": {
                 "type": "array",

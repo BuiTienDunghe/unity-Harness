@@ -12,14 +12,22 @@ import json
 import logging
 import re
 import time
+from pathlib import Path
 from typing import Any, Protocol
 
+from frognano.harness.leaf_unity.prefab_fields import GuidIndex, describe_object
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
 
 _MAX_OBSERVATION = 4000
 _MAX_FAILURES = 8
+# A failure message is cut to this length. A keypoint line (KEYPOINT_FAILED
+# {json}) is kept whole up to the second limit: its actual value and the
+# game state come last, and 400 characters cut them off (P2 check, 2026-12-05).
+_MAX_MESSAGE = 400
+_MAX_KEYPOINT_MESSAGE = 1500
+_KEYPOINT_MARKER = "KEYPOINT_FAILED"
 _MAX_OBJECTS = 5
 _MAX_TEST_NAMES = 30
 # read_console asks Unity for this many more messages than the agent wants:
@@ -77,6 +85,7 @@ class UnityToolbox:
         # observation.
         self._sync_warning: str | None = None
         self.calls = 0
+        self._guids: GuidIndex | None = None
 
     # --- lifecycle -------------------------------------------------------
 
@@ -293,6 +302,14 @@ class UnityToolbox:
         path = str(arguments.get("prefab_path") or "").strip()
         if not path:
             return "ERROR: prefab_path is required"
+        target = str(arguments.get("target") or "").strip()
+        if action == "get_info" and target:
+            # Field values come from the prefab file, which the Editor has just
+            # imported (_sync); see frognano/harness/leaf_unity/prefab_fields.py.
+            project = Path(self.session.workspace)
+            if self._guids is None:
+                self._guids = GuidIndex(project)
+            return describe_object(project, path, target, self._guids)
         request: dict[str, Any] = {"action": action, "prefab_path": path}
         if action == "modify_contents":
             for key in (
@@ -564,7 +581,7 @@ def _format_tests(mode: str, data: dict[str, Any]) -> str:
     groups: dict[tuple[str, str], list[str]] = {}
     for item in failed_items:
         name = str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1]
-        message = " ".join(str(item.get("message") or "").split())[:400]
+        message = _failure_message(item.get("message"))
         frame = _first_project_frame(str(item.get("stackTrace") or ""))
         groups.setdefault((message, frame), []).append(name)
     for (message, frame), names in list(groups.items())[:_MAX_FAILURES]:
@@ -574,6 +591,12 @@ def _format_tests(mode: str, data: dict[str, Any]) -> str:
     if len(groups) > _MAX_FAILURES:
         rows.append(f"... {len(groups) - _MAX_FAILURES} more kinds of failure")
     return "\n".join(rows)
+
+
+def _failure_message(value: Any) -> str:
+    message = " ".join(str(value or "").split())
+    limit = _MAX_KEYPOINT_MESSAGE if _KEYPOINT_MARKER in message else _MAX_MESSAGE
+    return message[:limit]
 
 
 def _first_project_frame(stack: str) -> str:
