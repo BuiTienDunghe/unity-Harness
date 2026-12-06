@@ -41,7 +41,7 @@ thông tin so sánh. Đòi một resolve rate ở đây là đặt ngưỡng tr�
 |---|---|---|---|
 | Điểm sàn | Trên task dễ, điều kiện tốt nhất đạt ≥ 20% và cận dưới CI 95% > 0 | Hạ độ khó task trước khi làm tiếp | Cận dưới > 0 mới chứng tỏ "khác 0 rõ rệt" như kế hoạch viết. 20% là nhận định: thấp hơn mức đó thì đa số task ra 0 ở mọi điều kiện, so sánh theo cặp gần như không còn cặp nào khác nhau |
 | Trần | Điều kiện tốt nhất ≤ 80% trên toàn bộ task **và** ≤ 80% trên nhóm task asset | Làm task khó hơn (bước 6) trước khi so F0–F4 trên bộ task đó | Gần trần thì chênh lệch F4 − F3 bị nén về 0 và H1/H2 không kiểm được. H1/H2 nói về lỗi asset, nên trần phải đo riêng trên nhóm asset, không chỉ trên tổng |
-| Thời gian | Median thời gian thực một episode ≤ 300 giây | Thu hẹp tập task hoặc bỏ bớt model; bỏ hướng C | Ngân sách 150 giờ PC cho thí nghiệm chính, xem mục dưới |
+| Thời gian | Thông lượng: tổng thời gian thực của lượt chạy, kể cả phần chấm Unity, chia số episode ≤ 300 giây (đổi ngày 2026-12-07, xem mục "Ngân sách thời gian") | Thu hẹp tập task hoặc bỏ bớt model; bỏ hướng C | Ngân sách 150 giờ PC cho thí nghiệm chính, xem mục dưới |
 | Nguyên nhân thất bại | Thất bại do harness chiếm ≤ 30% số episode thất bại | Sửa harness nền trước khi làm hướng A | Nếu phần lớn thất bại là do harness, so sánh F0–F4 đo harness chứ không đo dạng phản hồi |
 | Verifier | Bắt 100% mutant tập dev, chấp nhận 100% lời giải mẫu và lời giải đúng thay thế | Sửa verifier trước khi dùng làm tín hiệu | Tập kiểm chứng nhỏ (cỡ 10 mutant, 5 lời giải thay thế), nên một lỗi đã là tín hiệu thật |
 | Lỗi hạ tầng | ≤ 5% episode kết thúc vì lỗi hạ tầng | Sửa runner trước khi chạy hàng loạt | Lỗi hạ tầng bị chấm 0 sẽ trộn vào tỉ lệ thành công của mọi điều kiện |
@@ -52,8 +52,13 @@ thông tin so sánh. Đòi một resolve rate ở đây là đặt ngưỡng tr�
 - **Task dễ:** các task có `difficulty: easy` trong `tests/expected.json`.
 - **CI 95%:** bootstrap theo task (lấy mẫu lại 10 task, 10 000 lần), mỗi task dùng tỉ lệ `clean_success` trên các seed của nó.
 - **Trần với số episode hiện tại:** 10 task × 3 seed thì 80% là 24/30; nhóm asset 9 episode thì GO khi ≤ 7/9, NO-GO khi 8/9 hoặc 9/9.
-- **Thời gian thực một episode:** từ lúc bắt đầu job đến khi chấm xong, gồm cả khởi động Editor và verifier. Tính bằng
-  tổng thời gian chạy chia số episode nếu trajectory chỉ ghi thời gian của agent.
+- **Thông lượng (từ 2026-12-07):** `sec_per_episode` trong `summary.json`, tức thời gian thực từ lúc lượt chạy bắt đầu
+  tới khi chấm xong mọi episode (kể cả phần chấm Unity sau lượt chạy) chia số episode đã chạy. Lượt chạy phải dùng đúng
+  cấu hình của thí nghiệm chính (`configs/redrunner-unity-128k.yaml`).
+- **Thời gian thực một episode:** vẫn ghi để theo dõi, không còn là ngưỡng. Gồm cả khởi động Editor và verifier:
+  `timings.total_sec` của từng dòng trong `results.jsonl`, median ở `episode_sec_median` trong `summary.json`. Mỗi
+  dòng còn tách từng chặng: `setup_sec` (container), `editor_sec`, `agent_sec` (trong đó `llm_sec` và `queue_wait_sec`
+  là thời gian chờ tới lượt dùng model), `grade_sec`, `teardown_sec`.
 - **Thất bại do harness:** một episode thất bại được tính vào đây nếu rơi vào ít nhất một loại sau.
   - Lặp vòng: hết lượt (`max_turns`) mà trong 10 lượt cuối không có lần sửa file hay sửa asset nào thành công.
   - Bịa API hoặc tool: lần chạy test cuối cùng dừng ở lỗi biên dịch do gọi thành viên không tồn tại, hoặc ≥ 3 lần gọi tool không có.
@@ -63,7 +68,7 @@ thông tin so sánh. Đòi một resolve rate ở đây là đặt ngưỡng tr�
 
 ### Đọc chênh lệch giữa các nhánh
 
-Với 3 seed ở temperature 0.6 và Leaf không gửi seed cho model, chênh 1–2 episode trên một task là nhiễu và không được
+Với 3 seed ở temperature 0.6, chênh 1–2 episode trên một task là nhiễu và không được
 diễn giải. Hai nhánh chỉ được coi là khác nhau khi CI 95% của hiệu (bootstrap theo cặp, cùng cách lấy mẫu như trên) không
 chứa 0. Kết quả không khác nhau vẫn được báo cáo như một kết quả.
 
@@ -85,10 +90,28 @@ episode; episode Leaf-Unity duy nhất đã chạy mất 130 giây. Chấm lại
 
 Nếu vượt ngưỡng, hai cách thu hẹp ít tốn nhất là bỏ bớt một model (Qwen3.5-2B) hoặc chạy F0/F1 trên tập con.
 
+**Đổi ngưỡng ngày 2026-12-07 (trước P5, trước khi có số liệu RedRunner nào được dùng để quyết định).** Ngưỡng cũ là median
+thời gian thực một episode ≤ 300 giây, suy ra từ 150 giờ với giả định chạy nối tiếp. Ràng buộc thật là tổng giờ máy.
+Demo RedRunner ngày 2026-12-06 (một episode Qwen3.5-4B) mất 707 giây: mở Editor 129 giây, agent 367 giây cho 50 lượt,
+phần còn lại là dừng Editor và chấm. Trong lúc Unity mở, biên dịch, chạy test PlayMode hay chấm, GPU không làm gì, nên
+chạy 2 episode cùng lúc (mỗi lúc chỉ một request tới model) tăng thông lượng mà không đổi kết quả của từng episode. Khi
+chạy song song, mỗi episode lại chậm hơn vì phải chờ tới lượt dùng model, nên ngưỡng tính theo từng episode sẽ phạt
+đúng cách làm giúp tiết kiệm giờ máy. Ngưỡng mới vì vậy đo thông lượng: tổng thời gian thực, kể cả phần chấm, chia số
+episode ≤ 300 giây, tương đương ≤ 150 giờ cho 1 800 episode. Thời gian chờ tới lượt dùng model không tính vào giới hạn
+thời gian của episode (`max_total_time_sec`), để chạy song song không làm đổi episode nào bị dừng vì hết giờ. Từ cùng
+ngày harness gửi seed sampling cho model (seed của lượt chạy cộng số thứ tự seed, giống nhau ở mọi điều kiện). Sampling
+trên GPU không tái lập từng bit, nên seed chỉ giúp các điều kiện khởi đầu giống nhau, không làm lần chạy lại y hệt.
+
+Chạy 2 episode cùng lúc chưa dùng được: lần thử ngày 2026-12-07 (4 task dev, `phase0/runs/parallel-2026-12-07`) cho thấy
+hai Editor cùng mở bridge ở cổng 6400 và tool của episode này chạy test trên project của episode kia. Lượt chạy đã dừng
+và không có số liệu nào được dùng. Leaf-Unity lại chỉ cho 1 worker cho tới khi mỗi session có cổng riêng và kiểm được
+MCP server nói chuyện đúng Editor của mình.
+
 ## Đã chốt gì so với bản đề xuất
 
 1. Ngưỡng sàn 20%, ngưỡng trần 80%: giữ như đề xuất; trần đo thêm riêng trên nhóm asset.
-2. Ngân sách 150 giờ PC, tức median ≤ 300 giây mỗi episode.
+2. Ngân sách 150 giờ PC. Ban đầu tính thành median ≤ 300 giây mỗi episode; từ 2026-12-07 là thông lượng ≤ 300 giây mỗi
+   episode, đo trên lượt chạy có cấu hình của thí nghiệm chính.
 3. Thất bại do harness ≤ 30% số episode thất bại, với định nghĩa đo được ở trên.
 4. Thêm cả hai tiêu chí mới (trần, lỗi hạ tầng ≤ 5%).
 5. Còn mở: quyền dùng model lớn, chờ giảng viên.

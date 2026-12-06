@@ -239,7 +239,8 @@ workspace, tách khỏi Editor của agent), metric và báo cáo GO/NO-GO thàn
 
 **4. Đồ thị code-asset.** Thay `unity_index.py` và `localize.py` bằng một đồ thị SQLite: nút code theo LocAgent
 (file/class/method/field, cạnh contain/invoke/inherit, parse bằng tree-sitter-c-sharp), nút asset theo Unity Insight
-(asset/GameObject/component/field/nested prefab). Ba tool `search_entity` / `traverse_graph` / `retrieve_entity`.
+(asset/GameObject/component/field/nested prefab). Ba tool `search_entity` / `traverse_graph` / `retrieve_entity` (từ
+2026-12-07: thay bằng push-based, xem việc 9 trong "Thứ tự làm tiếp").
 F3 duyệt đồ thị con chỉ có code, F4 duyệt toàn bộ: cùng thuật toán, chỉ khác phạm vi, đúng ablation H1 cần.
 Rủi ro: LocAgent đạt kết quả với model 7B/32B đã fine-tune; chưa biết model 4B dùng `traverse_graph` có tốt không.
 
@@ -336,10 +337,43 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      không có cách sửa khác, 1 task không có cách sửa gần đúng (có ghi lý do).
 7. [ ] **Pilot trên bộ task mới:** Leaf-Unity (quyết định 1 của đề xuất bước 6), 2 model, 3 seed, áp ngưỡng GO/NO-GO. Chạm trần hoặc dưới sàn thì
    quay lại việc 6. Cũng là lúc quyết định có chạy nhánh đối chứng hay không (mục dưới).
+   - Chốt 2026-12-07 sau demo RedRunner (một episode Qwen3.5-4B, 707 giây, hết 50 lượt vì đọc tay prefab 12 568 dòng) và
+     hai lượt nhận xét: P5 chạy bằng `configs/redrunner-unity-128k.yaml` (12 task dev), đúng cấu hình thí nghiệm chính:
+     có seed sampling, Library seed của session tách khỏi của evaluator, và dự định 2 episode cùng lúc với mỗi lúc 1
+     request tới model. Phản hồi của P5 là output hiện tại của `run_tests`, ghi là mốc trước F0–F4 (gần F2).
+   - Đã làm trước P5 (2026-12-07): thông báo keypoint không còn bị cắt ở 400 ký tự (giữ nguyên tới 1 500); harness gửi
+     seed sampling cho Ollama; giới hạn số request đồng thời bằng semaphore trong `ollama_client.py`, thời gian chờ tới
+     lượt không tính vào `max_total_time_sec`; Write/Edit vào `Assets/Tests` bị từ chối và đếm
+     (`tests_write_blocked`), thay đổi bằng cách khác thì phát hiện bằng hash (`tests_changed`); `results.jsonl` ghi
+     thời gian từng chặng và `summary.json` ghi thông lượng; Library seed lưu nguyên tử. `manage_prefabs get_info` có `target` trả giá trị serialized field
+     của object đó, đọc từ file prefab bằng parser Python (vẫn đúng 7 tool, không chạy thêm C#). Mô tả tool đổi theo,
+     nên kết quả Leaf-Unity trên coin-arena không còn so trực tiếp được với các lượt sau ngày này.
+   - Ngưỡng thời gian của cổng 2 đổi thành thông lượng (`docs/go-no-go-proposal.md`, mục "Ngân sách thời gian").
+   - Chạy 2 episode cùng lúc **chưa dùng được**. Lần thử ngày 2026-12-07 (4 task dev, dừng sau 4 phút,
+     `phase0\runs\parallel-2026-12-07`): hai Editor cùng mở bridge ở cổng 6400 và `run_tests` của episode air-jump chạy
+     trên project của episode run-override (nó thấy đúng lỗi tốc độ chạy 10 của task kia); episode run-override thì gặp
+     "không reload được scene vì đang ở play mode". Ràng buộc 1 worker cho Leaf-Unity giữ nguyên. Muốn chạy song song
+     phải: gán cổng riêng cho từng session trước khi mở Editor, và sau khi mở thì kiểm MCP server nói chuyện đúng Editor
+     của mình (so đường dẫn project) trước khi agent bắt đầu.
 8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
    localization hit@k (tách code/asset, mức file và mức component/field).
-9. [ ] **Bước 4, đồ thị code-asset** với ba tool `search_entity` / `traverse_graph` / `retrieve_entity`; F3 dùng đồ thị con
-   chỉ có code, F4 dùng toàn bộ.
+   - Thiết kế chốt 2026-12-07 (làm sau P5). Harness luôn dựng lại phản hồi từ kết quả test, không chuyển nguyên văn
+     dòng `KEYPOINT_FAILED {json}` cho agent ở điều kiện nào. Lỗi biên dịch hiện ở mọi điều kiện, kể cả F0.
+     - F0: chỉ PASS hoặc FAIL, không có X/Y; `run_tests` không nhận `test_names`. Khe hở biết trước: agent có thể tự viết
+       test ngoài `Assets/Tests` để dò.
+     - F1: giá trị mong đợi và thực tế dạng văn bản thô, stack trace thô và console; không JSON, không `state`.
+     - F2: 3 trường có cấu trúc (điều kiện vi phạm, mong đợi so với thực tế, tick), giữ tên object runtime (telemetry hợp
+       lệ, có từ F2 để F4 − F3 chỉ còn phần ánh xạ về asset); bỏ `state` và stack trace, trừ một dòng code game đầu tiên
+       (`_first_project_frame`) khi test trượt vì exception.
+     - Đối chiếu định nghĩa F0–F4 của `legacy/unity-harness-pilot` để giữ thống nhất với coin-arena.
+9. [ ] **Bước 4, đồ thị code-asset**; F3 dùng đồ thị con chỉ có code, F4 dùng toàn bộ.
+   - Chốt 2026-12-07: push-based thay cho ba tool `search_entity` / `traverse_graph` / `retrieve_entity`. Sau mỗi lần
+     `run_tests` trượt, harness tự truy vấn đồ thị từ thực thể trong phản ví dụ và stack trace, rồi thêm top-k ứng viên
+     (kèm giá trị hiện tại của field) vào phản hồi. Giữ đúng 7 tool, F0–F4 chỉ khác nhau ở phản hồi sau `run_tests`.
+     Lý do: ba tool mới trái quy tắc 7 tool, và model 4B không fine-tune ít dùng tool tra cứu (Spark gọi `run_tests`
+     55/64 lần ở coin-arena). Đo hit@k của bộ khoanh vùng offline, độc lập với agent, và báo cáo riêng trên các cặp cùng
+     triệu chứng (jump prefab/override, chest narrow/range, generate-range asset/code, reset-dead/reset-event). Giới hạn
+     cần ghi: phản ví dụ của bộ test này nêu tên object, lỗi ngoài đời thường không có.
 10. [ ] **Bước 5, phần còn lại của verifier keypoint:** inject state, sinh case từ seed, lời giải "ngây thơ" khi hiệu chỉnh.
     Xong khi đạt tiêu chí verifier của cổng 2 (bắt 100% mutant tập dev, nhận 100% lời giải đúng thay thế).
 11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`).
