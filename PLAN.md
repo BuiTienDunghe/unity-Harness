@@ -349,12 +349,21 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      của object đó, đọc từ file prefab bằng parser Python (vẫn đúng 7 tool, không chạy thêm C#). Mô tả tool đổi theo,
      nên kết quả Leaf-Unity trên coin-arena không còn so trực tiếp được với các lượt sau ngày này.
    - Ngưỡng thời gian của cổng 2 đổi thành thông lượng (`docs/go-no-go-proposal.md`, mục "Ngân sách thời gian").
-   - Chạy 2 episode cùng lúc **chưa dùng được**. Lần thử ngày 2026-12-07 (4 task dev, dừng sau 4 phút,
-     `phase0\runs\parallel-2026-12-07`): hai Editor cùng mở bridge ở cổng 6400 và `run_tests` của episode air-jump chạy
-     trên project của episode run-override (nó thấy đúng lỗi tốc độ chạy 10 của task kia); episode run-override thì gặp
-     "không reload được scene vì đang ở play mode". Ràng buộc 1 worker cho Leaf-Unity giữ nguyên. Muốn chạy song song
-     phải: gán cổng riêng cho từng session trước khi mở Editor, và sau khi mở thì kiểm MCP server nói chuyện đúng Editor
-     của mình (so đường dẫn project) trước khi agent bắt đầu.
+   - Chạy 2 episode cùng lúc: lần thử đầu ngày 2026-12-07 (4 task dev, dừng sau 4 phút,
+     `phase0\runs\parallel-2026-12-07`) hỏng. Hai Editor cùng mở bridge ở cổng 6400 và `run_tests` của episode air-jump
+     chạy trên project của episode run-override (nó thấy đúng lỗi tốc độ chạy 10 của task kia); episode run-override thì
+     gặp "không reload được scene vì đang ở play mode". Đã sửa cùng ngày (`frognano/unity/session.py`): mỗi Editor được
+     gán trước một cổng riêng (6410–6499, qua file cổng theo hash project mà PortManager của bridge đọc) và một thư mục
+     status riêng (`UNITY_MCP_STATUS_DIR`, cả Editor lẫn MCP server đọc); harness đợi bridge báo "ready" đúng cổng đó, rồi
+     đọc `mcpforunity://project/info` để chắc MCP server nói chuyện đúng project của mình trước khi agent bắt đầu. Chấm
+     Unity cũng chạy song song được (`unity_grading.workers`; lời giải mẫu mỗi task vẫn chỉ chấm một lần). Kiểm lại đúng
+     cặp air-jump + run-override với 2 worker (`phase0\runs\parallel3-2026-12-07`): cổng 6410 và 6411, mỗi episode chỉ
+     thấy lỗi của mình, không kẹt play mode, hai lần chấm chạy cùng lúc; 537,5 giây cho 2 episode, tức 268,8 giây mỗi
+     episode (air-jump đạt 1, run-override 0). Lượt `parallel2` bị hủy vì code bị sửa lúc nó đang chạy (có ghi chú trong
+     thư mục của nó).
+   - P5 bắt đầu 2026-12-07 với Qwen3.5-4B (`phase0\runs\p5-2026-12-07`, 12 task dev × 3 seed, preset
+     `redrunner-unity-128k.yaml`); code của lượt chạy là HEAD cộng bản khác biệt lưu trong thư mục đó. Model thứ hai
+     chưa chốt.
 8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
    localization hit@k (tách code/asset, mức file và mức component/field).
    - Thiết kế chốt 2026-12-07 (làm sau P5). Harness luôn dựng lại phản hồi từ kết quả test, không chuyển nguyên văn

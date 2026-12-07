@@ -102,10 +102,11 @@ thời gian của episode (`max_total_time_sec`), để chạy song song không 
 ngày harness gửi seed sampling cho model (seed của lượt chạy cộng số thứ tự seed, giống nhau ở mọi điều kiện). Sampling
 trên GPU không tái lập từng bit, nên seed chỉ giúp các điều kiện khởi đầu giống nhau, không làm lần chạy lại y hệt.
 
-Chạy 2 episode cùng lúc chưa dùng được: lần thử ngày 2026-12-07 (4 task dev, `phase0/runs/parallel-2026-12-07`) cho thấy
-hai Editor cùng mở bridge ở cổng 6400 và tool của episode này chạy test trên project của episode kia. Lượt chạy đã dừng
-và không có số liệu nào được dùng. Leaf-Unity lại chỉ cho 1 worker cho tới khi mỗi session có cổng riêng và kiểm được
-MCP server nói chuyện đúng Editor của mình.
+Lần thử chạy 2 episode cùng lúc đầu tiên (2026-12-07, `phase0/runs/parallel-2026-12-07`) hỏng: hai Editor cùng mở bridge
+ở cổng 6400 và tool của episode này chạy test trên project của episode kia. Lượt đó đã dừng, không số liệu nào được
+dùng. Sau khi mỗi Editor có cổng và thư mục status riêng, và session kiểm MCP server nói chuyện đúng project của mình,
+cặp task đó chạy lại với 2 worker không còn lẫn (`phase0/runs/parallel3-2026-12-07`): 268,8 giây mỗi episode, kể cả
+phần chấm Unity chạy song song.
 
 ## Đã chốt gì so với bản đề xuất
 
