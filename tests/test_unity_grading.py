@@ -633,3 +633,43 @@ def test_cli_oracle_refuses_a_solution_outside_assets(tmp_path, monkeypatch):
     )
     with pytest.raises(SystemExit, match="t1: solution changes files outside Assets/"):
         cli.main()
+
+
+def test_a_solution_is_graded_once_when_episodes_ask_together(tmp_path, monkeypatch):
+    """unity_grading.workers > 1: two episodes of a task need its baseline."""
+    import threading
+    import time
+
+    calls = []
+
+    class Evaluator:
+        def grade(self, task_dir, assets, *, baseline, tag, evidence_dir):
+            calls.append(tag)
+            time.sleep(0.1)
+            return UnityGrade(status="graded", reward=1.0, outcomes={"T.A": "passed"})
+
+    monkeypatch.setattr(grading, "solved_assets", lambda task_dir, scratch: scratch)
+    monkeypatch.setattr(grading, "solution_passes", lambda grade, first=None: True)
+    baselines = grading.SolutionBaselines(
+        Evaluator(),
+        {"t1": tmp_path},
+        cache=tmp_path / "unity_baseline.json",
+        evidence=tmp_path / "evidence",
+    )
+    got = []
+    threads = [
+        threading.Thread(target=lambda: got.append(baselines.get("t1")))
+        for _ in range(3)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert calls == ["solution-0"] and got == [{"T.A": "passed"}] * 3
+
+
+def test_grading_workers_are_read_and_checked():
+    assert UnityGradingConfig.from_dict({}).workers == 1
+    assert UnityGradingConfig.from_dict({"workers": 3}).workers == 3
+    with pytest.raises(ValueError, match="workers"):
+        UnityGradingConfig.from_dict({"workers": 0})

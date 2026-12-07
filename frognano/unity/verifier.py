@@ -28,8 +28,9 @@ and the runner treats the attempt as failed, like any infrastructure error,
 and tries again. After the last attempt the episode's row in results.jsonl has
 status "failed", and its error lines start with "UnityVerifierError".
 
-One Unity grade runs at a time in a process (one Editor at a time, as for
-scripts/unity_grade.py), also when jobs run in parallel.
+Up to `unity_grading.workers` Unity grades run at once in a process (one
+Editor each; 1 by default, as for scripts/unity_grade.py). A task's reference
+solution is still graded once: SolutionBaselines locks per task.
 """
 
 from __future__ import annotations
@@ -79,7 +80,8 @@ class _RunGrader:
     task_dirs: dict[str, Path] = field(default_factory=dict)
 
 
-_lock = threading.Lock()
+_lock = threading.Lock()  # creating a run's grader, recording task folders
+_slots: dict[int, threading.Semaphore] = {}  # per run: grades at once
 _graders: dict[int, _RunGrader] = {}
 
 
@@ -108,6 +110,10 @@ def unity_reward(
         with _lock:
             grader = _run_grader(config)
             grader.task_dirs[instance_id] = Path(str(task["tests_dir"])).parent
+            slots = _slots.setdefault(
+                id(config), threading.Semaphore(config.unity_grading.workers)
+            )
+        with slots:
             row = grading.grade_episode(
                 grader.evaluator,
                 output_dir,

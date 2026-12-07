@@ -31,9 +31,11 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
@@ -50,6 +52,7 @@ from frognano.unity.kept_assets import restore_assets
 from frognano.unity.session import find_editor, kill_tree, remove_path, short_name
 
 logger = logging.getLogger(__name__)
+_SEED_SAVE_LOCK = threading.Lock()
 
 _SKIP = shutil.ignore_patterns("Assets", "Library", "Temp", "Logs", "obj", ".git")
 _OUTCOMES = {
@@ -391,8 +394,18 @@ class UnityEvaluator:
             return
         if grade.status != "graded" or grade.compile_errors:
             return  # do not seed later projects from a failed import
-        try:
-            copy_library_seed(library, seed)
-        except OSError:
-            logger.warning("Could not save the evaluator Library seed", exc_info=True)
-            shutil.rmtree(seed, ignore_errors=True)
+        # Several grades may finish together (unity_grading.workers): one saves
+        # the seed, through a temporary folder, so no project copies half of one.
+        with _SEED_SAVE_LOCK:
+            if seed.exists():
+                return
+            partial = seed.with_name(f"{seed.name}.partial-{os.getpid()}")
+            try:
+                shutil.rmtree(partial, ignore_errors=True)
+                copy_library_seed(library, partial)
+                partial.rename(seed)
+            except OSError:
+                logger.warning(
+                    "Could not save the evaluator Library seed", exc_info=True
+                )
+                shutil.rmtree(partial, ignore_errors=True)

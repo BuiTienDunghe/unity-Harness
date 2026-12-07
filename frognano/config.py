@@ -248,6 +248,11 @@ class UnityGradingConfig:
     # baseline.json from `scripts/unity_grade.py oracle`. None: grade each
     # task's reference solution once, cached in <output_dir>/unity_baseline.json.
     baseline: Path | None = None
+    # Unity grades that may run at once in a process (one Editor each), for a
+    # task whose verifier is Unity: episodes that end together are graded
+    # together. 3 Editors at once gave the same results as one at a time in
+    # the P3 gate (2026-12-05).
+    workers: int = 1
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityGradingConfig":
@@ -263,9 +268,12 @@ class UnityGradingConfig:
             editor_path=_optional_string(value.get("editor_path")),
             timeout_sec=int(value.get("timeout_sec", default.timeout_sec)),
             baseline=Path(baseline) if baseline else None,
+            workers=int(value.get("workers", default.workers)),
         )
         if config.timeout_sec <= 0:
             raise ValueError("unity_grading.timeout_sec must be positive")
+        if config.workers <= 0:
+            raise ValueError("unity_grading.workers must be positive")
         return config
 
 

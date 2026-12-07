@@ -32,6 +32,7 @@ import logging
 import re
 import shutil
 import tempfile
+import threading
 import time
 import uuid
 from collections.abc import Callable, Collection, Iterable, Mapping
@@ -228,11 +229,21 @@ class SolutionBaselines(Baselines):
         self.cache = cache
         self.evidence = evidence
         self.attempts = attempts
+        # Episodes graded at once (unity_grading.workers) may ask for the same
+        # task: its solution is graded by the first, the others wait for it.
+        self._guard = threading.Lock()
+        self._task_locks: dict[str, threading.Lock] = {}
 
     def unavailable(self, task: str) -> bool:
         return task in self.problems
 
     def get(self, task: str) -> dict[str, str] | None:
+        with self._guard:
+            lock = self._task_locks.setdefault(task, threading.Lock())
+        with lock:
+            return self._get(task)
+
+    def _get(self, task: str) -> dict[str, str] | None:
         if task in self.known or task in self.problems:
             return self.known.get(task)
         try:
@@ -243,8 +254,9 @@ class SolutionBaselines(Baselines):
                     + json.dumps(brief(grade.to_dict()))
                 )
                 return None
-            self.known[task] = dict(grade.outcomes)
-            write_baselines(self.cache, self.known)
+            with self._guard:
+                self.known[task] = dict(grade.outcomes)
+                write_baselines(self.cache, self.known)
         except Exception as exc:  # noqa: BLE001 - becomes the episodes' rows
             logger.warning("Reference solution of %s not graded", task, exc_info=True)
             self.problems[task] = (
