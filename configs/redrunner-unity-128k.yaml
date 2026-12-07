@@ -3,12 +3,15 @@
 #
 # Settings shared with configs/coin-arena-unity-128k.yaml are copied from it.
 # What differs, and why:
-#   - one episode at a time for now. Two at once (max_workers: 2, with at most
-#     one model request in flight, model.max_concurrent_requests: 1) was the
-#     plan, but in the check of 2026-12-07 one episode's tools reached the
-#     other episode's Editor (both bridges on port 6400). The cap stays set:
-#     with one worker it changes nothing, and the time a request waits for its
-#     turn is left out of max_total_time_sec once workers can be raised;
+#   - two episodes run at once (max_workers: 2) and the harness sends at most
+#     one model request at a time (model.max_concurrent_requests: 1): while one
+#     episode waits for its Unity Editor, compiles, runs PlayMode tests or is
+#     graded, the other uses the GPU. The time a request waits for its turn is
+#     left out of max_total_time_sec, so running two at once does not change
+#     which episodes time out. Each Editor has its own bridge port and status
+#     folder, and a session checks that its MCP server reaches its own project
+#     (frognano/unity/session.py; checked 2026-12-07,
+#     phase0/runs/parallel3-2026-12-07: 268.8 s per episode, both graded);
 #   - a sampling seed is sent (model.send_seed): the run's seed plus the seed
 #     index, the same in every condition;
 #   - the project is RedRunner: scene Assets/Scenes/Play.unity, and every task
@@ -41,7 +44,7 @@ runtime: docker
 num_tasks: null
 seed: 42
 seeds_per_task: 3
-max_workers: 1
+max_workers: 2
 max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
@@ -81,6 +84,8 @@ unity_grading:
   library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval/_seed-{project}
   timeout_sec: 900
   baseline: null
+  # Grades of episodes that end together run at once (one Editor each).
+  workers: 2
 
 model:
   name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
