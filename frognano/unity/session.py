@@ -22,6 +22,7 @@ import logging
 import os
 import queue
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -77,6 +78,55 @@ MCP_ENV = {
     "UNITY_MCP_ALLOW_BATCH": "1",
     "UNITY_MCP_DISABLE_FOCUS_NUDGE": "1",
 }
+
+# Several Editors at once (2026-12-07). Left alone, every bridge starts on port
+# 6400 and moves when it finds the port taken, and every MCP server reads the
+# status files of all Editors in ~/.unity-mcp: in the check of that day one
+# episode's run_tests ran another episode's project. So each Editor is given a
+# port before it starts (a per-project port file, read by the bridge's
+# PortManager) and a status folder of its own (UNITY_MCP_STATUS_DIR, read by
+# the bridge and by its MCP server), and a session checks that its MCP server
+# reaches its own project before the agent starts.
+PORT_RANGE = range(6410, 6500)
+_ports_lock = threading.Lock()
+_ports_taken: set[int] = set()
+
+
+def _port_free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def reserve_port() -> int:
+    """A loopback port no other Editor of this process uses and nothing holds."""
+    with _ports_lock:
+        for port in PORT_RANGE:
+            if port not in _ports_taken and _port_free(port):
+                _ports_taken.add(port)
+                return port
+    raise UnityError(f"no free port for the Unity bridge in {PORT_RANGE}")
+
+
+def release_port(port: int | None) -> None:
+    with _ports_lock:
+        _ports_taken.discard(port)
+
+
+def project_hash(data_path: str) -> str:
+    """The bridge's file-name hash of a project (PortManager.ComputeProjectHash)."""
+    return hashlib.sha1(data_path.encode("utf-8")).hexdigest()[:8]
+
+
+def same_path(a: str | Path, b: str | Path) -> bool:
+    def norm(value: str | Path) -> str:
+        return str(value).replace("\\", "/").rstrip("/").lower()
+
+    return norm(a) == norm(b)
+
 
 _BOOT_PACKAGE_JSON = {
     "name": BOOT_PACKAGE,
@@ -227,12 +277,44 @@ class UnityEditor:
         self.workspace = workspace
         self.config = config
         self.log_path = workspace.parent / f"{workspace.name}.editor.log"
+        self.status_dir = workspace.parent / f"{workspace.name}.mcp-status"
+        self.port: int | None = None
         self._process: subprocess.Popen[bytes] | None = None
+
+    @property
+    def data_path(self) -> str:
+        """Application.dataPath of the project, as the bridge spells it."""
+        return (self.workspace / "Assets").as_posix()
+
+    @property
+    def env(self) -> dict[str, str]:
+        """For the Editor and its MCP server: both read this status folder."""
+        return {**os.environ, **MCP_ENV, "UNITY_MCP_STATUS_DIR": str(self.status_dir)}
+
+    def _port_file(self) -> Path:
+        return (
+            Path.home()
+            / ".unity-mcp"
+            / f"unity-mcp-port-{project_hash(self.data_path)}.json"
+        )
 
     def start(self) -> None:
         editor = find_editor(self.config)
-        for stale in self._status_files():
-            stale.unlink(missing_ok=True)
+        shutil.rmtree(self.status_dir, ignore_errors=True)
+        self.status_dir.mkdir(parents=True, exist_ok=True)
+        self.port = reserve_port()
+        self._port_file().parent.mkdir(parents=True, exist_ok=True)
+        self._port_file().write_text(
+            json.dumps(
+                {
+                    "unity_port": self.port,
+                    "created_date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "project_path": self.data_path,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
         command = [
             str(editor),
             "-batchmode",
@@ -249,10 +331,12 @@ class UnityEditor:
             "-logFile",
             str(self.log_path),
         ]
-        logger.info("Starting Unity Editor on %s", self.workspace)
+        logger.info(
+            "Starting Unity Editor on %s (bridge port %s)", self.workspace, self.port
+        )
         self._process = subprocess.Popen(
             command,
-            env={**os.environ, **MCP_ENV},
+            env=self.env,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -264,7 +348,15 @@ class UnityEditor:
                     f"Unity Editor exited with code {self._process.returncode} "
                     f"before the bridge started:\n{self.log_tail()}"
                 )
-            if self._status_files():
+            ready = self._ready_status()
+            if ready is not None:
+                port = ready.get("unity_port")
+                if port != self.port:
+                    self.stop()
+                    raise UnityError(
+                        f"Unity bridge started on port {port}, not on its own "
+                        f"port {self.port}"
+                    )
                 return
             time.sleep(0.5)
         self.stop()
@@ -280,7 +372,7 @@ class UnityEditor:
         """Status files the bridge wrote for this project (ready or reloading)."""
         expected = (self.workspace / "Assets").resolve().as_posix().lower()
         found = []
-        for path in (Path.home() / ".unity-mcp").glob("unity-mcp-status-*.json"):
+        for path in self.status_dir.glob("unity-mcp-status-*.json"):
             try:
                 status = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
@@ -288,6 +380,17 @@ class UnityEditor:
             if str(status.get("project_path", "")).lower() == expected:
                 found.append(path)
         return found
+
+    def _ready_status(self) -> dict[str, Any] | None:
+        """This project's status once the bridge is listening, else None."""
+        for path in self._status_files():
+            try:
+                status = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if status.get("reason") == "ready" and not status.get("reloading"):
+                return status
+        return None
 
     def log_tail(self, lines: int = 25) -> str:
         try:
@@ -306,6 +409,11 @@ class UnityEditor:
             # would keep listing it as an instance.
             for stale in self._status_files():
                 remove_path(stale, attempts=6)
+            shutil.rmtree(self.status_dir, ignore_errors=True)
+            if self.port is not None:
+                self._port_file().unlink(missing_ok=True)
+                release_port(self.port)
+                self.port = None
 
     def _stop_process(self) -> None:
         process, self._process = self._process, None
@@ -485,10 +593,33 @@ class UnitySession:
                 "--default-instance",
                 self.workspace.name,
             ],
-            env={**os.environ, **MCP_ENV},
+            env=self.editor.env,
             errlog=self.workspace.parent / f"{self.workspace.name}.mcp.log",
             startup_timeout=self.config.start_timeout_sec,
         )
+        self._check_identity()
+
+    def _check_identity(self) -> None:
+        """Fail unless the MCP server reaches this session's own Editor."""
+        root = None
+        for attempt in range(5):
+            try:
+                answer = json.loads(
+                    self.client.read(
+                        "mcpforunity://project/info",
+                        timeout=self.config.tool_timeout_sec,
+                    )
+                )
+                root = (answer.get("data") or {}).get("projectRoot")
+            except Exception:  # noqa: BLE001 - retried, then reported below
+                logger.warning("project/info failed (attempt %s)", attempt + 1)
+            if root:
+                break
+            time.sleep(2 * (attempt + 1))
+        if not root or not same_path(root, self.workspace):
+            raise UnityError(
+                f"MCP server reached the Editor of {root!r}, not {self.workspace}"
+            )
 
     def call(self, name: str, arguments: dict[str, Any], *, timeout: float) -> str:
         if self.client is None:

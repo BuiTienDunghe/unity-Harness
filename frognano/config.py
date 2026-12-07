@@ -385,13 +385,11 @@ class EvalConfig:
         )
         if config.unity.enabled and config.runtime != "docker":
             raise ValueError("unity.enabled requires runtime: docker")
-        if config.unity.enabled and config.max_workers != 1:
-            # Two Leaf-Unity episodes at once talked to the wrong Editor: both
-            # bridges started on port 6400 and one episode's run_tests ran the
-            # other episode's project (check of 2026-12-07,
-            # phase0/runs/parallel-2026-12-07). Needs a port per session and a
-            # check that the MCP server reaches its own Editor first.
-            raise ValueError("unity.enabled requires max_workers: 1")
+        # Several Leaf-Unity episodes may run at once. The first try (check of
+        # 2026-12-07, phase0/runs/parallel-2026-12-07) reached the wrong Editor:
+        # both bridges started on port 6400. Each Editor now has its own port
+        # and status folder, and a session checks that its MCP server reaches
+        # its own project (frognano/unity/session.py).
         if (
             config.unity_grading.enabled
             and config.unity.enabled

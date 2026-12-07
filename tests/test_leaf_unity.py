@@ -78,12 +78,11 @@ def test_extension_is_off_by_default():
     assert LeafExtension.open(config, {}, "run") is None
 
 
-def test_unity_needs_docker_and_a_single_worker():
+def test_unity_needs_docker_and_allows_several_workers():
     with pytest.raises(ValueError, match="runtime: docker"):
         _config(unity={"enabled": True})
-    with pytest.raises(ValueError, match="max_workers"):
-        _config(unity={"enabled": True}, runtime="docker", max_workers=2)
-    assert _config(unity={"enabled": True}, runtime="docker").unity.enabled
+    config = _config(unity={"enabled": True}, runtime="docker", max_workers=2)
+    assert config.unity.enabled and config.max_workers == 2
 
 
 def test_turns_left_alone_adds_no_tools():
@@ -890,18 +889,103 @@ def test_stopping_the_editor_removes_its_status_file(tmp_path, monkeypatch):
     monkeypatch.setattr(unity_session.Path, "home", lambda: tmp_path)
     workspace = tmp_path / "ws" / "a1-run"
     (workspace / "Assets").mkdir(parents=True)
-    status_dir = tmp_path / ".unity-mcp"
-    status_dir.mkdir()
-    mine = status_dir / "unity-mcp-status-aaaa.json"
-    other = status_dir / "unity-mcp-status-bbbb.json"
+    editor = unity_session.UnityEditor(workspace, UnityConfig())
+    editor.status_dir.mkdir()
+    mine = editor.status_dir / "unity-mcp-status-aaaa.json"
     mine.write_text(
         json.dumps({"project_path": (workspace / "Assets").resolve().as_posix()})
     )
+    shared = tmp_path / ".unity-mcp"
+    shared.mkdir()
+    other = shared / "unity-mcp-status-bbbb.json"
     other.write_text(json.dumps({"project_path": "C:/someone/else/Assets"}))
-    editor = unity_session.UnityEditor(workspace, UnityConfig())
     assert editor._status_files() == [mine]
     editor.stop()
-    assert not mine.exists() and other.exists()
+    assert not mine.exists() and not editor.status_dir.exists() and other.exists()
+
+
+def test_each_editor_gets_its_own_port_and_status_folder(tmp_path, monkeypatch):
+    """Two Editors at once reached each other's projects (2026-12-07)."""
+    monkeypatch.setattr(unity_session, "find_editor", lambda config: Path("Unity"))
+    monkeypatch.setattr(unity_session.Path, "home", lambda: tmp_path)
+    started = []
+
+    class Running:
+        returncode = None
+
+        def poll(self):
+            return None
+
+    def popen(command, *, env, **kwargs):
+        workspace = Path(command[command.index("-projectPath") + 1])
+        data_path = (workspace / "Assets").as_posix()
+        port_file = json.loads(
+            (
+                tmp_path
+                / ".unity-mcp"
+                / f"unity-mcp-port-{unity_session.project_hash(data_path)}.json"
+            ).read_text(encoding="utf-8")
+        )
+        assert port_file["project_path"] == data_path
+        status_dir = Path(env["UNITY_MCP_STATUS_DIR"])
+        (status_dir / "unity-mcp-status-x.json").write_text(
+            json.dumps(
+                {
+                    "unity_port": port_file["unity_port"],
+                    "reason": "ready",
+                    "reloading": False,
+                    "project_path": (workspace / "Assets").resolve().as_posix(),
+                }
+            )
+        )
+        started.append((workspace.name, port_file["unity_port"], status_dir))
+        return Running()
+
+    monkeypatch.setattr(unity_session.subprocess, "Popen", popen)
+    monkeypatch.setattr(unity_session, "kill_tree", lambda process: None)
+    editors = []
+    for name in ("a-run", "b-run"):
+        (tmp_path / "ws" / name / "Assets").mkdir(parents=True)
+        editor = unity_session.UnityEditor(tmp_path / "ws" / name, UnityConfig())
+        editor.start()
+        editors.append(editor)
+    (_, port_a, dir_a), (_, port_b, dir_b) = started
+    assert port_a != port_b and dir_a != dir_b
+    assert {port_a, port_b} <= set(unity_session.PORT_RANGE)
+    assert editors[0].env["UNITY_MCP_STATUS_DIR"] == str(dir_a)
+    for editor in editors:
+        port_file = editor._port_file()
+        editor.stop()
+        assert not port_file.exists() and editor.port is None
+    assert port_a not in unity_session._ports_taken
+
+
+def test_project_hash_matches_the_bridge():
+    # A status file written by the bridge on 2026-12-07 for this project.
+    path = (
+        "C:/Users/dungbt06/unity-harness/ue/s/rr-dev-a3-run-override-0-1-719579/Assets"
+    )
+    assert unity_session.project_hash(path) == "fd6b8959"
+
+
+def test_session_refuses_an_mcp_server_on_another_editor(tmp_path):
+    session = object.__new__(unity_session.UnitySession)
+    session.workspace = tmp_path / "ws" / "a-run"
+    session.config = UnityConfig(tool_timeout_sec=1)
+
+    class Client:
+        def __init__(self, root):
+            self.root = root
+
+        def read(self, uri, *, timeout):
+            assert uri == "mcpforunity://project/info"
+            return json.dumps({"success": True, "data": {"projectRoot": self.root}})
+
+    session.client = Client(str(session.workspace).replace("\\", "/").upper())
+    session._check_identity()
+    session.client = Client(str(tmp_path / "ws" / "b-run"))
+    with pytest.raises(unity_session.UnityError, match="not"):
+        session._check_identity()
 
 
 def test_docker_runtime_mounts_task_volumes(monkeypatch):
