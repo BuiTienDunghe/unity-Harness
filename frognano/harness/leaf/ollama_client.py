@@ -46,15 +46,23 @@ on /v1 for both models; ``think: false`` is ignored there) and the second answer
 is the one Leaf sees. The cut answer is dropped, not added to the history; each
 cut-off is kept in ``thinking_cutoffs``. Every other turn, including the next
 one, is asked with thinking as configured. A turn cut again is returned as it is.
+``max_thinking_cutoffs`` caps how many turns an episode may rescue this way, so a
+stuck episode cannot burn ``max_tokens_per_turn`` on every step. With
+``abort_thinking_loop`` or ``thinking_budget_chars`` set, thinking turns are
+streamed and closed early as soon as a degenerate repetition spiral or the
+character budget is reached, before ``max_tokens_per_turn`` tokens are spent.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import subprocess
 import threading
 import time
+from collections import Counter
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 
 from frognano.harness.leaf.agent import LeafConfig, OpenAIChatClient, _is_length_finish
@@ -73,10 +81,46 @@ logger = logging.getLogger(__name__)
 _gates: dict[int, threading.Semaphore] = {}
 _gates_lock = threading.Lock()
 _THERMAL_POLL_SEC = 10.0
+_STREAM_CHECK_STEP_CHARS = 512
+_BACKTRACK_RE = re.compile(
+    r"\b(?:wait(?=[,.\s])|actually(?=[,.\s])|hmm+\b|let me reconsider\b|no,\s*wait\b)",
+    re.IGNORECASE,
+)
 # Scheduled rests, shared by every client of the process: when the current
 # working period began (None until the first request).
 _duty_lock = threading.Lock()
 _duty = {"since": None}
+
+
+def detect_thinking_loop(text: str) -> str | None:
+    """Identify a degenerate thinking loop from its accumulated reasoning text.
+
+    Thresholds were calibrated on the 2,205 normal turns and 36 pure-thinking
+    cut-off turns of P5 (0.25-0.30% false-positive rate on normal turns; catches
+    87.5% of Qwen cut-offs with 68% token savings and 40% of Spark cut-offs early):
+    1. Exact duplicate paragraph (>= 50 chars) repeated >= 6 times in the last 8k chars.
+    2. Sliding 60-char n-gram uniqueness < 45% across the trailing 3k chars.
+    3. Severe self-doubt spiral: >= 90 backtrack markers after 16k chars.
+    """
+    length = len(text)
+    if length < 6000:
+        return None
+    tail_paras = [
+        line.strip() for line in text[-8000:].splitlines() if len(line.strip()) >= 50
+    ]
+    if tail_paras and Counter(tail_paras).most_common(1)[0][1] >= 6:
+        return "duplicate_paragraph"
+    tail_window = text[-3000:]
+    if len(tail_window) >= 2400:
+        windows = [
+            tail_window[index : index + 60]
+            for index in range(0, len(tail_window) - 60, 20)
+        ]
+        if windows and len(set(windows)) / len(windows) < 0.45:
+            return "ngram_loop"
+    if length >= 16000 and len(_BACKTRACK_RE.findall(text)) >= 90:
+        return "backtrack_spiral"
+    return None
 
 
 def gpu_temperature() -> int | None:
@@ -119,6 +163,9 @@ class OllamaChatClient(OpenAIChatClient):
     rest_every_min: float | None = None
     rest_min: float | None = None
     retry_thinking_cutoff: bool = False
+    max_thinking_cutoffs: int | None = None
+    abort_thinking_loop: bool = False
+    thinking_budget_chars: int | None = None
     turns: int = 0
     # A tuple here, so no list is shared between clients; each client gets its own.
     thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
@@ -133,11 +180,17 @@ class OllamaChatClient(OpenAIChatClient):
         rest_every_min: float | None = None,
         rest_min: float | None = None,
         retry_thinking_cutoff: bool = False,
+        max_thinking_cutoffs: int | None = None,
+        abort_thinking_loop: bool = False,
+        thinking_budget_chars: int | None = None,
     ) -> None:
         super().__init__(config)
         self.rest_every_min = rest_every_min
         self.rest_min = rest_min
         self.retry_thinking_cutoff = bool(retry_thinking_cutoff)
+        self.max_thinking_cutoffs = max_thinking_cutoffs
+        self.abort_thinking_loop = bool(abort_thinking_loop)
+        self.thinking_budget_chars = thinking_budget_chars
         self.turns = 0
         self.thinking_cutoffs = []
         self._gate = _shared_gate(max_concurrent_requests)
@@ -199,6 +252,13 @@ class OllamaChatClient(OpenAIChatClient):
             self.config, extra_body={**(self.config.extra_body or {}), "seed": seed}
         )
 
+    def _can_retry_cutoff(self) -> bool:
+        if not self.retry_thinking_cutoff:
+            return False
+        if self.max_thinking_cutoffs is None:
+            return True
+        return len(self.thinking_cutoffs) < self.max_thinking_cutoffs
+
     def complete(
         self,
         messages: list[dict[str, Any]],
@@ -206,19 +266,25 @@ class OllamaChatClient(OpenAIChatClient):
         tools: list[dict[str, Any]],
     ) -> Any:
         self.turns += 1
-        response = self._request(messages, tools)
-        if not self.retry_thinking_cutoff or not self._cut_while_thinking(response):
+        can_retry = self._can_retry_cutoff()
+        response, early_abort = self._request(
+            messages, tools, allow_budget_abort=can_retry
+        )
+        if not can_retry or (
+            early_abort is None and not self._cut_while_thinking(response)
+        ):
             return response
         cut = response
-        response = self._request(messages, tools, thinking=False)
-        record = _cutoff_record(self.turns, cut, response)
+        response, _ = self._request(messages, tools, thinking=False)
+        record = _cutoff_record(self.turns, cut, response, early_abort=early_abort)
         self.thinking_cutoffs = [*self.thinking_cutoffs, record]
         logger.warning(
-            "Turn %d spent %s tokens thinking (%d chars) with no answer; "
+            "Turn %d spent %s tokens thinking (%d chars%s) with no answer; "
             "asked again with thinking off: %d tool call(s)%s",
             self.turns,
             record["completion_tokens"],
             record["reasoning_chars"],
+            f", aborted: {early_abort}" if early_abort else "",
             record["retry_tool_calls"],
             ", cut again" if record["retry_cut"] else "",
         )
@@ -250,13 +316,151 @@ class OllamaChatClient(OpenAIChatClient):
                 return False
         return True
 
+    def _should_stream(self, *, thinking: bool, allow_budget_abort: bool) -> bool:
+        if not thinking:
+            return False
+        if self.abort_thinking_loop:
+            return True
+        return bool(allow_budget_abort and self.thinking_budget_chars)
+
+    def _create_stream(
+        self, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]]
+    ) -> Any:
+        kwargs: dict[str, Any] = {
+            "model": self.config.model,
+            "messages": messages,
+            "tools": tools,
+            "tool_choice": "auto",
+            "temperature": self.config.temperature,
+            "parallel_tool_calls": self.config.parallel_tool_calls,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+        }
+        if self.config.max_tokens_per_turn is not None:
+            kwargs["max_completion_tokens"] = self.config.max_tokens_per_turn
+        if self.config.extra_body:
+            kwargs["extra_body"] = self.config.extra_body
+        return self.client.chat.completions.create(**kwargs)
+
+    def _complete_stream(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        tools: list[dict[str, Any]],
+        allow_budget_abort: bool,
+    ) -> tuple[Any, str | None]:
+        stream = self._create_stream(messages, tools=tools)
+        reasoning_parts: list[str] = []
+        content_parts: list[str] = []
+        tool_calls_by_index: dict[int, dict[str, str]] = {}
+        finish_reason: str | None = None
+        usage: Any = None
+        reasoning_len = 0
+        next_check = _STREAM_CHECK_STEP_CHARS
+        early_abort: str | None = None
+        budget = self.thinking_budget_chars if allow_budget_abort else None
+
+        try:
+            for chunk in stream:
+                chunk_usage = getattr(chunk, "usage", None)
+                if chunk_usage is not None:
+                    usage = chunk_usage
+                choices = getattr(chunk, "choices", None) or []
+                if not choices:
+                    continue
+                choice = choices[0]
+                if getattr(choice, "finish_reason", None):
+                    finish_reason = choice.finish_reason
+                delta = getattr(choice, "delta", None)
+                if delta is None:
+                    continue
+                piece_reasoning = getattr(delta, "reasoning_content", None) or getattr(
+                    delta, "reasoning", None
+                )
+                if piece_reasoning:
+                    text = str(piece_reasoning)
+                    reasoning_parts.append(text)
+                    reasoning_len += len(text)
+                piece_content = getattr(delta, "content", None)
+                if piece_content:
+                    content_parts.append(str(piece_content))
+                for call_delta in getattr(delta, "tool_calls", None) or []:
+                    idx = int(getattr(call_delta, "index", 0) or 0)
+                    slot = tool_calls_by_index.setdefault(
+                        idx, {"id": "", "name": "", "arguments": ""}
+                    )
+                    if getattr(call_delta, "id", None):
+                        slot["id"] += str(call_delta.id)
+                    fn = getattr(call_delta, "function", None)
+                    if fn is not None:
+                        if getattr(fn, "name", None):
+                            slot["name"] += str(fn.name)
+                        if getattr(fn, "arguments", None):
+                            slot["arguments"] += str(fn.arguments)
+
+                if not content_parts and not tool_calls_by_index:
+                    if budget is not None and reasoning_len >= budget:
+                        early_abort = "thinking_budget"
+                        finish_reason = "length"
+                        break
+                    if self.abort_thinking_loop and reasoning_len >= next_check:
+                        next_check = reasoning_len + _STREAM_CHECK_STEP_CHARS
+                        reason = detect_thinking_loop("".join(reasoning_parts))
+                        if reason is not None:
+                            early_abort = reason
+                            finish_reason = "length"
+                            break
+        finally:
+            close_fn = getattr(stream, "close", None)
+            if callable(close_fn):
+                try:
+                    close_fn()
+                except Exception:  # noqa: BLE001
+                    pass
+
+        assembled_calls = [
+            SimpleNamespace(
+                id=slot["id"] or f"call_{idx}",
+                type="function",
+                function=SimpleNamespace(
+                    name=slot["name"], arguments=slot["arguments"]
+                ),
+            )
+            for idx, slot in sorted(tool_calls_by_index.items())
+            if slot["name"]
+        ]
+        reasoning_text = "".join(reasoning_parts)
+        message = SimpleNamespace(
+            role="assistant",
+            content="".join(content_parts),
+            reasoning=reasoning_text or None,
+            reasoning_content=reasoning_text or None,
+            tool_calls=assembled_calls or None,
+        )
+        # If aborted early before completion_tokens reached max_tokens_per_turn,
+        # keep usage=None on the cut response so LeafAgent._length_exit_reason
+        # classifies an un-retried cut as max_tokens_per_turn rather than
+        # max_context_len.
+        effective_usage = None if early_abort is not None else usage
+        response = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=message,
+                    finish_reason=finish_reason or "stop",
+                )
+            ],
+            usage=effective_usage,
+        )
+        return response, early_abort
+
     def _request(
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         *,
         thinking: bool = True,
-    ) -> Any:
+        allow_budget_abort: bool = False,
+    ) -> tuple[Any, str | None]:
         asked = time.monotonic()
         if self._gate is not None:
             self._gate.acquire()
@@ -269,6 +473,7 @@ class OllamaChatClient(OpenAIChatClient):
         started = time.monotonic()
         self.queue_wait_sec += started - asked
         config = None
+        early_abort: str | None = None
         try:
             if not thinking:
                 # For this request only; restored below whatever happens.
@@ -280,7 +485,15 @@ class OllamaChatClient(OpenAIChatClient):
                         "reasoning_effort": "none",
                     },
                 )
-            response = super().complete(_outgoing(messages), tools=tools)
+            outgoing = _outgoing(messages)
+            if self._should_stream(
+                thinking=thinking, allow_budget_abort=allow_budget_abort
+            ):
+                response, early_abort = self._complete_stream(
+                    outgoing, tools=tools, allow_budget_abort=allow_budget_abort
+                )
+            else:
+                response = super().complete(outgoing, tools=tools)
         except Exception as exc:
             if is_ollama_context_overflow(exc):
                 raise ContextLengthExceededError(
@@ -300,10 +513,12 @@ class OllamaChatClient(OpenAIChatClient):
             reasoning = getattr(message, "reasoning", None)
             if reasoning:
                 setattr(message, "reasoning_content", reasoning)
-        return response
+        return response, early_abort
 
 
-def _cutoff_record(turn: int, cut: Any, retry: Any) -> dict[str, Any]:
+def _cutoff_record(
+    turn: int, cut: Any, retry: Any, *, early_abort: str | None = None
+) -> dict[str, Any]:
     """What a thinking cut-off cost and what asking again gave."""
     message = cut.choices[0].message
     reasoning = getattr(message, "reasoning_content", None) or ""
@@ -311,7 +526,7 @@ def _cutoff_record(turn: int, cut: Any, retry: Any) -> dict[str, Any]:
     retry_message = (
         getattr(retry_choices[0], "message", None) if retry_choices else None
     )
-    return {
+    record: dict[str, Any] = {
         "turn": turn,
         "completion_tokens": getattr(
             getattr(cut, "usage", None), "completion_tokens", None
@@ -321,6 +536,9 @@ def _cutoff_record(turn: int, cut: Any, retry: Any) -> dict[str, Any]:
         "retry_content_chars": len(str(getattr(retry_message, "content", None) or "")),
         "retry_cut": bool(retry_choices) and _is_length_finish(retry_choices[0]),
     }
+    if early_abort is not None:
+        record["early_abort"] = early_abort
+    return record
 
 
 def is_ollama_context_overflow(error: Exception) -> bool:

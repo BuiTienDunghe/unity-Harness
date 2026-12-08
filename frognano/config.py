@@ -60,6 +60,9 @@ class ModelConfig:
     # (no text, no tool call) is asked once more with thinking off, instead of
     # ending the episode; see frognano/harness/leaf/ollama_client.py.
     retry_thinking_cutoff: bool = False
+    max_thinking_cutoffs: int | None = None
+    abort_thinking_loop: bool = False
+    thinking_budget_chars: int | None = None
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -68,6 +71,12 @@ class ModelConfig:
         if not name or not base_url:
             raise ValueError("model.name and model.base_url are required")
         max_tokens = value.get("max_tokens_per_turn", DEFAULT_MAX_TOKENS_PER_TURN)
+        max_cutoffs = _positive_or_none(
+            value.get("max_thinking_cutoffs"), "model.max_thinking_cutoffs"
+        )
+        budget_chars = _positive_or_none(
+            value.get("thinking_budget_chars"), "model.thinking_budget_chars"
+        )
         return cls(
             name=name,
             base_url=base_url.rstrip("/"),
@@ -93,6 +102,9 @@ class ModelConfig:
             rest_every_min=_optional_float(value.get("rest_every_min")),
             rest_min=_optional_float(value.get("rest_min")),
             retry_thinking_cutoff=_flag(value.get("retry_thinking_cutoff")),
+            max_thinking_cutoffs=max_cutoffs,
+            abort_thinking_loop=_flag(value.get("abort_thinking_loop")),
+            thinking_budget_chars=budget_chars,
         )
 
 
@@ -199,11 +211,21 @@ class UnityConfig:
     # Copy the episode's final Assets/ next to its trajectory, so the result
     # can be graded again later (for example by a real Unity Editor).
     keep_assets: bool = True
+    # Structured feedback condition for run_tests: None (legacy/P5 output), or
+    # one of F0, F1, F2, F3, F4 (PLAN.md, Experimental Design).
+    feedback: str | None = None
+    localize_top_k: int = 5
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
         default = cls()
         seed = _optional_string(value.get("library_seed"))
+        feedback_raw = _optional_string(value.get("feedback"))
+        feedback = feedback_raw.upper() if feedback_raw else None
+        if feedback is not None and feedback not in ("F0", "F1", "F2", "F3", "F4"):
+            raise ValueError(
+                f"unity.feedback must be one of F0..F4 or empty, got {feedback_raw!r}"
+            )
         config = cls(
             enabled=bool(value.get("enabled", False)),
             editor_path=_optional_string(value.get("editor_path")),
@@ -225,8 +247,15 @@ class UnityConfig:
                 str(item) for item in value.get("container_remove") or ()
             ),
             keep_assets=bool(value.get("keep_assets", True)),
+            feedback=feedback,
+            localize_top_k=int(value.get("localize_top_k", default.localize_top_k)),
         )
-        for name in ("start_timeout_sec", "tool_timeout_sec", "test_timeout_sec"):
+        for name in (
+            "start_timeout_sec",
+            "tool_timeout_sec",
+            "test_timeout_sec",
+            "localize_top_k",
+        ):
             if getattr(config, name) <= 0:
                 raise ValueError(f"unity.{name} must be positive")
         for path in config.container_remove:
@@ -469,6 +498,15 @@ def _optional_int(value: Any) -> int | None:
     if value in (None, ""):
         return None
     return int(value)
+
+
+def _positive_or_none(value: Any, field_name: str) -> int | None:
+    if value in (None, "", 0, "0"):
+        return None
+    parsed = int(value)
+    if parsed <= 0:
+        raise ValueError(f"{field_name} must be positive when set")
+    return parsed
 
 
 def _flag(value: Any) -> bool:

@@ -656,9 +656,172 @@ def test_retry_thinking_cutoff_is_read_from_the_config(monkeypatch):
     from frognano.config import ModelConfig
 
     base = {"name": "m", "base_url": "http://h/v1"}
-    assert ModelConfig.from_dict(base).retry_thinking_cutoff is False
+    default_cfg = ModelConfig.from_dict(base)
+    assert default_cfg.retry_thinking_cutoff is False
+    assert default_cfg.max_thinking_cutoffs is None
+    assert default_cfg.abort_thinking_loop is False
+    assert default_cfg.thinking_budget_chars is None
     for text, value in (("true", True), ("false", False), ("", False), ("1", True)):
         config = ModelConfig.from_dict({**base, "retry_thinking_cutoff": text})
         assert config.retry_thinking_cutoff is value
+    configured = ModelConfig.from_dict(
+        {
+            **base,
+            "retry_thinking_cutoff": "true",
+            "max_thinking_cutoffs": "3",
+            "abort_thinking_loop": "1",
+            "thinking_budget_chars": "22000",
+        }
+    )
+    assert configured.max_thinking_cutoffs == 3
+    assert configured.abort_thinking_loop is True
+    assert configured.thinking_budget_chars == 22000
+    assert (
+        ModelConfig.from_dict(
+            {**base, "thinking_budget_chars": ""}
+        ).thinking_budget_chars
+        is None
+    )
     with pytest.raises(ValueError):
         ModelConfig.from_dict({**base, "retry_thinking_cutoff": "maybe"})
+    with pytest.raises(ValueError):
+        ModelConfig.from_dict({**base, "max_thinking_cutoffs": -1})
+
+
+def test_max_thinking_cutoffs_caps_rescues_per_episode(monkeypatch):
+    cut1 = _turn(finish="length", reasoning="a" * 400, completion=8192)
+    rescued1 = _turn(finish="tool_calls", tool_calls=CALL)
+    cut2 = _turn(finish="length", reasoning="b" * 400, completion=8192)
+    client, sent = _scripted_client(monkeypatch, [cut1, rescued1, cut2])
+    client.max_thinking_cutoffs = 1
+    assert client.complete([], tools=[]) is rescued1
+    assert len(client.thinking_cutoffs) == 1
+    # Second cut exceeds max_thinking_cutoffs=1, so it is returned without retry.
+    assert client.complete([], tools=[]) is cut2
+    assert len(sent) == 3 and len(client.thinking_cutoffs) == 1
+
+
+def test_detect_thinking_loop_variants():
+    from frognano.harness.leaf.ollama_client import detect_thinking_loop
+
+    assert detect_thinking_loop("short reasoning") is None
+    dup_line = "Checking JumpStrength on RedCharacter prefab instance now.\n"
+    assert detect_thinking_loop(dup_line * 140) == "duplicate_paragraph"
+    repeated_ngram = ("0123456789abcdef" * 8) * 35 + ("z" * 2500)
+    assert (
+        detect_thinking_loop("a" * 3500 + ("0123456789abcdef" * 4) * 50) == "ngram_loop"
+    )
+    spiral = " ".join(
+        f"Wait, step {idx} might use gravityScale {idx % 7} instead of {idx + 1}."
+        for idx in range(320)
+    )
+    assert len(spiral) >= 16000
+    assert detect_thinking_loop(spiral) == "backtrack_spiral"
+    assert repeated_ngram  # keep variable referenced
+
+
+def test_streaming_early_abort_and_normal_stream_assembly(monkeypatch):
+    from frognano.harness.leaf.agent import LeafAgent, LeafConfig
+
+    class FakeStream:
+        def __init__(self, chunks):
+            self._chunks = list(chunks)
+            self.closed = False
+
+        def __iter__(self):
+            for item in self._chunks:
+                if self.closed:
+                    break
+                yield item
+
+        def close(self):
+            self.closed = True
+
+    def chunk(
+        *, reasoning=None, content=None, tool_delta=None, finish=None, usage=None
+    ):
+        delta = SimpleNamespace(
+            reasoning=reasoning,
+            reasoning_content=None,
+            content=content,
+            tool_calls=tool_delta,
+        )
+        choices = (
+            [SimpleNamespace(delta=delta, finish_reason=finish)]
+            if (reasoning or content or tool_delta or finish)
+            else []
+        )
+        return SimpleNamespace(choices=choices, usage=usage)
+
+    # 1. Budget early-abort triggers stream.close() and non-thinking retry
+    stream1 = FakeStream([chunk(reasoning="x" * 600) for _ in range(10)])
+    streams = iter([stream1])
+    monkeypatch.setattr(
+        OllamaChatClient,
+        "_create_stream",
+        lambda self, messages, *, tools: next(streams),
+    )
+    rescued = _turn(finish="tool_calls", tool_calls=CALL)
+    monkeypatch.setattr(
+        "frognano.harness.leaf.agent.OpenAIChatClient.complete",
+        lambda self, messages, *, tools: rescued,
+    )
+    cfg = LeafConfig(
+        model="m",
+        base_url="http://h/v1",
+        api_key="k",
+        max_tokens_per_turn=8192,
+        max_context_tokens=65536,
+    )
+    client = OllamaChatClient(
+        cfg,
+        retry_thinking_cutoff=True,
+        max_thinking_cutoffs=1,
+        abort_thinking_loop=True,
+        thinking_budget_chars=1500,
+    )
+    out = client.complete([{"role": "user", "content": "hi"}], tools=[])
+    assert out is rescued
+    assert stream1.closed is True
+    assert client.thinking_cutoffs[0]["early_abort"] == "thinking_budget"
+    assert client.thinking_cutoffs[0]["reasoning_chars"] == 1800
+
+    # 2. Un-retried loop abort (cap reached) leaves usage=None so LeafAgent sees max_tokens_per_turn
+    dup = "Repeating identical reasoning paragraph over and over again here.\n"
+    stream2 = FakeStream([chunk(reasoning=dup * 20) for _ in range(8)])
+    # Also test normal streamed tool-call assembly on a fresh client
+    tc_delta = [
+        SimpleNamespace(
+            index=0,
+            id="call_9",
+            function=SimpleNamespace(name="Read", arguments='{"file_path":'),
+        ),
+        SimpleNamespace(
+            index=0,
+            id=None,
+            function=SimpleNamespace(name=None, arguments='"/app/a.cs"}'),
+        ),
+    ]
+    stream3 = FakeStream(
+        [
+            chunk(reasoning="brief thought"),
+            chunk(content="reading", tool_delta=[tc_delta[0]]),
+            chunk(tool_delta=[tc_delta[1]], finish="tool_calls"),
+            chunk(usage=SimpleNamespace(prompt_tokens=50, completion_tokens=20)),
+        ]
+    )
+    streams = iter([stream2, stream3])
+    unretried = client.complete([], tools=[])
+    assert stream2.closed is True
+    assert LeafAgent(cfg)._length_exit_reason(unretried) == "max_tokens_per_turn"
+
+    normal_client = OllamaChatClient(cfg, abort_thinking_loop=True)
+    assembled = normal_client.complete([], tools=[])
+    assert assembled.choices[0].finish_reason == "tool_calls"
+    assert assembled.choices[0].message.content == "reading"
+    assert assembled.choices[0].message.reasoning_content == "brief thought"
+    assert assembled.choices[0].message.tool_calls[0].function.name == "Read"
+    assert (
+        assembled.choices[0].message.tool_calls[0].function.arguments
+        == '{"file_path":"/app/a.cs"}'
+    )
