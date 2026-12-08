@@ -49,7 +49,9 @@ max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
 max_context_tokens: 122880
-max_total_time_sec: 1800
+# Raised via env var (for example 5400 on slower remote GPUs such as Colab T4)
+# so hardware speed does not truncate episodes before max_steps / max_context_tokens.
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-5400}
 resume: true
 resume_retry_error_contains: null
 
@@ -73,6 +75,9 @@ unity:
     - /usr/lib/leaf-unity/rut.pyz
     - /usr/lib/leaf-unity/HeadlessTestConfig.cs
   keep_assets: true
+  # Structured feedback condition (F0..F4); empty keeps the pre-F0-F4 P5 format.
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
 
 # Every RedRunner task is graded by Unity at the end of its episode (one grade
 # at a time per process, frognano/unity/verifier.py); `enabled` adds the
@@ -107,7 +112,12 @@ model:
   # Off for P5 (the baseline). On, a turn that spends all of
   # max_tokens_per_turn thinking is asked again with thinking off instead of
   # ending the episode (P5: 16/22 of Qwen's and 20/24 of Spark's failures).
+  # max_thinking_cutoffs caps rescues per episode; abort_thinking_loop and
+  # thinking_budget_chars stream thinking turns to stop degenerate loops early.
   retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
   temperature: 0.6
   max_tokens_per_turn: 8192
   timeout_sec: 1800

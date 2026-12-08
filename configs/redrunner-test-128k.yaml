@@ -1,0 +1,115 @@
+# Leaf-Unity on the 30 held-out RedRunner test tasks (Step 12, main experiment).
+#
+# Identical to configs/redrunner-unity-128k.yaml except `task_ids` selects the
+# 30 held-out `rr-test-*` tasks (families A1, A4, A5, C3, C4, CC, and M, disjoint
+# from the dev families A2, A3, C1, C2). Use `scripts/run_matrix.py` or set
+# FROGNANO_FEEDBACK=F0..F4 to run each feedback condition on the exact same
+# sampling seeds and infrastructure parameters.
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/redrunner}
+task_ids:
+  - rr-test-a1-chest-coin-ref
+  - rr-test-a1-coin-extra-collider
+  - rr-test-a1-groundcheck-ref
+  - rr-test-a1-saw-collider
+  - rr-test-a1-spike-collider
+  - rr-test-a4-chest-trigger
+  - rr-test-a4-coin-disabled
+  - rr-test-a4-generation-list
+  - rr-test-a4-saw-disabled
+  - rr-test-a4-saw-inactive
+  - rr-test-a4-start-coin-flag
+  - rr-test-a4-water-trigger
+  - rr-test-a5-chest-event
+  - rr-test-a5-ground-tag
+  - rr-test-c3-coin-collider
+  - rr-test-c3-mace-cleanup
+  - rr-test-c3-reset-dead
+  - rr-test-c3-reset-event
+  - rr-test-c3-saw-kill
+  - rr-test-c3-score-event
+  - rr-test-c3-terrain-reset
+  - rr-test-c3-water-die
+  - rr-test-c4-chest-ignore
+  - rr-test-c4-end-delay
+  - rr-test-cc-chest-param
+  - rr-test-cc-ground-layer
+  - rr-test-m-chest-water
+  - rr-test-m-list-saw
+  - rr-test-m-saw-coin
+  - rr-test-m-start-water-coin
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/redrunner-test-128k
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+max_workers: 2
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-5400}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval/_seed-{project}
+  timeout_sec: 900
+  baseline: null
+  workers: 2
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-72}
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

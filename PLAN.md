@@ -369,8 +369,9 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      episode). Lỗi chủ đạo là một lượt nghĩ hết 8 192 token rồi episode kết thúc (16/22 và 20/24 episode thất bại).
      Báo cáo: [docs/reports/p5-redrunner-pilot-report.md](docs/reports/p5-redrunner-pilot-report.md). Sau P5 harness
      có thêm `model.retry_thinking_cutoff` (mặc định tắt), chưa dùng trong lượt chạy nào.
-8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
-   localization hit@k (tách code/asset, mức file và mức component/field).
+8. [x] **Bước 3, phần còn lại (code xong trên nhánh `BTD`, 2026-12-08):** đưa F0–F4 vào Leaf-Unity (`frognano/harness/leaf_unity/feedback.py`,
+   `toolbox.py`, `extension.py`, `unity.feedback`) và bộ metric localization + phân tích trajectory (`localization_metrics.py`,
+   `analysis.py`, `report.py`, `scripts/report_experiment.py`).
    - Thiết kế chốt 2026-12-07 (làm sau P5). Harness luôn dựng lại phản hồi từ kết quả test, không chuyển nguyên văn
      dòng `KEYPOINT_FAILED {json}` cho agent ở điều kiện nào. Lỗi biên dịch hiện ở mọi điều kiện, kể cả F0.
      - F0: chỉ PASS hoặc FAIL, không có X/Y; `run_tests` không nhận `test_names`. Khe hở biết trước: agent có thể tự viết
@@ -379,8 +380,16 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      - F2: 3 trường có cấu trúc (điều kiện vi phạm, mong đợi so với thực tế, tick), giữ tên object runtime (telemetry hợp
        lệ, có từ F2 để F4 − F3 chỉ còn phần ánh xạ về asset); bỏ `state` và stack trace, trừ một dòng code game đầu tiên
        (`_first_project_frame`) khi test trượt vì exception.
-     - Đối chiếu định nghĩa F0–F4 của `legacy/unity-harness-pilot` để giữ thống nhất với coin-arena.
-9. [ ] **Bước 4, đồ thị code-asset**; F3 dùng đồ thị con chỉ có code, F4 dùng toàn bộ.
+     - Bổ sung chống overthinking trong `ollama_client.py`: trần số lần cứu mỗi episode (`max_thinking_cutoffs`) và cắt sớm
+       vòng lặp nghĩ qua streaming (`abort_thinking_loop`, `thinking_budget_chars`; hiệu chuẩn trên 2 241 lượt của P5 bắt
+       sớm 16/16 ca Qwen tiết kiệm 62,1% token thừa, 20/20 ca Spark tiết kiệm 33,8%).
+9. [x] **Bước 4, đồ thị code-asset (code xong trên nhánh `BTD`, 2026-12-08):** `frognano/harness/leaf_unity/code_asset_graph.py`
+   (SQLite, C# kế thừa + property→field + `.prefab`/`.unity`/`.asset`/`.anim`, lọc BFS reachability từ `Play.unity`, phân giải
+   override `PrefabInstance` kèm giá trị gốc prefab, cùng thuật toán Seed + Personalized PageRank cho F3 chỉ code và F4
+   code+asset) và script đo độc lập `scripts/eval_localization.py`.
+   - Kiểm offline trên 12 task `dev` (từ XML của cổng P3, không chạm 30 task `test`): nhóm lỗi asset `F4` đạt
+     `fine_hit@1` 66,7% (4/6), `fine_hit@3` 83,3% (5/6), `fine_hit@5` 100% (6/6) so với `F3` 0%; nhóm code giữ nguyên
+     `fine_hit@5` 66,7%; 6 task cặp cùng triệu chứng đạt `fine_hit@5` 100% (6/6).
    - Chốt 2026-12-07: push-based thay cho ba tool `search_entity` / `traverse_graph` / `retrieve_entity`. Sau mỗi lần
      `run_tests` trượt, harness tự truy vấn đồ thị từ thực thể trong phản ví dụ và stack trace, rồi thêm top-k ứng viên
      (kèm giá trị hiện tại của field) vào phản hồi. Giữ đúng 7 tool, F0–F4 chỉ khác nhau ở phản hồi sau `run_tests`.
@@ -388,11 +397,14 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
      55/64 lần ở coin-arena). Đo hit@k của bộ khoanh vùng offline, độc lập với agent, và báo cáo riêng trên các cặp cùng
      triệu chứng (jump prefab/override, chest narrow/range, generate-range asset/code, reset-dead/reset-event). Giới hạn
      cần ghi: phản ví dụ của bộ test này nêu tên object, lỗi ngoài đời thường không có.
-10. [ ] **Bước 5, phần còn lại của verifier keypoint:** inject state, sinh case từ seed, lời giải "ngây thơ" khi hiệu chỉnh.
-    Xong khi đạt tiêu chí verifier của cổng 2 (bắt 100% mutant tập dev, nhận 100% lời giải đúng thay thế).
-11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`).
-12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × tập test × 3 seed trong ngân sách 150 giờ PC, rồi báo cáo H0–H3.
-    Hướng C chỉ làm nếu giảng viên đồng ý cho dùng model lớn.
+10. [x] **Bước 5, kiểm chứng tiêu chí verifier của cổng 2 (kiểm toán từ cổng P3 bằng `scripts/check_verifier_gate.py`, 2026-12-08):**
+    trên `gate-final`, tập `dev` đạt GO (12/12 visible bắt mutant, 12/12 hidden từ chối bản lỗi 5 lần giống hệt, 12/12 lời giải
+    mẫu đạt, 11/11 lời giải đúng thay thế đạt, 12/12 cách sửa gần đúng/ngây thơ bị từ chối); toàn bộ 42 task đạt GO (42/42,
+    alt 33/33, near-miss 41/41).
+11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`; chạy bằng `scripts/run_matrix.py`
+    với `configs/redrunner-unity-128k.yaml`).
+12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với
+    `configs/redrunner-test-128k.yaml`, tổng hợp H0–H3 và Hướng B bằng `scripts/report_experiment.py`).
 
 ## Việc đang chờ quyết định
 
