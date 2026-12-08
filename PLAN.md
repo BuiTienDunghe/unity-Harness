@@ -364,6 +364,11 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
    - P5 bắt đầu 2026-12-07 với Qwen3.5-4B (`phase0\runs\p5-2026-12-07`, 12 task dev × 3 seed, preset
      `redrunner-unity-128k.yaml`); code của lượt chạy là HEAD cộng bản khác biệt lưu trong thư mục đó. Model thứ hai
      chưa chốt.
+   - P5 xong 2026-12-08 với Qwen3.5-4B và Spark-X2.6-4B (27/36 episode Spark chạy trên Colab T4 để GPU PC không quá
+     nóng): GO về sàn, trần, thất bại do harness và lỗi hạ tầng; NO-GO về thông lượng (346,7 và 891,6 giây mỗi
+     episode). Lỗi chủ đạo là một lượt nghĩ hết 8 192 token rồi episode kết thúc (16/22 và 20/24 episode thất bại).
+     Báo cáo: [docs/reports/p5-redrunner-pilot-report.md](docs/reports/p5-redrunner-pilot-report.md). Sau P5 harness
+     có thêm `model.retry_thinking_cutoff` (mặc định tắt), chưa dùng trong lượt chạy nào.
 8. [ ] **Bước 3, phần còn lại:** đưa F0–F2 của pilot cũ vào Leaf-Unity (phản hồi sau mỗi lần chạy test) và metric
    localization hit@k (tách code/asset, mức file và mức component/field).
    - Thiết kế chốt 2026-12-07 (làm sau P5). Harness luôn dựng lại phản hồi từ kết quả test, không chuyển nguyên văn
@@ -447,7 +452,8 @@ cũ trong image không xác minh được (lời giải mẫu cũng ra reward 0)
 
 - Báo cáo: [docs/reports/pilot-headless-report.md](docs/reports/pilot-headless-report.md),
   [docs/reports/phase0c-report.md](docs/reports/phase0c-report.md), [docs/reports/phase0d-report.md](docs/reports/phase0d-report.md),
-  [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md)
+  [docs/reports/coin-arena-baseline-report.md](docs/reports/coin-arena-baseline-report.md),
+  [docs/reports/p5-redrunner-pilot-report.md](docs/reports/p5-redrunner-pilot-report.md)
 - Paper chính: [FrogNano](https://arxiv.org/abs/2609.07925), [LocAgent](https://arxiv.org/abs/2503.09089),
   [Unity Insight](https://arxiv.org/abs/2609.27585), [GameGen-Verifier](https://arxiv.org/abs/2605.07442),
   [GameLogicBench](https://arxiv.org/abs/2609.21562), [Feedback That Backfires](https://arxiv.org/abs/2608.23651),
