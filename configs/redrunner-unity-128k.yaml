@@ -95,6 +95,15 @@ model:
   tokenizer: ${FROGNANO_TOKENIZER:-}
   max_concurrent_requests: 1
   send_seed: true
+  # No model request starts while the GPU is at 72 C or more; requests wait
+  # until it is down to 62 C (the GPU reached 83 C during P5 on 2026-12-07).
+  # The project owner chose this over fixed rests (rest_every_min/rest_min,
+  # left unset): rest only when the GPU nears its limit. The hold reads this
+  # PC's GPU, so when the model is served elsewhere (Colab, see
+  # scripts/colab/ollama_remote.ipynb) set FROGNANO_GPU_TEMP_PAUSE_C to an
+  # empty value to turn it off: other jobs on this GPU then do not stall the run.
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-72}
+  gpu_temp_resume_c: 62
   temperature: 0.6
   max_tokens_per_turn: 8192
   timeout_sec: 1800

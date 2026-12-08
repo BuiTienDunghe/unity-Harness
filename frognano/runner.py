@@ -270,6 +270,9 @@ def _run_job(
             timings["queue_wait_sec"] = round(
                 float(getattr(client, "queue_wait_sec", 0.0)), 2
             )
+            timings["thermal_wait_sec"] = round(
+                float(getattr(client, "thermal_wait_sec", 0.0)), 2
+            )
             if extension:
                 extension.annotate(trajectory)
             if trajectory["exit_reason"] == "cancelled":
@@ -427,6 +430,10 @@ def _create_agent(config: EvalConfig, leaf_config: LeafConfig) -> LeafAgent:
             client=OllamaChatClient(
                 leaf_config,
                 max_concurrent_requests=config.model.max_concurrent_requests,
+                gpu_temp_pause_c=config.model.gpu_temp_pause_c,
+                gpu_temp_resume_c=config.model.gpu_temp_resume_c,
+                rest_every_min=config.model.rest_every_min,
+                rest_min=config.model.rest_min,
             ),
         )
     return LeafAgent(leaf_config)

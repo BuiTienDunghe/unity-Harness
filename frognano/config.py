@@ -47,6 +47,15 @@ class ModelConfig:
     # Ollama client only. Send a sampling seed: the run's seed plus the
     # episode's seed index, the same in every condition.
     send_seed: bool = False
+    # Ollama client only. Hold model requests while the GPU is at or above
+    # gpu_temp_pause_c, until it is down to gpu_temp_resume_c (default: 10 C
+    # lower). None: no hold.
+    gpu_temp_pause_c: int | None = None
+    gpu_temp_resume_c: int | None = None
+    # Ollama client only. After rest_every_min minutes of sending requests, no
+    # request starts for rest_min minutes (a scheduled cool-down). None: none.
+    rest_every_min: float | None = None
+    rest_min: float | None = None
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -75,6 +84,10 @@ class ModelConfig:
                 else int(value["max_concurrent_requests"])
             ),
             send_seed=bool(value.get("send_seed", False)),
+            gpu_temp_pause_c=_optional_int(value.get("gpu_temp_pause_c")),
+            gpu_temp_resume_c=_optional_int(value.get("gpu_temp_resume_c")),
+            rest_every_min=_optional_float(value.get("rest_every_min")),
+            rest_min=_optional_float(value.get("rest_min")),
         )
 
 
@@ -445,6 +458,18 @@ def _choice(value: Any, default: str, allowed: tuple[str, ...]) -> str:
 def _optional_string(value: Any) -> str | None:
     text = str(value or "").strip()
     return text or None
+
+
+def _optional_int(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    return int(value)
+
+
+def _optional_float(value: Any) -> float | None:
+    if value in (None, ""):
+        return None
+    return float(value)
 
 
 def _resolve_image_digest_lock(value: str) -> Path:

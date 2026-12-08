@@ -485,3 +485,63 @@ def test_ollama_client_counts_queue_wait_and_sends_a_seed(monkeypatch):
     assert waited >= 0.03 and first.llm_sec >= 0.04
     assert _queue_wait(first) == first.queue_wait_sec
     assert _queue_wait(object()) == 0.0
+
+
+def test_ollama_client_holds_requests_while_the_gpu_is_hot(monkeypatch):
+    from frognano.harness.leaf import ollama_client
+    from frognano.harness.leaf.agent import LeafConfig
+
+    readings = iter([80, 75, 70, 61, 50])
+    monkeypatch.setattr(ollama_client, "gpu_temperature", lambda: next(readings))
+    monkeypatch.setattr(ollama_client, "_THERMAL_POLL_SEC", 0.01)
+    monkeypatch.setattr(
+        "frognano.harness.leaf.agent.OpenAIChatClient.complete",
+        lambda self, messages, *, tools: SimpleNamespace(choices=[]),
+    )
+    config = LeafConfig(model="m", base_url="http://h/v1", api_key="k")
+    client = OllamaChatClient(config, gpu_temp_pause_c=72, gpu_temp_resume_c=62)
+    client.complete([], tools=[])
+    assert next(readings) == 50  # 80 held, waited through 75 and 70, went at 61
+    assert client.thermal_wait_sec > 0
+    assert client.queue_wait_sec >= client.thermal_wait_sec
+    cool = OllamaChatClient(config, gpu_temp_pause_c=72)
+    assert cool.gpu_temp_resume_c == 62
+    monkeypatch.setattr(ollama_client, "gpu_temperature", lambda: 60)
+    cool.complete([], tools=[])
+    assert cool.thermal_wait_sec == 0.0
+    off = OllamaChatClient(config)
+    monkeypatch.setattr(ollama_client, "gpu_temperature", lambda: 99)
+    off.complete([], tools=[])
+    assert off.thermal_wait_sec == 0.0
+
+
+def test_ollama_client_takes_scheduled_rests(monkeypatch):
+    from frognano.harness.leaf import ollama_client
+    from frognano.harness.leaf.agent import LeafConfig
+
+    clock = {"t": 1000.0}
+    slept = []
+    monkeypatch.setattr(ollama_client.time, "monotonic", lambda: clock["t"])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        clock["t"] += seconds
+
+    monkeypatch.setattr(ollama_client.time, "sleep", sleep)
+    monkeypatch.setitem(ollama_client._duty, "since", None)
+    monkeypatch.setattr(
+        "frognano.harness.leaf.agent.OpenAIChatClient.complete",
+        lambda self, messages, *, tools: SimpleNamespace(choices=[]),
+    )
+    config = LeafConfig(model="m", base_url="http://h/v1", api_key="k")
+    client = OllamaChatClient(config, rest_every_min=45, rest_min=15)
+    client.complete([], tools=[])  # starts the working period
+    clock["t"] += 44 * 60
+    client.complete([], tools=[])
+    assert slept == []
+    clock["t"] += 2 * 60  # 46 minutes of work
+    client.complete([], tools=[])
+    assert slept == [15 * 60] and client.thermal_wait_sec == 15 * 60
+    clock["t"] += 10 * 60
+    client.complete([], tools=[])  # a new period began after the rest
+    assert slept == [15 * 60]
