@@ -90,6 +90,8 @@ class LeafExtension:
                 open_scene=unity.open_scene,
                 tool_timeout_sec=unity.tool_timeout_sec,
                 test_timeout_sec=unity.test_timeout_sec,
+                feedback=unity.feedback,
+                localize_top_k=unity.localize_top_k,
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -122,6 +124,11 @@ class LeafExtension:
             # the cut answers are not in the messages.
             "thinking_cutoffs": self.client.thinking_cutoffs if self.client else [],
         }
+        if self.toolbox is not None and self.toolbox.feedback is not None:
+            trajectory["leaf_extension"]["feedback"] = self.toolbox.feedback
+            trajectory["leaf_extension"]["localized_runs"] = list(
+                self.toolbox.localized_runs
+            )
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and
             # whether the folder differs at the end (a change made via Bash).
@@ -150,6 +157,11 @@ class LeafExtension:
             trajectory["leaf_extension"]["final_assets"] = name
 
     def close(self) -> None:
+        if self.toolbox is not None:
+            try:
+                self.toolbox.close()
+            except Exception:  # noqa: BLE001
+                logger.exception("Unity toolbox did not close cleanly")
         if self.session is None:
             return
         try:

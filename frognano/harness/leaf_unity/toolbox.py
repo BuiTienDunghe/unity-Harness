@@ -15,6 +15,12 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
+from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
+from frognano.harness.leaf_unity.feedback import (
+    FEEDBACK_CONDITIONS,
+    parse_counterexample,
+    render_test_feedback,
+)
 from frognano.harness.leaf_unity.prefab_fields import GuidIndex, describe_object
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
 
@@ -74,11 +80,19 @@ class UnityToolbox:
         open_scene: str | None = None,
         tool_timeout_sec: int = 120,
         test_timeout_sec: int = 300,
+        feedback: str | None = None,
+        localize_top_k: int = 5,
     ) -> None:
+        if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
+            raise ValueError(
+                f"feedback must be one of {FEEDBACK_CONDITIONS} or None, got {feedback!r}"
+            )
         self.session = session
         self.open_scene = open_scene
         self.tool_timeout = tool_timeout_sec
         self.test_timeout = test_timeout_sec
+        self.feedback = feedback.strip().upper() if feedback else None
+        self.localize_top_k = max(int(localize_top_k), 1)
         # The container may have written files Unity has not imported yet.
         self._dirty = True
         # Set when the Editor could not reload the scene; shown with the next
@@ -86,6 +100,8 @@ class UnityToolbox:
         self._sync_warning: str | None = None
         self.calls = 0
         self._guids: GuidIndex | None = None
+        self._graph: CodeAssetGraph | None = None
+        self.localized_runs: list[dict[str, Any]] = []
 
     # --- lifecycle -------------------------------------------------------
 
@@ -97,6 +113,32 @@ class UnityToolbox:
 
     def mark_dirty(self) -> None:
         self._dirty = True
+        self._invalidate_graph()
+
+    def close(self) -> None:
+        self._invalidate_graph()
+
+    def _invalidate_graph(self) -> None:
+        self._guids = None
+        if self._graph is not None:
+            try:
+                self._graph.close()
+            except Exception:  # noqa: BLE001
+                pass
+            self._graph = None
+
+    def _get_graph(self) -> CodeAssetGraph | None:
+        if self._graph is not None:
+            return self._graph
+        project = Path(str(self.session.workspace))
+        if not (project / "Assets").is_dir():
+            return None
+        try:
+            self._graph = CodeAssetGraph(project, open_scene=self.open_scene)
+        except Exception:  # noqa: BLE001
+            logger.warning("Could not build CodeAssetGraph", exc_info=True)
+            self._graph = None
+        return self._graph
 
     # --- dispatch --------------------------------------------------------
 
@@ -139,7 +181,9 @@ class UnityToolbox:
         names = arguments.get("test_names")
         if isinstance(names, str):
             names = [names]
-        if isinstance(names, list) and names:
+        # In F0 (PASS/FAIL only), test_names filtering is disabled so the agent
+        # cannot probe individual test names to reconstruct which test failed.
+        if self.feedback != "F0" and isinstance(names, list) and names:
             request["test_names"] = [str(item) for item in names]
         if mode == "PlayMode":
             request["init_timeout"] = 120000
@@ -165,6 +209,8 @@ class UnityToolbox:
                     and not _total(data)
                 ):
                     return self._no_match(mode, request["test_names"])
+                if self.feedback is not None:
+                    return self._format_feedback_condition(mode, data)
                 return _format_tests(mode, data)
             if not _ok(status):
                 return f"ERROR: test run lost: {_error(status)}"
@@ -173,6 +219,91 @@ class UnityToolbox:
                     f"ERROR: {mode} tests did not finish within "
                     f"{self.test_timeout}s (status: {data.get('status')})."
                 )
+
+    def _format_feedback_condition(self, mode: str, data: dict[str, Any]) -> str:
+        assert self.feedback is not None
+        if data.get("error"):
+            return f"ERROR: {mode} test run did not finish: {_compact(data['error'])}"
+        result = data.get("result") or {}
+        summary = result.get("summary") or {}
+        progress = data.get("progress") or {}
+        total = int(_total(data) or 0)
+        failed_items = [
+            item
+            for item in result.get("results") or []
+            if str(item.get("state", "")).startswith("Failed")
+        ]
+        if not failed_items:
+            failed_items = [
+                {"fullName": item.get("full_name"), "message": item.get("message")}
+                for item in progress.get("failures_so_far") or []
+            ]
+        failed = int(summary.get("failed", len(failed_items)) or 0)
+        passed = int(summary.get("passed", max(total - failed, 0)) or 0)
+
+        counterexamples = []
+        for item in failed_items:
+            name = str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[
+                -1
+            ]
+            raw_msg = str(item.get("message") or "")
+            raw_stack = self._localize(str(item.get("stackTrace") or ""))
+            frame = self._localize(
+                _first_project_frame(str(item.get("stackTrace") or ""))
+            )
+            counterexamples.append(
+                parse_counterexample(
+                    test_name=name,
+                    message=raw_msg,
+                    stack_trace=raw_stack,
+                    project_frame=frame,
+                )
+            )
+
+        console_entries: list[str] = []
+        if self.feedback == "F1" and (failed > 0 or counterexamples):
+            console_res = self._call(
+                "read_console",
+                {
+                    "action": "get",
+                    "types": ["error", "warning"],
+                    "count": str(10 + _CONSOLE_SLACK),
+                    "format": "plain",
+                },
+            )
+            if _ok(console_res):
+                console_entries = [
+                    _slashes(str(entry).strip())
+                    for entry in console_res.get("data") or []
+                    if not any(noise in str(entry) for noise in _HARNESS_NOISE)
+                ][:8]
+
+        graph = (
+            self._get_graph()
+            if self.feedback in ("F3", "F4") and (failed > 0 or counterexamples)
+            else None
+        )
+        rendered, shown = render_test_feedback(
+            condition=self.feedback,
+            mode=mode,
+            total=total,
+            passed=passed,
+            failed=failed,
+            counterexamples=counterexamples,
+            console_entries=console_entries,
+            graph=graph,
+            top_k=self.localize_top_k,
+        )
+        if self.feedback in ("F3", "F4") and (failed > 0 or counterexamples):
+            self.localized_runs.append(
+                {
+                    "mode": mode,
+                    "condition": self.feedback,
+                    "failed": failed,
+                    "locations": shown,
+                }
+            )
+        return rendered
 
     def _no_match(self, mode: str, names: list[str]) -> str:
         """A test_names filter that selected nothing: say so, and how names look."""
@@ -325,6 +456,7 @@ class UnityToolbox:
                     "ERROR: modify_contents needs components_to_add, "
                     "components_to_remove or component_properties"
                 )
+            self._invalidate_graph()
         return self._observe(self._call("manage_prefabs", request))
 
     def _manage_components(self, arguments: dict[str, Any]) -> str:
@@ -351,6 +483,7 @@ class UnityToolbox:
             else:
                 return "ERROR: set_property needs property and value, or properties"
         result = self._call("manage_components", request)
+        self._invalidate_graph()
         observation = self._observe(result)
         if _ok(result):
             saved = self._call("manage_scene", {"action": "save"})
