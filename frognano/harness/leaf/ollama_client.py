@@ -36,6 +36,16 @@ Scheduled rests (asked for by the project owner on 2026-12-07): with
 been sending requests for ``rest_every_min`` minutes, no request starts for
 the next ``rest_min`` minutes, so the GPU cools down whatever its temperature.
 The rest is counted the same way as a temperature hold.
+
+Thinking cut-offs (2026-12-08, after P5): in P5, 16 of Qwen3.5-4B's 22 failed
+episodes and 20 of Spark-X2.6-4B's 24 ended because one turn spent all of
+``max_tokens_per_turn`` thinking and returned neither text nor a tool call, which
+ends Leaf's loop. With ``retry_thinking_cutoff`` set, such a turn is asked once
+more with thinking off (``reasoning_effort: "none"``, which Ollama 0.40.19 honours
+on /v1 for both models; ``think: false`` is ignored there) and the second answer
+is the one Leaf sees. The cut answer is dropped, not added to the history; each
+cut-off is kept in ``thinking_cutoffs``. Every other turn, including the next
+one, is asked with thinking as configured. A turn cut again is returned as it is.
 """
 
 from __future__ import annotations
@@ -47,7 +57,7 @@ import time
 from dataclasses import replace
 from typing import Any
 
-from frognano.harness.leaf.agent import LeafConfig, OpenAIChatClient
+from frognano.harness.leaf.agent import LeafConfig, OpenAIChatClient, _is_length_finish
 
 _OLLAMA_OVERFLOW_MARKERS = (
     "the prompt is longer than the context length",
@@ -108,6 +118,10 @@ class OllamaChatClient(OpenAIChatClient):
     gpu_temp_resume_c: int | None = None
     rest_every_min: float | None = None
     rest_min: float | None = None
+    retry_thinking_cutoff: bool = False
+    turns: int = 0
+    # A tuple here, so no list is shared between clients; each client gets its own.
+    thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
 
     def __init__(
         self,
@@ -118,10 +132,14 @@ class OllamaChatClient(OpenAIChatClient):
         gpu_temp_resume_c: int | None = None,
         rest_every_min: float | None = None,
         rest_min: float | None = None,
+        retry_thinking_cutoff: bool = False,
     ) -> None:
         super().__init__(config)
         self.rest_every_min = rest_every_min
         self.rest_min = rest_min
+        self.retry_thinking_cutoff = bool(retry_thinking_cutoff)
+        self.turns = 0
+        self.thinking_cutoffs = []
         self._gate = _shared_gate(max_concurrent_requests)
         self.queue_wait_sec = 0.0
         self.llm_sec = 0.0
@@ -187,6 +205,58 @@ class OllamaChatClient(OpenAIChatClient):
         *,
         tools: list[dict[str, Any]],
     ) -> Any:
+        self.turns += 1
+        response = self._request(messages, tools)
+        if not self.retry_thinking_cutoff or not self._cut_while_thinking(response):
+            return response
+        cut = response
+        response = self._request(messages, tools, thinking=False)
+        record = _cutoff_record(self.turns, cut, response)
+        self.thinking_cutoffs = [*self.thinking_cutoffs, record]
+        logger.warning(
+            "Turn %d spent %s tokens thinking (%d chars) with no answer; "
+            "asked again with thinking off: %d tool call(s)%s",
+            self.turns,
+            record["completion_tokens"],
+            record["reasoning_chars"],
+            record["retry_tool_calls"],
+            ", cut again" if record["retry_cut"] else "",
+        )
+        return response
+
+    def _cut_while_thinking(self, response: Any) -> bool:
+        """Whether the turn hit max_tokens_per_turn with no text and no tool call.
+
+        Mirrors LeafAgent._length_exit_reason: a cut that reaches the context
+        limit is not a per-turn cut, and asking again would not help it.
+        """
+        cap = int(self.config.max_tokens_per_turn or 0)
+        choices = getattr(response, "choices", None) or []
+        if not cap or not choices or not _is_length_finish(choices[0]):
+            return False
+        message = getattr(choices[0], "message", None)
+        if getattr(message, "tool_calls", None):
+            return False
+        if str(getattr(message, "content", None) or "").strip():
+            return False
+        usage = getattr(response, "usage", None)
+        prompt = getattr(usage, "prompt_tokens", None)
+        completion = getattr(usage, "completion_tokens", None)
+        if isinstance(completion, int):
+            if completion < cap:
+                return False
+            limit = self.config.max_context_tokens
+            if isinstance(prompt, int) and limit > 0 and prompt + completion >= limit:
+                return False
+        return True
+
+    def _request(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        *,
+        thinking: bool = True,
+    ) -> Any:
         asked = time.monotonic()
         if self._gate is not None:
             self._gate.acquire()
@@ -198,7 +268,18 @@ class OllamaChatClient(OpenAIChatClient):
             raise
         started = time.monotonic()
         self.queue_wait_sec += started - asked
+        config = None
         try:
+            if not thinking:
+                # For this request only; restored below whatever happens.
+                config = self.config
+                self.config = replace(
+                    config,
+                    extra_body={
+                        **(config.extra_body or {}),
+                        "reasoning_effort": "none",
+                    },
+                )
             response = super().complete(_outgoing(messages), tools=tools)
         except Exception as exc:
             if is_ollama_context_overflow(exc):
@@ -207,6 +288,8 @@ class OllamaChatClient(OpenAIChatClient):
                 ) from exc
             raise
         finally:
+            if config is not None:
+                self.config = config
             self.llm_sec += time.monotonic() - started
             if self._gate is not None:
                 self._gate.release()
@@ -218,6 +301,26 @@ class OllamaChatClient(OpenAIChatClient):
             if reasoning:
                 setattr(message, "reasoning_content", reasoning)
         return response
+
+
+def _cutoff_record(turn: int, cut: Any, retry: Any) -> dict[str, Any]:
+    """What a thinking cut-off cost and what asking again gave."""
+    message = cut.choices[0].message
+    reasoning = getattr(message, "reasoning_content", None) or ""
+    retry_choices = getattr(retry, "choices", None) or []
+    retry_message = (
+        getattr(retry_choices[0], "message", None) if retry_choices else None
+    )
+    return {
+        "turn": turn,
+        "completion_tokens": getattr(
+            getattr(cut, "usage", None), "completion_tokens", None
+        ),
+        "reasoning_chars": len(str(reasoning)),
+        "retry_tool_calls": len(getattr(retry_message, "tool_calls", None) or []),
+        "retry_content_chars": len(str(getattr(retry_message, "content", None) or "")),
+        "retry_cut": bool(retry_choices) and _is_length_finish(retry_choices[0]),
+    }
 
 
 def is_ollama_context_overflow(error: Exception) -> bool:

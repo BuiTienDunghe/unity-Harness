@@ -56,6 +56,10 @@ class ModelConfig:
     # request starts for rest_min minutes (a scheduled cool-down). None: none.
     rest_every_min: float | None = None
     rest_min: float | None = None
+    # Ollama client only. A turn that spends all of max_tokens_per_turn thinking
+    # (no text, no tool call) is asked once more with thinking off, instead of
+    # ending the episode; see frognano/harness/leaf/ollama_client.py.
+    retry_thinking_cutoff: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -88,6 +92,7 @@ class ModelConfig:
             gpu_temp_resume_c=_optional_int(value.get("gpu_temp_resume_c")),
             rest_every_min=_optional_float(value.get("rest_every_min")),
             rest_min=_optional_float(value.get("rest_min")),
+            retry_thinking_cutoff=_flag(value.get("retry_thinking_cutoff")),
         )
 
 
@@ -464,6 +469,18 @@ def _optional_int(value: Any) -> int | None:
     if value in (None, ""):
         return None
     return int(value)
+
+
+def _flag(value: Any) -> bool:
+    """A boolean that may come from an environment variable (a string)."""
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("", "0", "false", "no", "off"):
+            return False
+        if text in ("1", "true", "yes", "on"):
+            return True
+        raise ValueError(f"not a boolean: {value!r}")
+    return bool(value)
 
 
 def _optional_float(value: Any) -> float | None:

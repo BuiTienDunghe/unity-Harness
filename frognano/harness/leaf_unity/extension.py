@@ -118,6 +118,9 @@ class LeafExtension:
             "unity_tools": self.toolbox is not None,
             "unity_tool_calls": self.toolbox.calls if self.toolbox else 0,
             "turns_left": self.budget is not None,
+            # Turns asked again with thinking off (model.retry_thinking_cutoff);
+            # the cut answers are not in the messages.
+            "thinking_cutoffs": self.client.thinking_cutoffs if self.client else [],
         }
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and

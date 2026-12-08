@@ -104,6 +104,10 @@ model:
   # empty value to turn it off: other jobs on this GPU then do not stall the run.
   gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-72}
   gpu_temp_resume_c: 62
+  # Off for P5 (the baseline). On, a turn that spends all of
+  # max_tokens_per_turn thinking is asked again with thinking off instead of
+  # ending the episode (P5: 16/22 of Qwen's and 20/24 of Spark's failures).
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
   temperature: 0.6
   max_tokens_per_turn: 8192
   timeout_sec: 1800

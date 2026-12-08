@@ -101,6 +101,10 @@ class ExtendedChatClient:
     def thermal_wait_sec(self) -> float:
         return float(getattr(self.inner, "thermal_wait_sec", 0.0) or 0.0)
 
+    @property
+    def thinking_cutoffs(self) -> list[dict[str, Any]]:
+        return list(getattr(self.inner, "thinking_cutoffs", None) or [])
+
     def complete(
         self,
         messages: list[dict[str, Any]],

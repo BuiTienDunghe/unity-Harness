@@ -545,3 +545,120 @@ def test_ollama_client_takes_scheduled_rests(monkeypatch):
     clock["t"] += 10 * 60
     client.complete([], tools=[])  # a new period began after the rest
     assert slept == [15 * 60]
+
+
+def _turn(*, finish="stop", content="", reasoning="", tool_calls=None, completion=10):
+    message = SimpleNamespace(
+        content=content, reasoning=reasoning, tool_calls=tool_calls
+    )
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=message, finish_reason=finish)],
+        usage=SimpleNamespace(prompt_tokens=1000, completion_tokens=completion),
+    )
+
+
+def _scripted_client(monkeypatch, answers, *, retry=True, cap=8192, context=65536):
+    from frognano.harness.leaf.agent import LeafConfig
+
+    sent = []
+    answers = iter(answers)
+
+    def fake(self, messages, *, tools):
+        sent.append(
+            {"extra_body": dict(self.config.extra_body or {}), "messages": messages}
+        )
+        return next(answers)
+
+    monkeypatch.setattr("frognano.harness.leaf.agent.OpenAIChatClient.complete", fake)
+    config = LeafConfig(
+        model="m",
+        base_url="http://h/v1",
+        api_key="k",
+        max_tokens_per_turn=cap,
+        max_context_tokens=context,
+        extra_body={"top_k": 20},
+    )
+    client = OllamaChatClient(config, retry_thinking_cutoff=retry)
+    client.set_sampling_seed(7)
+    return client, sent
+
+
+CALL = [SimpleNamespace(id="c1", function=SimpleNamespace(name="Read", arguments="{}"))]
+
+
+def test_a_turn_cut_while_thinking_is_asked_again_without_thinking(monkeypatch):
+    cut = _turn(finish="length", reasoning="x" * 500, completion=8192)
+    rescued = _turn(finish="tool_calls", tool_calls=CALL)
+    later = _turn(finish="tool_calls", reasoning="ok", tool_calls=CALL)
+    client, sent = _scripted_client(monkeypatch, [cut, rescued, later])
+    history = [{"role": "user", "content": "task"}]
+    assert client.complete(history, tools=[]) is rescued
+    assert [s["extra_body"] for s in sent] == [
+        {"top_k": 20, "seed": 7},
+        {"top_k": 20, "seed": 7, "reasoning_effort": "none"},
+    ]
+    assert sent[0]["messages"] == sent[1]["messages"] == history
+    assert client.thinking_cutoffs == [
+        {
+            "turn": 1,
+            "completion_tokens": 8192,
+            "reasoning_chars": 500,
+            "retry_tool_calls": 1,
+            "retry_content_chars": 0,
+            "retry_cut": False,
+        }
+    ]
+    # The next turn thinks again: the override was for one request only.
+    assert client.complete(history, tools=[]) is later
+    assert sent[2]["extra_body"] == {"top_k": 20, "seed": 7}
+    assert client.config.extra_body == {"top_k": 20, "seed": 7}
+    assert len(client.thinking_cutoffs) == 1 and client.turns == 2
+
+
+def test_a_turn_cut_twice_is_returned_after_one_retry(monkeypatch):
+    first = _turn(finish="length", reasoning="x", completion=8192)
+    second = _turn(finish="length", content="y" * 9, completion=8192)
+    client, sent = _scripted_client(monkeypatch, [first, second])
+    assert client.complete([], tools=[]) is second
+    assert len(sent) == 2
+    assert client.thinking_cutoffs[0]["retry_cut"] is True
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _turn(finish="tool_calls", reasoning="x", tool_calls=CALL),  # normal turn
+        _turn(finish="stop", content="done"),  # final answer
+        _turn(
+            finish="length", content="Final Answer " * 9, completion=8192
+        ),  # text loop
+        _turn(finish="length", tool_calls=CALL, completion=8192),  # cut tool call
+        _turn(finish="length", reasoning="x", completion=500),  # not the per-turn cap
+        _turn(finish="length", reasoning="x", completion=8192 * 8),  # context full
+    ],
+)
+def test_only_a_turn_spent_thinking_is_asked_again(monkeypatch, answer):
+    client, sent = _scripted_client(monkeypatch, [answer], context=60000)
+    assert client.complete([], tools=[]) is answer
+    assert len(sent) == 1 and client.thinking_cutoffs == []
+
+
+def test_thinking_cutoffs_are_left_alone_when_the_option_is_off(monkeypatch):
+    cut = _turn(finish="length", reasoning="x", completion=8192)
+    client, sent = _scripted_client(monkeypatch, [cut], retry=False)
+    assert client.complete([], tools=[]) is cut
+    assert len(sent) == 1 and client.thinking_cutoffs == []
+    bare = object.__new__(OllamaChatClient)  # class defaults, as in older tests
+    assert bare.thinking_cutoffs == () and bare.retry_thinking_cutoff is False
+
+
+def test_retry_thinking_cutoff_is_read_from_the_config(monkeypatch):
+    from frognano.config import ModelConfig
+
+    base = {"name": "m", "base_url": "http://h/v1"}
+    assert ModelConfig.from_dict(base).retry_thinking_cutoff is False
+    for text, value in (("true", True), ("false", False), ("", False), ("1", True)):
+        config = ModelConfig.from_dict({**base, "retry_thinking_cutoff": text})
+        assert config.retry_thinking_cutoff is value
+    with pytest.raises(ValueError):
+        ModelConfig.from_dict({**base, "retry_thinking_cutoff": "maybe"})

@@ -1406,3 +1406,18 @@ MonoBehaviour:
     )
     assert "m_UseOnTriggerEnter2D: 0" in answer
     assert "manage_prefabs" not in session.names()
+
+
+def test_thinking_cutoffs_reach_the_trajectory(tmp_path, monkeypatch):
+    # model.retry_thinking_cutoff: the cut answers are not in the messages, so
+    # leaf_extension is the only record of them.
+    record = {"turn": 3, "reasoning_chars": 9, "retry_tool_calls": 1}
+    inner = SimpleNamespace(complete=lambda m, *, tools: "r", thinking_cutoffs=[record])
+    assert ExtendedChatClient(inner).thinking_cutoffs == [record]
+    assert ExtendedChatClient(SimpleNamespace()).thinking_cutoffs == []
+    extension = _unity_extension(tmp_path, monkeypatch, _unity_task(tmp_path))
+    extension.attach(SimpleNamespace(client=inner))
+    trajectory = {"instance_id": "a1", "seed": 0}
+    extension.annotate(trajectory)
+    extension.close()
+    assert trajectory["leaf_extension"]["thinking_cutoffs"] == [record]

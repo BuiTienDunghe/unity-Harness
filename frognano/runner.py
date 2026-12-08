@@ -434,6 +434,7 @@ def _create_agent(config: EvalConfig, leaf_config: LeafConfig) -> LeafAgent:
                 gpu_temp_resume_c=config.model.gpu_temp_resume_c,
                 rest_every_min=config.model.rest_every_min,
                 rest_min=config.model.rest_min,
+                retry_thinking_cutoff=config.model.retry_thinking_cutoff,
             ),
         )
     return LeafAgent(leaf_config)
