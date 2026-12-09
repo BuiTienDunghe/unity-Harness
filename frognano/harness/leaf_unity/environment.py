@@ -105,6 +105,10 @@ class ExtendedChatClient:
     def thinking_cutoffs(self) -> list[dict[str, Any]]:
         return list(getattr(self.inner, "thinking_cutoffs", None) or [])
 
+    @property
+    def model_requests(self) -> list[dict[str, Any]]:
+        return list(getattr(self.inner, "requests", None) or [])
+
     def complete(
         self,
         messages: list[dict[str, Any]],

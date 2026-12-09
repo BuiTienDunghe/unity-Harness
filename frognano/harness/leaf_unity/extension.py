@@ -123,6 +123,9 @@ class LeafExtension:
             # Turns asked again with thinking off (model.retry_thinking_cutoff);
             # the cut answers are not in the messages.
             "thinking_cutoffs": self.client.thinking_cutoffs if self.client else [],
+            # Every model request: turn, seconds at the server, tokens
+            # (OllamaChatClient.requests; empty for other clients).
+            "model_requests": self.client.model_requests if self.client else [],
         }
         if self.toolbox is not None and self.toolbox.feedback is not None:
             trajectory["leaf_extension"]["feedback"] = self.toolbox.feedback

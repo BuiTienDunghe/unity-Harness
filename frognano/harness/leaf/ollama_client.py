@@ -51,6 +51,17 @@ stuck episode cannot burn ``max_tokens_per_turn`` on every step. With
 ``abort_thinking_loop`` or ``thinking_budget_chars`` set, thinking turns are
 streamed and closed early as soon as a degenerate repetition spiral or the
 character budget is reached, before ``max_tokens_per_turn`` tokens are spent.
+
+Request log (2026-12-10, for loop control): every request is kept in
+``requests`` with its turn, whether it thought, whether it streamed, its
+seconds at the server (prompt processing and generation together) and the
+token counts the server reported (``prompt_tokens`` is the whole prompt, not
+the part that missed the prompt cache). A streamed request also has
+``first_token_sec``, the time to its first streamed piece, which is mostly
+prompt processing. P5 kept only each episode's total model time, so the cost
+of a thinking token at a given context length could only be fitted across
+episodes; per-request points make that fit much tighter. The log changes
+nothing that is sent.
 """
 
 from __future__ import annotations
@@ -169,6 +180,8 @@ class OllamaChatClient(OpenAIChatClient):
     turns: int = 0
     # A tuple here, so no list is shared between clients; each client gets its own.
     thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
+    # One record per request sent (turn, seconds, tokens); see _request_record.
+    requests: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
 
     def __init__(
         self,
@@ -193,6 +206,7 @@ class OllamaChatClient(OpenAIChatClient):
         self.thinking_budget_chars = thinking_budget_chars
         self.turns = 0
         self.thinking_cutoffs = []
+        self.requests = []
         self._gate = _shared_gate(max_concurrent_requests)
         self.queue_wait_sec = 0.0
         self.llm_sec = 0.0
@@ -349,6 +363,8 @@ class OllamaChatClient(OpenAIChatClient):
         tools: list[dict[str, Any]],
         allow_budget_abort: bool,
     ) -> tuple[Any, str | None]:
+        asked = time.monotonic()
+        first_piece: float | None = None
         stream = self._create_stream(messages, tools=tools)
         reasoning_parts: list[str] = []
         content_parts: list[str] = []
@@ -377,6 +393,12 @@ class OllamaChatClient(OpenAIChatClient):
                 piece_reasoning = getattr(delta, "reasoning_content", None) or getattr(
                     delta, "reasoning", None
                 )
+                if first_piece is None and (
+                    piece_reasoning
+                    or getattr(delta, "content", None)
+                    or getattr(delta, "tool_calls", None)
+                ):
+                    first_piece = time.monotonic() - asked
                 if piece_reasoning:
                     text = str(piece_reasoning)
                     reasoning_parts.append(text)
@@ -450,6 +472,9 @@ class OllamaChatClient(OpenAIChatClient):
                 )
             ],
             usage=effective_usage,
+            # What the server reported, for the request log only.
+            usage_seen=usage,
+            first_token_sec=first_piece,
         )
         return response, early_abort
 
@@ -474,6 +499,8 @@ class OllamaChatClient(OpenAIChatClient):
         self.queue_wait_sec += started - asked
         config = None
         early_abort: str | None = None
+        streamed = False
+        elapsed = 0.0
         try:
             if not thinking:
                 # For this request only; restored below whatever happens.
@@ -489,6 +516,7 @@ class OllamaChatClient(OpenAIChatClient):
             if self._should_stream(
                 thinking=thinking, allow_budget_abort=allow_budget_abort
             ):
+                streamed = True
                 response, early_abort = self._complete_stream(
                     outgoing, tools=tools, allow_budget_abort=allow_budget_abort
                 )
@@ -503,7 +531,8 @@ class OllamaChatClient(OpenAIChatClient):
         finally:
             if config is not None:
                 self.config = config
-            self.llm_sec += time.monotonic() - started
+            elapsed = time.monotonic() - started
+            self.llm_sec += elapsed
             if self._gate is not None:
                 self._gate.release()
         for choice in getattr(response, "choices", None) or []:
@@ -513,7 +542,68 @@ class OllamaChatClient(OpenAIChatClient):
             reasoning = getattr(message, "reasoning", None)
             if reasoning:
                 setattr(message, "reasoning_content", reasoning)
+        self.requests = [
+            *self.requests,
+            _request_record(
+                self.turns,
+                response,
+                thinking=thinking,
+                streamed=streamed,
+                sec=elapsed,
+                early_abort=early_abort,
+            ),
+        ]
         return response, early_abort
+
+
+def _request_record(
+    turn: int,
+    response: Any,
+    *,
+    thinking: bool,
+    streamed: bool,
+    sec: float,
+    early_abort: str | None,
+) -> dict[str, Any]:
+    """One model request: its turn, time and tokens (`OllamaChatClient.requests`).
+
+    `sec` is the time the request took at the model server (prompt processing
+    and generation), without the wait for a turn or for the GPU to cool; a
+    streamed request also has `first_token_sec`. Token counts are the
+    server's, when it reported them (a stream closed early may have none).
+    """
+    choices = getattr(response, "choices", None) or []
+    choice = choices[0] if choices else None
+    message = getattr(choice, "message", None)
+    usage = getattr(response, "usage_seen", None) or getattr(response, "usage", None)
+    record: dict[str, Any] = {
+        "turn": turn,
+        "thinking": thinking,
+        "streamed": streamed,
+        "sec": round(sec, 3),
+        "prompt_tokens": _int_or_none(getattr(usage, "prompt_tokens", None)),
+        "completion_tokens": _int_or_none(getattr(usage, "completion_tokens", None)),
+        "reasoning_chars": len(
+            str(
+                getattr(message, "reasoning_content", None)
+                or getattr(message, "reasoning", None)
+                or ""
+            )
+        ),
+        "content_chars": len(str(getattr(message, "content", None) or "")),
+        "tool_calls": len(getattr(message, "tool_calls", None) or []),
+        "finish_reason": getattr(choice, "finish_reason", None),
+    }
+    first = getattr(response, "first_token_sec", None)
+    if isinstance(first, (int, float)):
+        record["first_token_sec"] = round(float(first), 3)
+    if early_abort is not None:
+        record["early_abort"] = early_abort
+    return record
+
+
+def _int_or_none(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def _cutoff_record(

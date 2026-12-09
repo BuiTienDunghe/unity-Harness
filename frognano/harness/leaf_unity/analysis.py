@@ -37,6 +37,11 @@ from frognano.harness.leaf_unity.localization_metrics import (
     hit_at_k,
 )
 from frognano.harness.leaf_unity.prefab_fields import _fields
+from frognano.harness.leaf_unity.turn_state import (
+    history_metrics,
+    is_mutating_call,
+    parse_history,
+)
 from frognano.unity import yaml_edits as ye
 from frognano.unity.kept_assets import MARKER
 
@@ -50,16 +55,6 @@ CS_MISSING_API = (
     "error CS0029",
 )
 _GATE2_API_ERRORS = ("error CS0117", "error CS1061", "error CS0246", "error CS0103")
-_BASH_MUTATION_MARKERS = (
-    "sed -i",
-    " > ",
-    ">>",
-    "tee ",
-    "mv ",
-    "cp ",
-    "python -c",
-    "python3 -c",
-)
 
 
 def step_mutated_project(step: dict[str, Any]) -> bool:
@@ -68,18 +63,10 @@ def step_mutated_project(step: dict[str, Any]) -> bool:
     observations = step.get("observations") or []
     for call, obs in zip(calls, observations):
         fn = call.get("function") or {}
-        name = str(fn.get("name") or "")
-        raw_args = str(fn.get("arguments") or "")
-        text = str((obs or {}).get("observation") or "")
-        if name in ("Write", "Edit") and not text.startswith("ERROR"):
-            return True
-        if name in ("manage_prefabs", "manage_components") and not text.startswith(
-            "ERROR"
-        ):
-            if name == "manage_components" or '"modify_contents"' in raw_args:
-                return True
-        if name == "Bash" and any(
-            marker in raw_args for marker in _BASH_MUTATION_MARKERS
+        if is_mutating_call(
+            str(fn.get("name") or ""),
+            str(fn.get("arguments") or ""),
+            str((obs or {}).get("observation") or ""),
         ):
             return True
     return False
@@ -525,8 +512,13 @@ def classify_episode_failures(
     return gate2, diag
 
 
-def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int]:
-    """Hardware-independent token, reasoning-char, and turn metrics of one trajectory."""
+def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int | float]:
+    """Hardware-independent token, reasoning-char, and turn metrics of one trajectory.
+
+    Also the stall signals of loop control (turn_state.history_metrics) and,
+    when the trajectory has the model request log, its totals (requests, model
+    seconds, prompt and completion tokens the server reported).
+    """
     reasoning_chars = 0
     content_chars = 0
     tool_calls_total = 0
@@ -537,6 +529,8 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int]:
         tool_calls_total += len(assistant.get("tool_calls") or [])
     ext = trajectory.get("leaf_extension") or {}
     cutoffs = ext.get("thinking_cutoffs") or []
+    stalls = history_metrics(parse_history(trajectory.get("messages") or []))
+    requests = [r for r in ext.get("model_requests") or [] if isinstance(r, dict)]
     return {
         "peak_context_tokens": int(trajectory.get("context_tokens") or 0),
         "n_steps": int(trajectory.get("n_steps") or len(trajectory.get("steps") or [])),
@@ -545,6 +539,15 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int]:
         "reasoning_chars": reasoning_chars,
         "content_chars": content_chars,
         "thinking_cutoffs": len(cutoffs),
+        "wasted_test_runs": stalls["wasted_test_runs"],
+        "duplicate_calls": stalls["duplicate_calls"],
+        "longest_no_edit_streak": stalls["longest_no_edit_streak"],
+        "model_requests": len(requests),
+        "model_request_sec": round(sum(float(r.get("sec") or 0) for r in requests), 3),
+        "prompt_tokens_sent": sum(int(r.get("prompt_tokens") or 0) for r in requests),
+        "completion_tokens": sum(
+            int(r.get("completion_tokens") or 0) for r in requests
+        ),
     }
 
 
