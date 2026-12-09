@@ -307,11 +307,23 @@ def prompt_size(
     return {"prompt_without_reasoning": plain, "reasoning_in_history": reasoning}
 
 
-# Rough costs for planning a run (PC, P5 fits and Phase 0 measurements).
+# Rough costs for planning a run, from the G4 probe on the PC GPU
+# (phase0/runs/g4-probe-2026-12-10: both models alike within 5%).
 CHARS_PER_TOKEN = 3.3
-PREFILL_TOK_PER_S = 3500.0  # no prompt cache: the worst case
-DECODE_TOK_PER_S = 75.0
+PREFILL_TOK_PER_S = 4500.0  # no prompt cache: the worst case
+# Decode speed by context size: (prompt tokens, tokens per second).
+DECODE_SPEED = ((900, 114.0), (11500, 106.0), (47500, 80.0), (88000, 63.0))
 COMMIT_TOKENS = 150
+
+
+def decode_tok_per_s(context: int) -> float:
+    points = DECODE_SPEED
+    if context <= points[0][0]:
+        return points[0][1]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if context <= x1:
+            return y0 + (y1 - y0) * (context - x0) / (x1 - x0)
+    return points[-1][1]
 
 
 def estimate_sec(
@@ -319,17 +331,20 @@ def estimate_sec(
 ) -> float:
     """GPU seconds of one re-asked turn: the whole prompt read without cache,
     and as much output as the logged turn had (capped), less what the plan
-    stops; a stopped turn adds the commit request."""
+    stops, at the decode speed of that context; a stopped turn adds the
+    commit request, its prompt read again (Qwen shows earlier reasoning only
+    to turns that think, so a commit's prompt differs from the turn's)."""
+    speed = decode_tok_per_s(prompt_tokens)
     out = min(logged_chars / CHARS_PER_TOKEN, max_tokens)
     seconds = prompt_tokens / PREFILL_TOK_PER_S
     if plan is not None and not plan.think:
-        return seconds + COMMIT_TOKENS / DECODE_TOK_PER_S
+        return seconds + COMMIT_TOKENS / speed
     if plan is not None and plan.budget_chars:
         budget = plan.budget_chars / CHARS_PER_TOKEN
         if out > budget:
             seconds += prompt_tokens / PREFILL_TOK_PER_S
             out = budget + COMMIT_TOKENS
-    return seconds + out / DECODE_TOK_PER_S
+    return seconds + out / speed
 
 
 def dry_run(

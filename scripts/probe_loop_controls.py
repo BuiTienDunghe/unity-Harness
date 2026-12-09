@@ -40,6 +40,7 @@ import os
 import random
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -83,11 +84,22 @@ def http_post(base_url: str, token: str | None) -> Post:
         headers = {"Content-Type": "application/json", "User-Agent": "frognano-probe"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        request = urllib.request.Request(
-            f"{root}{path}", data=json.dumps(body).encode("utf-8"), headers=headers
-        )
-        with urllib.request.urlopen(request, timeout=1800) as answer:
-            return json.loads(answer.read().decode("utf-8"))
+        data = json.dumps(body).encode("utf-8")
+        for attempt in range(3):
+            request = urllib.request.Request(
+                f"{root}{path}", data=data, headers=headers
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=1800) as answer:
+                    return json.loads(answer.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")[:300]
+                # A 5xx while the model loads is retried; a refusal (4xx) is
+                # an answer and goes back to the check.
+                if exc.code < 500 or attempt == 2:
+                    raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
+                time.sleep(10)
+        raise AssertionError("unreachable")
 
     return post
 
@@ -136,11 +148,13 @@ def _prompt_tokens(answer: dict[str, Any]) -> int | None:
 
 
 def check_presence_penalty(probe: Probe) -> dict[str, Any]:
+    # Not a run of one word: Ollama 0.40.19 aborts a reply that repeats one
+    # token too often ("token repeat limit reached", HTTP 500).
     prompt = [
         {
             "role": "user",
-            "content": "Write the word apple forty times, separated by spaces, "
-            "then write anything else you like.",
+            "content": "Write about 80 words describing apples: their colours, "
+            "taste and uses.",
         }
     ]
 
@@ -212,32 +226,44 @@ def check_past_reasoning(probe: Probe) -> dict[str, Any]:
         "type": "function",
         "function": {"name": "lookup", "arguments": json.dumps({"query": "coin"})},
     }
-    rows = {}
-    for variant, fields in (
-        ("none", {}),
-        ("reasoning", {"reasoning": thought}),
-        ("reasoning_content", {"reasoning_content": thought}),
-        ("both", {"reasoning": thought, "reasoning_content": thought}),
+    # With thinking on and off: a renderer may show earlier reasoning only to
+    # a turn that thinks, and P5's turns all thought.
+    rows: dict[str, dict[str, int | None]] = {"thinking_on": {}, "thinking_off": {}}
+    for mode, effort in (
+        ("thinking_on", {}),
+        ("thinking_off", {"reasoning_effort": "none"}),
     ):
-        messages = [
-            *base,
-            {"role": "assistant", "content": "", "tool_calls": [call], **fields},
-            {"role": "tool", "tool_call_id": "call_1", "content": "coin: a token"},
-        ]
-        answer = probe.chat(
-            messages,
-            tools=[TOOL],
-            temperature=0.6,
-            max_tokens=8,
-            seed=7,
-            reasoning_effort="none",
-        )
-        rows[variant] = _prompt_tokens(answer)
-    none = rows["none"]
+        for variant, fields in (
+            ("none", {}),
+            ("reasoning", {"reasoning": thought}),
+            ("reasoning_content", {"reasoning_content": thought}),
+            ("both", {"reasoning": thought, "reasoning_content": thought}),
+        ):
+            messages = [
+                *base,
+                {"role": "assistant", "content": "", "tool_calls": [call], **fields},
+                {"role": "tool", "tool_call_id": "call_1", "content": "coin: a token"},
+            ]
+            answer = probe.chat(
+                messages,
+                tools=[TOOL],
+                temperature=0.6,
+                max_tokens=8,
+                seed=7,
+                **effort,
+            )
+            rows[mode][variant] = _prompt_tokens(answer)
     shown = {
-        variant: (tokens is not None and none is not None and tokens - none > 200)
-        for variant, tokens in rows.items()
-        if variant != "none"
+        mode: {
+            variant: (
+                tokens is not None
+                and counts["none"] is not None
+                and tokens - counts["none"] > 200
+            )
+            for variant, tokens in counts.items()
+            if variant != "none"
+        }
+        for mode, counts in rows.items()
     }
     return {"prompt_tokens": rows, "shown": shown}
 
@@ -313,10 +339,13 @@ def run(probe: Probe, checks: list[str], contexts: list[int]) -> dict[str, Any]:
     report: dict[str, Any] = {"model": probe.model}
     for name in checks:
         started = time.monotonic()
-        if name == "speed":
-            result = check_speed(probe, contexts)
-        else:
-            result = globals()[f"check_{name}"](probe)
+        try:
+            if name == "speed":
+                result = check_speed(probe, contexts)
+            else:
+                result = globals()[f"check_{name}"](probe)
+        except Exception as exc:  # noqa: BLE001 - one failed check, not the probe
+            result = {"verdict": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
         result["sec"] = round(time.monotonic() - started, 1)
         report[name] = result
     report["gpu_hold_sec"] = round(probe.held_sec, 1)

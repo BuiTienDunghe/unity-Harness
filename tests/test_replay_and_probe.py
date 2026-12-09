@@ -91,7 +91,7 @@ def test_probe_reports_a_verdict_for_every_lever(tmp_path):
     )
     assert report["presence_penalty"]["verdict"] == "honoured"
     assert report["reasoning_effort"]["verdict"] == "passed to the template"
-    assert report["past_reasoning"]["shown"] == {
+    assert report["past_reasoning"]["shown"]["thinking_on"] == {
         "reasoning": True,
         "reasoning_content": False,
         "both": True,
@@ -100,9 +100,11 @@ def test_probe_reports_a_verdict_for_every_lever(tmp_path):
     speeds = [row["decode_tok_per_s"] for row in report["speed"]["rows"]]
     assert speeds[0] > speeds[1]  # the fake slows down with context
     assert json.loads(out.read_text(encoding="utf-8"))["model"] == "m"
-    # Thinking is off wherever it is not the point of the check.
+    # Thinking is off wherever it is not the point of the check: only the
+    # effort check and the thinking-on half of the past-reasoning check think.
     v1 = [body for path, body in sent if path == "/v1/chat/completions"]
-    assert all(body.get("reasoning_effort") in ("none", "high", "low") for body in v1)
+    thinking = [body for body in v1 if body.get("reasoning_effort") != "none"]
+    assert len(thinking) == 2 + 4
     assert all(body["think"] is False for path, body in sent if path == "/api/chat")
 
 
@@ -130,8 +132,8 @@ def test_probe_says_ignored_and_refused_when_the_server_does():
     )
     assert report["presence_penalty"]["verdict"] == "ignored"
     assert report["reasoning_effort"]["verdict"] == "not visible in the prompt"
-    assert report["past_reasoning"]["shown"]["reasoning"] is False
-    assert report["past_reasoning"]["shown"]["reasoning_content"] is True
+    shown = report["past_reasoning"]["shown"]["thinking_off"]
+    assert shown["reasoning"] is False and shown["reasoning_content"] is True
     assert report["tool_choice"]["verdict"] == "refused"
     with pytest.raises(SystemExit):
         probe.main(["--model", "m", "--checks", "vibes"], post=post)
