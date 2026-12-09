@@ -518,6 +518,12 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int | float]:
     Also the stall signals of loop control (turn_state.history_metrics) and,
     when the trajectory has the model request log, its totals (requests, model
     seconds, prompt and completion tokens the server reported).
+
+    `reasoning_chars` is all the thinking the model produced. With the request
+    log that includes turns that were stopped and asked again (their thinking
+    never enters the messages, and a stream closed early reports no tokens);
+    without it (P5), it is the thinking kept in the steps, which then is the
+    same. `reasoning_chars_kept` is always the latter.
     """
     reasoning_chars = 0
     content_chars = 0
@@ -531,12 +537,18 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int | float]:
     cutoffs = ext.get("thinking_cutoffs") or []
     stalls = history_metrics(parse_history(trajectory.get("messages") or []))
     requests = [r for r in ext.get("model_requests") or [] if isinstance(r, dict)]
+    generated = (
+        sum(int(r.get("reasoning_chars") or 0) for r in requests)
+        if requests
+        else reasoning_chars
+    )
     return {
         "peak_context_tokens": int(trajectory.get("context_tokens") or 0),
         "n_steps": int(trajectory.get("n_steps") or len(trajectory.get("steps") or [])),
         "tool_calls_total": tool_calls_total,
         "unity_tool_calls": int(ext.get("unity_tool_calls") or 0),
-        "reasoning_chars": reasoning_chars,
+        "reasoning_chars": generated,
+        "reasoning_chars_kept": reasoning_chars,
         "content_chars": content_chars,
         "thinking_cutoffs": len(cutoffs),
         "wasted_test_runs": stalls["wasted_test_runs"],

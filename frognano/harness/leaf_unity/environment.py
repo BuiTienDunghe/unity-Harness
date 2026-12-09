@@ -5,7 +5,8 @@ completion with its own five tools and hands every tool call to the
 environment, so:
 
 - `ExtendedChatClient` adds the Unity tool schemas to each request and counts
-  the steps;
+  the steps; with loop control on it sends `LoopController`'s view of the
+  history and the turn's plan (the recorded messages stay the full history);
 - `ExtendedLeafEnvironment` executes the Unity tool calls on the host Editor,
   passes the others to the container as before, and (optionally) appends the
   number of turns left to each observation.
@@ -17,12 +18,15 @@ saw them.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import posixpath
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
+from frognano.harness.leaf.ollama_client import ensure_usage
+from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
 
@@ -83,11 +87,22 @@ class ExtendedChatClient:
         *,
         extra_tools: list[dict[str, Any]] | None = None,
         budget: StepBudget | None = None,
+        loop: LoopController | None = None,
     ) -> None:
         self.inner = inner
         self.extra_tools = list(extra_tools or [])
         self.budget = budget
         self.tools_seen: list[dict[str, Any]] | None = None
+        self.loop = loop
+        if (
+            loop is not None
+            and loop.policy is not None
+            and "plan" not in inspect.signature(inner.complete).parameters
+        ):
+            raise ValueError(
+                "loop.thinking_policy needs a client that takes turn plans "
+                "(model.client: ollama)"
+            )
 
     @property
     def queue_wait_sec(self) -> float:
@@ -109,6 +124,10 @@ class ExtendedChatClient:
     def model_requests(self) -> list[dict[str, Any]]:
         return list(getattr(self.inner, "requests", None) or [])
 
+    @property
+    def commits(self) -> list[dict[str, Any]]:
+        return list(getattr(self.inner, "commits", None) or [])
+
     def complete(
         self,
         messages: list[dict[str, Any]],
@@ -118,7 +137,16 @@ class ExtendedChatClient:
         if self.budget is not None:
             self.budget.used += 1
         self.tools_seen = [*tools, *self.extra_tools]
-        return self.inner.complete(messages, tools=self.tools_seen)
+        if self.loop is None:
+            return self.inner.complete(messages, tools=self.tools_seen)
+        sent, plan = self.loop.prepare(messages)
+        if plan is None:
+            response = self.inner.complete(sent, tools=self.tools_seen)
+        else:
+            response = self.inner.complete(sent, tools=self.tools_seen, plan=plan)
+        # What was sent may be shorter than Leaf's history: keep usage on the
+        # response so Leaf's context count follows what was sent.
+        return ensure_usage(response, sent)
 
 
 class ExtendedLeafEnvironment(LeafEnvironment):

@@ -18,6 +18,7 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
+from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
@@ -109,6 +110,7 @@ class LeafExtension:
             agent.client,
             extra_tools=UNITY_TOOLS if self.toolbox is not None else [],
             budget=self.budget,
+            loop=LoopController.from_config(self.config.loop),
         )
         agent.client = self.client
 
@@ -127,6 +129,13 @@ class LeafExtension:
             # (OllamaChatClient.requests; empty for other clients).
             "model_requests": self.client.model_requests if self.client else [],
         }
+        if self.client is not None and self.client.loop is not None:
+            # What loop control decided per turn, and the turns it stopped and
+            # asked again to act (frognano/harness/leaf_unity/loop_control.py).
+            trajectory["leaf_extension"]["loop_control"] = {
+                "turns": list(self.client.loop.log),
+                "commits": self.client.commits,
+            }
         if self.toolbox is not None and self.toolbox.feedback is not None:
             trajectory["leaf_extension"]["feedback"] = self.toolbox.feedback
             trajectory["leaf_extension"]["localized_runs"] = list(

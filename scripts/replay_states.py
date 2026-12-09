@@ -27,9 +27,11 @@ dry-run  builds the request of every state under every arm without calling a
          without earlier reasoning, which is shown to some models and not to
          others; see scripts/loop_baseline.py).
 
-Asking the model (`run`) comes with the arms (G1-G2) and runs only on the
-project owner's word; it will use the preset's OllamaChatClient with its seed
-and GPU temperature hold.
+Arms so far change what is sent (ContextView, G2): `strip`, `mask_w5_k10`,
+`mask_w5_k10_strip`. Arms that change how a turn is asked (ThinkingPolicy, G1)
+need each model's budgets, read off scripts/loop_baseline.py, and come with
+asking the model (`run`), which runs only on the project owner's word with the
+preset's OllamaChatClient, seed and GPU temperature hold.
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
+from frognano.harness.leaf_unity.context_view import ContextView  # noqa: E402
 from frognano.harness.leaf_unity.turn_state import parse_history  # noqa: E402
 
 CUT_EXIT = "max_tokens_per_turn"
@@ -62,7 +65,21 @@ def baseline_arm(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [dict(message) for message in history]
 
 
-ARMS: dict[str, Arm] = {"baseline": baseline_arm}
+def view_arm(view: ContextView) -> Arm:
+    """An arm that sends a ContextView of the history (G2). The view is a pure
+    function of the history, so it is the view the episode would have sent
+    at that turn had the arm been on from the start."""
+    return view.build
+
+
+ARMS: dict[str, Arm] = {
+    "baseline": baseline_arm,
+    "strip": view_arm(ContextView(mask_observations=False, past_reasoning="strip")),
+    "mask_w5_k10": view_arm(ContextView(obs_window=5, compact_every=10)),
+    "mask_w5_k10_strip": view_arm(
+        ContextView(obs_window=5, compact_every=10, past_reasoning="strip")
+    ),
+}
 
 
 def load_run(run_dir: Path) -> tuple[str, list[tuple[str, int, Path]]]:

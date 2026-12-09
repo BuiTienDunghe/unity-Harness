@@ -62,17 +62,26 @@ prompt processing. P5 kept only each episode's total model time, so the cost
 of a thinking token at a given context length could only be fitted across
 episodes; per-request points make that fit much tighter. The log changes
 nothing that is sent.
+
+Turn plans (2026-12-10, loop control G1): `complete` may be given a
+``TurnPlan`` for the turn (frognano/harness/leaf_unity/thinking_policy.py). It
+then asks with thinking off, or streams the thinking with the plan's character
+budget and loop detector; a turn whose thinking is stopped or cut is asked once
+more with thinking off and with the model's own notes so far added to the last
+tool result (``commit_on_cut``), and is kept in ``commits``, not in
+``thinking_cutoffs``. Without a plan nothing changes.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import subprocess
 import threading
 import time
 from collections import Counter
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -103,8 +112,9 @@ _duty_lock = threading.Lock()
 _duty = {"since": None}
 
 
-def detect_thinking_loop(text: str) -> str | None:
-    """Identify a degenerate thinking loop from its accumulated reasoning text.
+@dataclass(frozen=True)
+class LoopDetector:
+    """Thresholds of `detect_thinking_loop`; the defaults are the P5 calibration.
 
     Thresholds were calibrated on the 2,205 normal turns and 36 pure-thinking
     cut-off turns of P5 (0.25-0.30% false-positive rate on normal turns; catches
@@ -113,25 +123,70 @@ def detect_thinking_loop(text: str) -> str | None:
     2. Sliding 60-char n-gram uniqueness < 45% across the trailing 3k chars.
     3. Severe self-doubt spiral: >= 90 backtrack markers after 16k chars.
     """
-    length = len(text)
-    if length < 6000:
-        return None
-    tail_paras = [
-        line.strip() for line in text[-8000:].splitlines() if len(line.strip()) >= 50
-    ]
-    if tail_paras and Counter(tail_paras).most_common(1)[0][1] >= 6:
-        return "duplicate_paragraph"
-    tail_window = text[-3000:]
-    if len(tail_window) >= 2400:
-        windows = [
-            tail_window[index : index + 60]
-            for index in range(0, len(tail_window) - 60, 20)
+
+    min_chars: int = 6000
+    duplicate_lines: int = 6
+    ngram_unique_below: float = 0.45
+    backtrack_markers: int = 90
+    backtrack_min_chars: int = 16000
+
+    def detect(self, text: str) -> str | None:
+        length = len(text)
+        if length < self.min_chars:
+            return None
+        tail_paras = [
+            line.strip()
+            for line in text[-8000:].splitlines()
+            if len(line.strip()) >= 50
         ]
-        if windows and len(set(windows)) / len(windows) < 0.45:
-            return "ngram_loop"
-    if length >= 16000 and len(_BACKTRACK_RE.findall(text)) >= 90:
-        return "backtrack_spiral"
-    return None
+        if (
+            tail_paras
+            and Counter(tail_paras).most_common(1)[0][1] >= self.duplicate_lines
+        ):
+            return "duplicate_paragraph"
+        tail_window = text[-3000:]
+        if len(tail_window) >= 2400:
+            windows = [
+                tail_window[index : index + 60]
+                for index in range(0, len(tail_window) - 60, 20)
+            ]
+            if windows and len(set(windows)) / len(windows) < self.ngram_unique_below:
+                return "ngram_loop"
+        if (
+            length >= self.backtrack_min_chars
+            and len(_BACKTRACK_RE.findall(text)) >= self.backtrack_markers
+        ):
+            return "backtrack_spiral"
+        return None
+
+
+DEFAULT_LOOP_DETECTOR = LoopDetector()
+
+
+def detect_thinking_loop(text: str) -> str | None:
+    """Identify a degenerate thinking loop from its accumulated reasoning text
+    (P5 thresholds, `LoopDetector`)."""
+    return DEFAULT_LOOP_DETECTOR.detect(text)
+
+
+@dataclass(frozen=True)
+class TurnPlan:
+    """How one turn is asked, decided by loop control before the request.
+
+    - `think`: False asks with thinking off (`reasoning_effort: "none"`).
+    - `budget_chars`: the turn's thinking is streamed and stopped at this many
+      characters; None leaves only max_tokens_per_turn.
+    - `loop_detector`: stop the thinking as soon as it loops (None: do not look).
+    - `commit_on_cut`: when the thinking is stopped or cut, ask once more with
+      thinking off, giving the model its own notes so far, so the turn still
+      ends in an action. A stopped turn without this would end the episode.
+    """
+
+    phase: str = ""
+    think: bool = True
+    budget_chars: int | None = None
+    loop_detector: LoopDetector | None = None
+    commit_on_cut: bool = False
 
 
 def gpu_temperature() -> int | None:
@@ -182,6 +237,9 @@ class OllamaChatClient(OpenAIChatClient):
     thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
     # One record per request sent (turn, seconds, tokens); see _request_record.
     requests: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
+    # Turns of a TurnPlan whose thinking was stopped or cut and that were asked
+    # again with thinking off (commit_on_cut); kept apart from thinking_cutoffs.
+    commits: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
 
     def __init__(
         self,
@@ -207,6 +265,7 @@ class OllamaChatClient(OpenAIChatClient):
         self.turns = 0
         self.thinking_cutoffs = []
         self.requests = []
+        self.commits = []
         self._gate = _shared_gate(max_concurrent_requests)
         self.queue_wait_sec = 0.0
         self.llm_sec = 0.0
@@ -278,18 +337,74 @@ class OllamaChatClient(OpenAIChatClient):
         messages: list[dict[str, Any]],
         *,
         tools: list[dict[str, Any]],
+        plan: TurnPlan | None = None,
     ) -> Any:
         self.turns += 1
+        if plan is not None:
+            return self._complete_planned(messages, tools, plan)
         can_retry = self._can_retry_cutoff()
         response, early_abort = self._request(
-            messages, tools, allow_budget_abort=can_retry
+            messages,
+            tools,
+            budget_chars=self.thinking_budget_chars if can_retry else None,
+            loop_detector=DEFAULT_LOOP_DETECTOR if self.abort_thinking_loop else None,
         )
         if not can_retry or (
             early_abort is None and not self._cut_while_thinking(response)
         ):
             return response
-        cut = response
-        response, _ = self._request(messages, tools, thinking=False)
+        return self._retry_without_thinking(messages, tools, response, early_abort)
+
+    def _complete_planned(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], plan: Any
+    ) -> Any:
+        """A turn asked as loop control planned it (see TurnPlan).
+
+        Every response returned here that has an action carries usage, so
+        LeafAgent's context count follows what was sent, not the full history
+        (loop control may send a shorter view of it).
+        """
+        if not plan.think:
+            response, _ = self._request(messages, tools, thinking=False)
+            return ensure_usage(response, messages)
+        response, early_abort = self._request(
+            messages,
+            tools,
+            budget_chars=plan.budget_chars,
+            loop_detector=plan.loop_detector,
+        )
+        if early_abort is None and not self._cut_while_thinking(response):
+            return ensure_usage(response, messages)
+        if plan.commit_on_cut:
+            reasoning = _reasoning_text(response)
+            noted = with_plan_note(messages, reasoning)
+            answer, _ = self._request(noted, tools, thinking=False, purpose="commit")
+            record = _commit_record(
+                self.turns, plan, response, answer, early_abort=early_abort
+            )
+            self.commits = [*self.commits, record]
+            logger.warning(
+                "Turn %d (%s): thinking stopped after %d chars (%s); asked to act "
+                "with thinking off: %d tool call(s)",
+                self.turns,
+                plan.phase,
+                record["reasoning_chars"],
+                record["reason"],
+                record["commit_tool_calls"],
+            )
+            return ensure_usage(answer, noted)
+        if self._can_retry_cutoff():
+            return self._retry_without_thinking(messages, tools, response, early_abort)
+        return response
+
+    def _retry_without_thinking(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        cut: Any,
+        early_abort: str | None,
+    ) -> Any:
+        response, _ = self._request(messages, tools, thinking=False, purpose="retry")
         record = _cutoff_record(self.turns, cut, response, early_abort=early_abort)
         self.thinking_cutoffs = [*self.thinking_cutoffs, record]
         logger.warning(
@@ -330,12 +445,14 @@ class OllamaChatClient(OpenAIChatClient):
                 return False
         return True
 
-    def _should_stream(self, *, thinking: bool, allow_budget_abort: bool) -> bool:
-        if not thinking:
-            return False
-        if self.abort_thinking_loop:
-            return True
-        return bool(allow_budget_abort and self.thinking_budget_chars)
+    @staticmethod
+    def _should_stream(
+        *,
+        thinking: bool,
+        budget_chars: int | None,
+        loop_detector: LoopDetector | None,
+    ) -> bool:
+        return thinking and (loop_detector is not None or bool(budget_chars))
 
     def _create_stream(
         self, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]]
@@ -361,7 +478,8 @@ class OllamaChatClient(OpenAIChatClient):
         messages: list[dict[str, Any]],
         *,
         tools: list[dict[str, Any]],
-        allow_budget_abort: bool,
+        budget_chars: int | None,
+        loop_detector: LoopDetector | None,
     ) -> tuple[Any, str | None]:
         asked = time.monotonic()
         first_piece: float | None = None
@@ -374,7 +492,7 @@ class OllamaChatClient(OpenAIChatClient):
         reasoning_len = 0
         next_check = _STREAM_CHECK_STEP_CHARS
         early_abort: str | None = None
-        budget = self.thinking_budget_chars if allow_budget_abort else None
+        budget = budget_chars or None
 
         try:
             for chunk in stream:
@@ -425,9 +543,9 @@ class OllamaChatClient(OpenAIChatClient):
                         early_abort = "thinking_budget"
                         finish_reason = "length"
                         break
-                    if self.abort_thinking_loop and reasoning_len >= next_check:
+                    if loop_detector is not None and reasoning_len >= next_check:
                         next_check = reasoning_len + _STREAM_CHECK_STEP_CHARS
-                        reason = detect_thinking_loop("".join(reasoning_parts))
+                        reason = loop_detector.detect("".join(reasoning_parts))
                         if reason is not None:
                             early_abort = reason
                             finish_reason = "length"
@@ -484,7 +602,9 @@ class OllamaChatClient(OpenAIChatClient):
         tools: list[dict[str, Any]],
         *,
         thinking: bool = True,
-        allow_budget_abort: bool = False,
+        budget_chars: int | None = None,
+        loop_detector: LoopDetector | None = None,
+        purpose: str = "turn",
     ) -> tuple[Any, str | None]:
         asked = time.monotonic()
         if self._gate is not None:
@@ -514,11 +634,16 @@ class OllamaChatClient(OpenAIChatClient):
                 )
             outgoing = _outgoing(messages)
             if self._should_stream(
-                thinking=thinking, allow_budget_abort=allow_budget_abort
+                thinking=thinking,
+                budget_chars=budget_chars,
+                loop_detector=loop_detector,
             ):
                 streamed = True
                 response, early_abort = self._complete_stream(
-                    outgoing, tools=tools, allow_budget_abort=allow_budget_abort
+                    outgoing,
+                    tools=tools,
+                    budget_chars=budget_chars,
+                    loop_detector=loop_detector,
                 )
             else:
                 response = super().complete(outgoing, tools=tools)
@@ -551,9 +676,118 @@ class OllamaChatClient(OpenAIChatClient):
                 streamed=streamed,
                 sec=elapsed,
                 early_abort=early_abort,
+                purpose=purpose,
             ),
         ]
         return response, early_abort
+
+
+PLAN_NOTE_CHARS = 1000
+PLAN_NOTE_HEADER = (
+    "[harness] Your thinking for this turn was stopped before it reached an "
+    "action. Your notes so far:"
+)
+PLAN_NOTE_FOOTER = (
+    "Now make the single most useful next tool call, without thinking further."
+)
+
+
+def plan_note(reasoning: str, limit: int = PLAN_NOTE_CHARS) -> str:
+    """The end of a stopped turn's thinking, each line once, at most `limit`
+    characters: what the model meant to do next, without its repetitions."""
+    seen: set[str] = set()
+    lines: list[str] = []
+    for line in str(reasoning or "").splitlines():
+        text = line.strip()
+        if text and text not in seen:
+            seen.add(text)
+            lines.append(text)
+    note = "\n".join(lines)
+    return note[-limit:] if len(note) > limit else note
+
+
+def with_plan_note(
+    messages: list[dict[str, Any]], reasoning: str
+) -> list[dict[str, Any]]:
+    """`messages` with the stopped turn's notes added to the last message.
+
+    The notes go into the last tool result (or the task, on the first turn),
+    never into a new user message: Qwen3.5's template keeps earlier reasoning
+    only after the last user message, so a new one would change the whole
+    prompt. The dicts given are not changed; the note is sent once and never
+    enters the agent's history.
+    """
+    if not messages:
+        return messages
+    body = "\n".join(
+        part
+        for part in (PLAN_NOTE_HEADER, plan_note(reasoning), PLAN_NOTE_FOOTER)
+        if part
+    )
+    last = dict(messages[-1])
+    last["content"] = f"{str(last.get('content') or '').rstrip()}\n\n{body}"
+    return [*messages[:-1], last]
+
+
+def _reasoning_text(response: Any) -> str:
+    choices = getattr(response, "choices", None) or []
+    message = getattr(choices[0], "message", None) if choices else None
+    return str(
+        getattr(message, "reasoning_content", None)
+        or getattr(message, "reasoning", None)
+        or ""
+    )
+
+
+def ensure_usage(response: Any, sent: list[dict[str, Any]]) -> Any:
+    """A response that has an action, with usage even if the server sent none.
+
+    LeafAgent counts the whole history when a response has no usage. With
+    loop control the history may be longer than what was sent, so an estimate
+    of what was sent (4 characters a token) stands in. A response with no
+    action keeps usage None: LeafAgent then reads it as a per-turn cut.
+    """
+    if getattr(response, "usage", None) is not None:
+        return response
+    choices = getattr(response, "choices", None) or []
+    message = getattr(choices[0], "message", None) if choices else None
+    if (
+        not getattr(message, "tool_calls", None)
+        and not str(getattr(message, "content", None) or "").strip()
+    ):
+        return response
+    prompt = sum(len(json.dumps(item, ensure_ascii=False)) for item in sent) // 4
+    completion = (
+        len(_reasoning_text(response)) + len(str(getattr(message, "content", "") or ""))
+    ) // 4
+    try:
+        response.usage = SimpleNamespace(
+            prompt_tokens=prompt,
+            completion_tokens=completion,
+            total_tokens=prompt + completion,
+            estimated=True,
+        )
+    except AttributeError:  # an immutable response object: leave it as it is
+        pass
+    return response
+
+
+def _commit_record(
+    turn: int, plan: Any, stopped: Any, answer: Any, *, early_abort: str | None
+) -> dict[str, Any]:
+    """A planned turn whose thinking was stopped, and what asking to act gave."""
+    choices = getattr(answer, "choices", None) or []
+    message = getattr(choices[0], "message", None) if choices else None
+    return {
+        "turn": turn,
+        "phase": getattr(plan, "phase", ""),
+        "reason": early_abort or "max_tokens_per_turn",
+        "budget_chars": getattr(plan, "budget_chars", None),
+        "reasoning_chars": len(_reasoning_text(stopped)),
+        "commit_tool_calls": len(getattr(message, "tool_calls", None) or []),
+        "commit_content_chars": len(str(getattr(message, "content", None) or "")),
+        "commit_cut": bool(choices) and _is_length_finish(choices[0]),
+    }
 
 
 def _request_record(
@@ -564,6 +798,7 @@ def _request_record(
     streamed: bool,
     sec: float,
     early_abort: str | None,
+    purpose: str = "turn",
 ) -> dict[str, Any]:
     """One model request: its turn, time and tokens (`OllamaChatClient.requests`).
 
@@ -578,6 +813,7 @@ def _request_record(
     usage = getattr(response, "usage_seen", None) or getattr(response, "usage", None)
     record: dict[str, Any] = {
         "turn": turn,
+        "purpose": purpose,
         "thinking": thinking,
         "streamed": streamed,
         "sec": round(sec, 3),

@@ -74,6 +74,8 @@ class ToolCall:
     raw_arguments: str
     arguments: dict[str, Any]
     observation: str | None
+    # Position of the tool message holding the result in the history.
+    result_index: int | None = None
 
     @property
     def failed(self) -> bool:
@@ -160,14 +162,14 @@ def parse_history(messages: list[dict[str, Any]]) -> list[TurnRecord]:
     for position, message in enumerate(messages):
         if message.get("role") != "assistant":
             continue
-        replies: list[dict[str, Any]] = []
-        for later in messages[position + 1 :]:
+        replies: list[tuple[int, dict[str, Any]]] = []
+        for offset, later in enumerate(messages[position + 1 :], start=position + 1):
             if later.get("role") == "assistant":
                 break
             if later.get("role") == "tool":
-                replies.append(later)
+                replies.append((offset, later))
         calls = tuple(
-            _tool_call(raw, _reply_for(raw, order, replies))
+            _tool_call(raw, *_reply_for(raw, order, replies))
             for order, raw in enumerate(message.get("tool_calls") or [])
         )
         test = None
@@ -268,19 +270,27 @@ def _bash_command(call: ToolCall) -> str:
 
 
 def _reply_for(
-    raw: dict[str, Any], order: int, replies: list[dict[str, Any]]
-) -> str | None:
+    raw: dict[str, Any], order: int, replies: list[tuple[int, dict[str, Any]]]
+) -> tuple[str | None, int | None]:
+    """The result of one call and the position of its tool message."""
     call_id = str(raw.get("id") or "")
     if call_id:
-        matching = [r for r in replies if str(r.get("tool_call_id") or "") == call_id]
+        matching = [
+            (position, reply)
+            for position, reply in replies
+            if str(reply.get("tool_call_id") or "") == call_id
+        ]
         if len(matching) == 1:
-            return _text(matching[0].get("content"))
+            return _text(matching[0][1].get("content")), matching[0][0]
     if order < len(replies):
-        return _text(replies[order].get("content"))
-    return None
+        position, reply = replies[order]
+        return _text(reply.get("content")), position
+    return None, None
 
 
-def _tool_call(raw: dict[str, Any], observation: str | None) -> ToolCall:
+def _tool_call(
+    raw: dict[str, Any], observation: str | None, result_index: int | None
+) -> ToolCall:
     function = raw.get("function") or {}
     raw_arguments = function.get("arguments")
     if not isinstance(raw_arguments, str):
@@ -291,6 +301,7 @@ def _tool_call(raw: dict[str, Any], observation: str | None) -> ToolCall:
         raw_arguments=raw_arguments,
         arguments=_json_object(raw_arguments),
         observation=observation,
+        result_index=result_index,
     )
 
 

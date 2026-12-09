@@ -111,6 +111,7 @@ def turn_rows(trajectory: dict[str, Any], count: Callable[[str], int]) -> dict:
         rows.append(
             {
                 "reasoning": reasoning,
+                "reasoning_chars": len(turn.reasoning),
                 "acting": acting,
                 "observed": observed,
                 "ctx_with": seen_with,
@@ -247,10 +248,44 @@ def analyse(
         ),
         "cut_given_reasoning_at_least": reach,
         "reasoning_by_phase": phases,
+        "cap_options_by_phase": cap_options(rows, out_total),
         "stall_signals": stall_totals,
         "cuts_by_seen_context_quartile": quartiles,
         "time": fit_time(episodes, seen_key, time_first),
     }
+
+
+def cap_options(rows: list[dict[str, Any]], out_total: int) -> dict[str, Any]:
+    """Thinking caps per phase at quantiles of that phase's normal turns.
+
+    For each cap (in characters, the unit of the client's budget): the share of
+    all output tokens above it (a turn capped at c of its n characters keeps
+    c/n of its reasoning tokens; same actions assumed, so an upper bound), and
+    how many normal and cut turns it would stop.
+    """
+    options: dict[str, Any] = {}
+    for phase in PHASES:
+        in_phase = [row for row in rows if row["phase"] == phase]
+        normal = [row["reasoning_chars"] for row in in_phase if not row["cut"]]
+        if len(normal) < 5:
+            continue
+        caps = {}
+        for point in (90, 95, 99):
+            cap = float(np.percentile(normal, point))
+            if cap <= 0:
+                continue
+            over = [row for row in in_phase if row["reasoning_chars"] > cap]
+            saved = sum(
+                row["reasoning"] * (1 - cap / row["reasoning_chars"]) for row in over
+            )
+            caps[f"p{point}"] = {
+                "cap_chars": int(cap),
+                "saved_share_of_output": round(saved / out_total, 3),
+                "normal_turns_stopped": sum(not row["cut"] for row in over),
+                "cut_turns_stopped": sum(row["cut"] for row in over),
+            }
+        options[phase] = {"turns": len(in_phase), "caps": caps}
+    return options
 
 
 def fit_time(
