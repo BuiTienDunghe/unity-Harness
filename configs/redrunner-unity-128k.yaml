@@ -49,9 +49,9 @@ max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
 max_context_tokens: 122880
-# Raised via env var (for example 5400 on slower remote GPUs such as Colab T4)
-# so hardware speed does not truncate episodes before max_steps / max_context_tokens.
-max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-5400}
+# Default 1800s matches P5 (Qwen 50 steps <= 1,229s); raise via env var
+# (e.g. FROGNANO_MAX_TOTAL_TIME_SEC=3600 for Spark-X2.6-4B or slower GPUs).
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
 resume: true
 resume_retry_error_contains: null
 
