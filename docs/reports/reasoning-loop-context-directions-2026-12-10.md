@@ -363,6 +363,57 @@ cắt theo tứ phân vị ngữ cảnh đều ra đúng như ở trên.
 - **Từ G0, mỗi request được ghi vào `leaf_extension.model_requests`:** giây, token, thời gian tới token đầu.
 - Phát lại so với nhánh P5 được hỏi lại, không so với kết quả đã ghi.
 
+## 8. G1–G2: code đã có, số tính lại
+
+Code: `thinking_policy.py` (phân pha → `TurnPlan`), `context_view.py` (che theo khối, chính sách reasoning cũ),
+`loop_control.py`, đường đi theo plan trong `ollama_client.py` (trần ký tự, bộ dò lặp có tham số, chốt hành động),
+mục `loop:` trong config (mặc định tắt). Số liệu ở `phase0/runs/p5-2026-12-07/analysis-2026-12-10/g1/`.
+
+### 8.1 Trần theo pha, tính lại bằng `scripts/loop_baseline.py`
+
+Trần tính bằng ký tự, theo bách phân vị của chính pha đó. "Tiết kiệm" là cận trên: giữ nguyên hành động và chưa trừ
+request chốt hành động.
+
+| Pha | Qwen: trần P99 → tiết kiệm (lượt thường bị dừng / lượt cắt bị dừng) | Qwen: P95 | Qwen: P90 |
+|---|---|---|---|
+| sau đọc/tìm | 10 567 ký tự → 12,8% (9 / 9) | 3 221 → 24,1% (45 / 9) | 2 354 → 27,5% (90 / 9) |
+| sau test trượt | 13 527 → 6,6% (1 / 7) | 8 726 → 9,1% (5 / 7) | 4 477 → 12,2% (9 / 7) |
+
+| Pha | Spark: trần P99 | Spark: P95 | Spark: P90 |
+|---|---|---|---|
+| sau đọc/tìm | 20 240 → 4,2% (10 / 15) | 11 126 → 14,3% (47 / 15) | 8 339 → 21,0% (93 / 15) |
+| sau test trượt | 14 458 → 1,7% (1 / 5) | 14 079 → 1,8% (1 / 5) | 13 631 → 1,9% (2 / 5) |
+
+- **Luật P99 hợp với Qwen, gần như vô ích với Spark.** Cộng các pha, P99 cắt khoảng 19% token sinh ra của Qwen
+  nhưng chỉ khoảng 6% của Spark.
+- **Spark cần trần P90–P95 sau lượt đọc/tìm.** Mức đó dừng 47–93 lượt nghĩ bình thường. Khi đó lượt bị dừng có
+  giữ được chất lượng hành động hay không là câu hỏi chính của bước phát lại.
+
+### 8.2 Kích thước view trên mẫu phát lại (chạy khô)
+
+Median prompt không tính reasoning:
+
+| | trước lượt cắt | trước lượt sửa | cuối episode |
+|---|---|---|---|
+| Qwen: P5 → che W=5, K=10 | 46,4k → 11,0k | 40,1k → 13,3k | 42,6k → 10,1k |
+| Spark: P5 → che W=5, K=10 | 57,5k → 16,4k | 38,3k → 11,2k | 44,3k → 21,9k |
+
+- **Spark gọn ít hơn Qwen.** Các lượt gần đây của Spark chứa output Bash lớn.
+- **Cực đại vẫn gần 50k.** Giữa hai lần che, cửa sổ lớn dần từ 5 lên 14 lượt.
+
+### 8.3 Điều đã kiểm và điều còn thiếu
+
+- **`strip` chưa phải "không có gì".** Template HF của Qwen3.5 vẫn mở một khối `<think>` rỗng cho mỗi lượt cũ, tức
+  model thấy rằng nó đã "không nghĩ gì" ở đó (kiểm bằng render template). Renderer của Ollama có thể khác; G4 sẽ kiểm.
+- **Đếm reasoning gồm cả phần bị dừng.** `reasoning_chars` trong `extract_token_costs` giờ cộng cả reasoning của
+  lượt bị dừng rồi hỏi lại (lấy từ log request). Nếu không, các nhánh có can thiệp sẽ trông rẻ hơn thực tế.
+- **Chỉ số chặn:** một lượt không nghĩ hoặc lượt chốt hành động trả lời mà không gọi tool thì episode kết thúc
+  (`commits[].commit_tool_calls = 0`). G5 phải theo dõi tỉ lệ này.
+- **Chưa bật được ngay:**
+  - Preset chưa có mục `loop:`.
+  - `run_matrix.py` chưa có nhánh loop.
+  - `replay_states.py` chưa có lệnh `run` và chưa có nhánh cho chính sách nghĩ.
+
 ## Nguồn
 
 Đã xác nhận qua tóm tắt tìm kiếm (trang arXiv hoặc hội nghị), chưa đọc toàn văn:
