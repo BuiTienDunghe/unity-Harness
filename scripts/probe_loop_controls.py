@@ -24,7 +24,9 @@ tool_choice        Whether `tool_choice: "required"` makes a model call a tool
                    it would otherwise answer without (a commit that answers in
                    text ends the episode).
 speed              Decode and prompt speed at given context sizes, from the
-                   native API's eval counts and durations (G2's decode gain).
+                   native API's eval counts and durations (G2's decode gain);
+                   through the Colab proxy, which passes only /v1, from
+                   streamed /v1 timings instead.
 
 Every request asks with thinking off except where thinking is the point, and
 waits while the GPU is at or above --gpu-pause-c until it is down to
@@ -42,7 +44,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +54,8 @@ sys.path.insert(0, str(REPO))
 from frognano.harness.leaf.ollama_client import gpu_temperature  # noqa: E402
 
 Post = Callable[[str, dict[str, Any]], dict[str, Any]]
+# A streamed request: (seconds since it was sent, one parsed event) per event.
+Stream = Callable[[str, dict[str, Any]], Iterator[tuple[float, dict[str, Any]]]]
 CHECKS = (
     "presence_penalty",
     "reasoning_effort",
@@ -104,6 +108,32 @@ def http_post(base_url: str, token: str | None) -> Post:
     return post
 
 
+def http_stream(base_url: str, token: str | None) -> Stream:
+    root = base_url.rstrip("/").removesuffix("/v1")
+
+    def stream(
+        path: str, body: dict[str, Any]
+    ) -> Iterator[tuple[float, dict[str, Any]]]:
+        headers = {"Content-Type": "application/json", "User-Agent": "frognano-probe"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        request = urllib.request.Request(
+            f"{root}{path}", data=json.dumps(body).encode("utf-8"), headers=headers
+        )
+        started = time.monotonic()
+        with urllib.request.urlopen(request, timeout=1800) as answer:
+            for raw in answer:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[len("data:") :].strip()
+                if data == "[DONE]":
+                    break
+                yield time.monotonic() - started, json.loads(data)
+
+    return stream
+
+
 def gpu_hold(pause_c: int | None, resume_c: int | None) -> Callable[[], float]:
     def wait() -> float:
         if pause_c is None:
@@ -121,10 +151,17 @@ def gpu_hold(pause_c: int | None, resume_c: int | None) -> Callable[[], float]:
 
 
 class Probe:
-    def __init__(self, post: Post, model: str, wait: Callable[[], float]) -> None:
+    def __init__(
+        self,
+        post: Post,
+        model: str,
+        wait: Callable[[], float],
+        stream: Stream | None = None,
+    ) -> None:
         self.post = post
         self.model = model
         self.wait = wait
+        self.stream = stream
         self.held_sec = 0.0
 
     def chat(self, messages: list[dict[str, Any]], **options: Any) -> dict[str, Any]:
@@ -136,6 +173,35 @@ class Probe:
     def native(self, body: dict[str, Any]) -> dict[str, Any]:
         self.held_sec += self.wait()
         return self.post("/api/chat", {"model": self.model, "stream": False, **body})
+
+    def timed_stream(
+        self, messages: list[dict[str, Any]], **options: Any
+    ) -> dict[str, Any]:
+        """A streamed /v1 request: time to the first piece, total time, usage."""
+        if self.stream is None:
+            raise RuntimeError("no streaming transport")
+        self.held_sec += self.wait()
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            **options,
+        }
+        first = last = None
+        usage: dict[str, Any] = {}
+        for elapsed, event in self.stream("/v1/chat/completions", body):
+            last = elapsed
+            if event.get("usage"):
+                usage = event["usage"]
+            delta = ((event.get("choices") or [{}])[0]).get("delta") or {}
+            if first is None and (
+                delta.get("content")
+                or delta.get("reasoning")
+                or delta.get("tool_calls")
+            ):
+                first = elapsed
+        return {"first_sec": first, "total_sec": last, "usage": usage}
 
 
 def _message(answer: dict[str, Any]) -> dict[str, Any]:
@@ -295,44 +361,88 @@ def check_tool_choice(probe: Probe) -> dict[str, Any]:
     return {"verdict": verdict, **rows}
 
 
+def _speed_prompt(target: int) -> list[dict[str, Any]]:
+    nonce = f"Run {random.randint(0, 10**9)}. "  # no prompt cache across sizes
+    filler = (FILLER * (target * 4 // len(FILLER) + 1))[: target * 4]
+    return [
+        {
+            "role": "user",
+            "content": f"{nonce}{filler}\n\nCount from 1 to 200, separated by commas.",
+        }
+    ]
+
+
 def check_speed(probe: Probe, contexts: list[int]) -> dict[str, Any]:
+    """Speeds from the native API's counters; through a proxy that passes only
+    /v1 (scripts/colab/ollama_remote.ipynb), from streamed /v1 timings: prompt
+    speed is then prompt tokens over the time to the first piece, which also
+    holds the tunnel's latency, and decode speed is the output tokens after
+    the first over the time after it."""
     rows = []
+    api = "native"
     for target in contexts:
-        nonce = f"Run {random.randint(0, 10**9)}. "  # no prompt cache across sizes
-        filler = (FILLER * (target * 4 // len(FILLER) + 1))[: target * 4]
-        answer = probe.native(
-            {
-                "messages": [
+        if api == "native":
+            try:
+                answer = probe.native(
                     {
-                        "role": "user",
-                        "content": f"{nonce}{filler}\n\nCount from 1 to 200, "
-                        "separated by commas.",
+                        "messages": _speed_prompt(target),
+                        "think": False,
+                        "options": {"num_predict": 200, "temperature": 0, "seed": 7},
                     }
-                ],
-                "think": False,
-                "options": {"num_predict": 200, "temperature": 0, "seed": 7},
-            }
+                )
+            except RuntimeError as exc:
+                if "HTTP 4" not in str(exc) or probe.stream is None:
+                    raise
+                api = "v1_stream"
+            else:
+                prompt_n = answer.get("prompt_eval_count")
+                prompt_ns = answer.get("prompt_eval_duration")
+                eval_n = answer.get("eval_count")
+                eval_ns = answer.get("eval_duration")
+                rows.append(
+                    {
+                        "target_tokens": target,
+                        "prompt_tokens": prompt_n,
+                        "prompt_tok_per_s": (
+                            round(prompt_n / (prompt_ns / 1e9), 1)
+                            if prompt_n and prompt_ns
+                            else None
+                        ),
+                        "decode_tokens": eval_n,
+                        "decode_tok_per_s": (
+                            round(eval_n / (eval_ns / 1e9), 1)
+                            if eval_n and eval_ns
+                            else None
+                        ),
+                    }
+                )
+                continue
+        timing = probe.timed_stream(
+            _speed_prompt(target),
+            max_tokens=200,
+            temperature=0,
+            seed=7,
+            reasoning_effort="none",
         )
-        prompt_n = answer.get("prompt_eval_count")
-        prompt_ns = answer.get("prompt_eval_duration")
-        eval_n = answer.get("eval_count")
-        eval_ns = answer.get("eval_duration")
+        prompt_n = timing["usage"].get("prompt_tokens")
+        out_n = timing["usage"].get("completion_tokens")
+        first, total = timing["first_sec"], timing["total_sec"]
         rows.append(
             {
                 "target_tokens": target,
                 "prompt_tokens": prompt_n,
                 "prompt_tok_per_s": (
-                    round(prompt_n / (prompt_ns / 1e9), 1)
-                    if prompt_n and prompt_ns
-                    else None
+                    round(prompt_n / first, 1) if prompt_n and first else None
                 ),
-                "decode_tokens": eval_n,
+                "decode_tokens": out_n,
                 "decode_tok_per_s": (
-                    round(eval_n / (eval_ns / 1e9), 1) if eval_n and eval_ns else None
+                    round((out_n - 1) / (total - first), 1)
+                    if out_n and first is not None and total and total > first
+                    else None
                 ),
             }
         )
-    return {"rows": rows}
+    return {"api": api, "rows": rows}
 
 
 def run(probe: Probe, checks: list[str], contexts: list[int]) -> dict[str, Any]:
@@ -352,7 +462,11 @@ def run(probe: Probe, checks: list[str], contexts: list[int]) -> dict[str, Any]:
     return report
 
 
-def main(argv: list[str] | None = None, post: Post | None = None) -> dict[str, Any]:
+def main(
+    argv: list[str] | None = None,
+    post: Post | None = None,
+    stream: Stream | None = None,
+) -> dict[str, Any]:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", required=True)
     parser.add_argument("--base-url", default="http://localhost:11434")
@@ -368,10 +482,12 @@ def main(argv: list[str] | None = None, post: Post | None = None) -> dict[str, A
         raise SystemExit(f"unknown checks {unknown}; known: {list(CHECKS)}")
     pause = int(args.gpu_pause_c) if str(args.gpu_pause_c).strip() else None
     resume = int(args.gpu_resume_c) if str(args.gpu_resume_c).strip() else None
+    token = os.environ.get("OPENAI_API_KEY")
     probe = Probe(
-        post or http_post(args.base_url, os.environ.get("OPENAI_API_KEY")),
+        post or http_post(args.base_url, token),
         args.model,
         gpu_hold(pause, resume),
+        stream=stream or (None if post else http_stream(args.base_url, token)),
     )
     contexts = [int(item) for item in args.contexts.split(",") if item.strip()]
     report = run(probe, checks, contexts)

@@ -466,3 +466,37 @@ def test_dry_run_shows_plans_and_estimates_gpu_time(tmp_path):
     # Without baselines, capped arms are sized without a plan.
     plain = replay.dry_run(states[:1], ["cap_p95"], "chars")
     assert plain["rows"][0]["phase"] is None
+
+
+def test_probe_speed_falls_back_to_streamed_v1_behind_a_proxy():
+    probe = _script("probe_loop_controls")
+
+    def proxy(path, body):
+        if path == "/api/chat":
+            raise RuntimeError("HTTP 403: path not allowed")
+        raise AssertionError("only the speed check runs here")
+
+    def stream(path, body):
+        size = len(body["messages"][0]["content"]) // 4
+        first = size / 4000
+        yield first, {"choices": [{"delta": {"content": "1,"}}]}
+        yield first + 2.0, {"choices": [{"delta": {"content": " 2"}}]}
+        yield first + 2.0, {"usage": {"prompt_tokens": size, "completion_tokens": 201}}
+
+    report = probe.main(
+        [
+            "--model",
+            "m",
+            "--gpu-pause-c",
+            "",
+            "--checks",
+            "speed",
+            "--contexts",
+            "4000",
+        ],
+        post=proxy,
+        stream=stream,
+    )
+    row = report["speed"]["rows"][0]
+    assert report["speed"]["api"] == "v1_stream"
+    assert row["decode_tok_per_s"] == 100.0 and row["prompt_tok_per_s"] == 4000.0
