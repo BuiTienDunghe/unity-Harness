@@ -111,6 +111,11 @@ model:
     presence_penalty: 0.0
     repetition_penalty: 1.0
 
+# Loop control: off, as in P5; see configs/redrunner-unity-128k.yaml.
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
 docker:
   keep_containers: false
   start_timeout_sec: 900

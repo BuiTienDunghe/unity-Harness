@@ -133,6 +133,14 @@ model:
     presence_penalty: 0.0
     repetition_penalty: 1.0
 
+# Loop control (frognano/harness/leaf_unity/loop_control.py): off, as in P5.
+# Arms are set per model by scripts/run_matrix.py --loop-arm (the arms the G5
+# replay asked), not here: thinking caps differ by model, and this block applies
+# to every model of a matrix.
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
 docker:
   keep_containers: false
   start_timeout_sec: 900
