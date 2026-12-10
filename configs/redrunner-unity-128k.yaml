@@ -49,9 +49,11 @@ max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
 max_context_tokens: 122880
-# Raised via env var (for example 5400 on slower remote GPUs such as Colab T4)
-# so hardware speed does not truncate episodes before max_steps / max_context_tokens.
-max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-5400}
+# 1800 s as in P5. Raise it only through FROGNANO_MAX_TOTAL_TIME_SEC, and the same
+# for every arm that is compared, so hardware speed does not truncate episodes
+# before max_steps: 3000 on the Colab L4 that serves every long run from
+# 2026-12-10 (it decodes at about 0.6x the PC), 5400 on a Colab T4.
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
 resume: true
 resume_retry_error_contains: null
 

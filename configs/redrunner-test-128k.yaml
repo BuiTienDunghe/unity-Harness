@@ -49,7 +49,8 @@ max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
 max_context_tokens: 122880
-max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-5400}
+# 1800 s as in P5; see configs/redrunner-unity-128k.yaml.
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
 resume: true
 resume_retry_error_contains: null
 
