@@ -416,6 +416,43 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
     - Phân tích offline trên P5: `docs/reports/c1c2-edit-feedback-2026-12-10.md`. 10/14 Edit hỏng của Qwen chỉ lệch khoảng
       trắng; lợi ích dự kiến nhỏ, cận trên khoảng 1 lượt mỗi episode.
     - Mask quan sát (G2) không vào Step 11: `docs/reports/mask-v2-offline-2026-12-10.md`.
+10c. [ ] **Loop pilot, chạy trước Step 11 (chốt 2026-12-10):** so nhánh `baseline` (vòng lặp của P5) với nhánh `cap_p95`.
+    - **`cap_p95`:** trần nghĩ P95 theo pha, lấy riêng cho từng model từ G1, kèm dừng-rồi-chốt và phát hiện vòng lặp.
+      - Qwen: 3 221 ký tự sau lượt điều hướng, 8 726 ký tự sau test trượt.
+      - Spark: 11 126 và 14 079 ký tự.
+    - **Phạm vi:** F2, 12 task dev × 3 seed × 2 model (Qwen3.5-4B, Spark-X2.6-4B). Hai nhánh dùng cùng harness, edit feedback
+      bật ở cả hai. Không bật cờ nghĩ nào của model, như P5.
+    - **Nơi chạy:** mọi đợt chạy dài (loop pilot, Step 11, Step 12) chạy trên Colab L4, không chạy dài trên PC. Mọi nhánh dùng
+      cùng `FROGNANO_GPU_TEMP_PAUSE_C=""` (hoặc `--no-gpu-temp-hold`) và `FROGNANO_MAX_TOTAL_TIME_SEC=3000`.
+    - **Chỉ số chính:** `clean_success`, ghép cặp theo (model, task, seed) và gộp hai model.
+      - Kết luận "không kém hơn" khi cận dưới khoảng tin cậy 95% của hiệu (`cap_p95` − `baseline`) lớn hơn −0,15.
+      - Biên này chốt trước khi chạy: `scripts/report_experiment.py --margin 0.15`.
+      - Với 72 cặp, khoảng tin cậy rộng khoảng ±13 điểm, nên pilot chỉ loại được mức giảm lớn.
+    - **Chỉ số phụ:** số episode kết thúc vì lượt bị cắt, số lần chốt, token và giây model mỗi episode, thời gian tường so với
+      cổng 300 s.
+    - **Một phiên Colab L4, chạy lần lượt** (chủ dự án chốt 2026-12-10). Thứ tự: Qwen `baseline` → Qwen `cap_p95` → Spark
+      `cap_p95` → Spark `baseline`.
+      - Thứ tự hai nhánh đảo ở Spark để cân bằng độ trôi theo thời gian.
+      - Mỗi lúc chỉ một tiến trình, nên tải PC giống P5: 2 episode và 2 lần chấm cùng lúc.
+      - Nếu phiên Colab hết giờ: mở phiên mới, đặt URL và token mới, chạy lại đúng lệnh đang dở (resume).
+    - **Hai chặng (chủ dự án chốt 2026-12-10):** chạy phần Qwen trước (hai ô đầu), phần Spark chạy sau khi có thời gian.
+      - Cả bốn ô phải chạy trên **cùng một commit** của harness. Giữa hai chặng không đổi code harness, preset hay trần nghĩ;
+        nếu buộc phải đổi thì chạy lại cả phần Qwen.
+      - Ghi commit, phiên Colab và tốc độ mỗi request của từng ô vào ghi chú chạy.
+    - **Kiểm giữa chừng:** sau phần Qwen, chỉ kiểm sức khoẻ lần chạy: lỗi hạ tầng, edit feedback, tỷ lệ trần dừng. Không đọc
+      `clean_success` cho tới khi đủ 72 cặp.
+    - **Quy tắc quyết định đã chốt** (`docs/reports/loop-pilot-prerun-2026-12-10.md` mục 5):
+      - Kết quả hợp lệ khi: đủ 72 cặp, lỗi hạ tầng ≤ 10% mỗi nhánh, edit feedback hoạt động, tỷ lệ trần dừng khoảng 5%
+        (trên 15% thì phải ghi rõ), và baseline nằm trong ±15 điểm so với P5.
+      - Quyết định: cận dưới khoảng tin cậy gộp > −0,15 thì dùng `cap_p95` cho Step 11; nếu không thì dùng vòng lặp P5.
+      - Chốt chặn: một model giảm từ 10 điểm trở lên thì phải xem lại.
+      - Đọc kết quả một lần duy nhất.
+    - **Ước tính:** khoảng 40–57 giờ L4, tức khoảng 70–108 CU. Phần Qwen chiếm khoảng 11–16 giờ.
+      - Chạy song song không bớt CU, vì số giờ L4 như nhau; nó chỉ rút ngắn thời gian tường.
+      - Chi tiết: `docs/reports/loop-pilot-prerun-2026-12-10.md`.
+    - `FROGNANO_UNITY_PORTS` và thư mục `ue2` được giữ lại, cho lần chạy song song sau này (hai tiến trình trên một PC cần dải
+      cổng và thư mục chấm điểm riêng).
+    - **Sau đó:** chọn nhánh, khoá harness bằng một commit, rồi chạy Step 11 trên harness đã khoá.
 11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`; chạy bằng `scripts/run_matrix.py`
     với `configs/redrunner-unity-128k.yaml`).
 12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với
