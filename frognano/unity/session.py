@@ -87,7 +87,32 @@ MCP_ENV = {
 # PortManager) and a status folder of its own (UNITY_MCP_STATUS_DIR, read by
 # the bridge and by its MCP server), and a session checks that its MCP server
 # reaches its own project before the agent starts.
-PORT_RANGE = range(6410, 6500)
+#
+# reserve_port only knows the ports of its own process, and an Editor binds its
+# port a minute or more after the port is chosen. Two runs on one PC at once
+# (for example one per Colab endpoint) must therefore use disjoint ranges:
+# FROGNANO_UNITY_PORTS="6410-6454" for one, "6455-6499" for the other.
+DEFAULT_PORTS = (6410, 6499)
+
+
+def port_range(value: str | None) -> range:
+    """The bridge ports of this process: "first-last" (inclusive) or the default."""
+    if value is None or not value.strip():
+        first, last = DEFAULT_PORTS
+    else:
+        head, _, tail = value.strip().partition("-")
+        try:
+            first, last = int(head), int(tail or head)
+        except ValueError:
+            raise ValueError(
+                f"FROGNANO_UNITY_PORTS must be 'first-last', got {value!r}"
+            ) from None
+    if not 1024 <= first <= last <= 65535:
+        raise ValueError(f"FROGNANO_UNITY_PORTS out of range: {first}-{last}")
+    return range(first, last + 1)
+
+
+PORT_RANGE = port_range(os.environ.get("FROGNANO_UNITY_PORTS"))
 _ports_lock = threading.Lock()
 _ports_taken: set[int] = set()
 

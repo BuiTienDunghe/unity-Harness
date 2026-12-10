@@ -960,6 +960,18 @@ def test_each_editor_gets_its_own_port_and_status_folder(tmp_path, monkeypatch):
     assert port_a not in unity_session._ports_taken
 
 
+def test_two_runs_on_one_pc_can_be_given_disjoint_bridge_ports():
+    assert unity_session.port_range(None) == range(6410, 6500)
+    assert unity_session.port_range("  ") == range(6410, 6500)
+    first = unity_session.port_range("6410-6454")
+    second = unity_session.port_range("6455-6499")
+    assert len(first) == len(second) == 45 and not set(first) & set(second)
+    assert unity_session.port_range("7000") == range(7000, 7001)
+    for bad in ("x-y", "6500-6400", "80-90"):
+        with pytest.raises(ValueError, match="FROGNANO_UNITY_PORTS"):
+            unity_session.port_range(bad)
+
+
 def test_project_hash_matches_the_bridge():
     # A status file written by the bridge on 2026-12-07 for this project.
     path = (
