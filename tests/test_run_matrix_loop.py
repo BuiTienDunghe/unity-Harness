@@ -184,6 +184,25 @@ def test_a_directory_holding_a_run_with_other_settings_is_refused(
     _dry_run(monkeypatch, capsys, *args[:-1], "F3", "--retry-thinking-cutoff")
 
 
+def test_a_resume_with_another_time_limit_or_hold_is_refused(
+    tmp_path, monkeypatch, capsys
+):
+    # Both come from env vars, which a resume in a fresh shell can lose.
+    out = tmp_path / "out"
+    args = ["--out", str(out), "--models", "qwen3.5-4b", "--conditions", "F2"]
+    monkeypatch.setenv("FROGNANO_MAX_TOTAL_TIME_SEC", "3000")
+    plan = _dry_run(monkeypatch, capsys, *args, "--no-gpu-temp-hold")
+    assert plan[0]["max_total_time_sec"] == 3000
+    assert plan[0]["gpu_temp_pause_c"] is None
+    out.mkdir()
+    (out / "matrix_plan.json").write_text(json.dumps(plan), "utf-8")
+    with pytest.raises(SystemExit, match="gpu_temp_pause_c"):
+        _dry_run(monkeypatch, capsys, *args)
+    monkeypatch.delenv("FROGNANO_MAX_TOTAL_TIME_SEC")
+    with pytest.raises(SystemExit, match="max_total_time_sec"):
+        _dry_run(monkeypatch, capsys, *args, "--no-gpu-temp-hold")
+
+
 def test_the_same_directory_spelled_otherwise_is_still_checked(
     tmp_path, monkeypatch, capsys
 ):

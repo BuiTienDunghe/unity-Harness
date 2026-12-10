@@ -361,6 +361,9 @@ def main() -> None:
                     "abort_thinking_loop": cell.model.abort_thinking_loop,
                     "max_thinking_cutoffs": cell.model.max_thinking_cutoffs,
                     "thinking_budget_chars": cell.model.thinking_budget_chars,
+                    # Set by env vars per shell: a resume elsewhere must match.
+                    "max_total_time_sec": cell.max_total_time_sec,
+                    "gpu_temp_pause_c": cell.model.gpu_temp_pause_c,
                     "loop_arm": args.loop_arm,
                     "loop": asdict(cell.loop),
                     "output_dir": str(cell.output_dir),
