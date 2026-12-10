@@ -401,6 +401,21 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
     trên `gate-final`, tập `dev` đạt GO (12/12 visible bắt mutant, 12/12 hidden từ chối bản lỗi 5 lần giống hệt, 12/12 lời giải
     mẫu đạt, 11/11 lời giải đúng thay thế đạt, 12/12 cách sửa gần đúng/ngây thơ bị từ chối); toàn bộ 42 task đạt GO (42/42,
     alt 33/33, near-miss 41/41).
+10b. [x] **Phản hồi của Edit (`unity.edit_feedback`, code xong trên nhánh `BTD`, 2026-12-10, chưa chạy episode nào):**
+    Edit thành công trả kèm các dòng vừa sửa, cộng 10 dòng mỗi phía, đánh số như Read (C1). Edit hỏng trả kèm chỗ file có cùng
+    đoạn chỉ khác khoảng trắng, hoặc các dòng giống ≥ 0,9 (C2) (`frognano/harness/leaf_unity/edit_feedback.py`).
+    - Dòng đầu của output giữ nguyên. Không thêm tool, không đổi tham số. Chỉ áp cho file dưới `Assets/`; file được đọc trên
+      host qua thư mục bind-mount.
+    - C2 tìm trên cả file agent chọn sửa, nên có thể chỉ tới chỗ agent chưa nêu, ví dụ một override prefab trong scene. Điều
+      này giống nhau ở mọi điều kiện F, nhưng có thể nâng các task asset ở mọi điều kiện.
+    - Chưa kiểm khâu thật: container ghi file rồi host đọc qua bind mount. Nếu host đọc phải bản cũ thì C1 im lặng. Kiểm
+      bằng `leaf_extension.edit_feedback` và output của một lần Edit trong episode đầu của loop pilot.
+    - Bật trong hai preset RedRunner. Giống nhau ở F0–F4 và mọi model, ghi vào `matrix_plan.json` và thiết lập của báo cáo.
+    - **Đây là thay đổi harness sau P5:** P5 và các trần G1 được đo khi chưa có nó. Vào trước loop pilot, để loop pilot và
+      Step 11 chạy cùng một harness.
+    - Phân tích offline trên P5: `docs/reports/c1c2-edit-feedback-2026-12-10.md`. 10/14 Edit hỏng của Qwen chỉ lệch khoảng
+      trắng; lợi ích dự kiến nhỏ, cận trên khoảng 1 lượt mỗi episode.
+    - Mask quan sát (G2) không vào Step 11: `docs/reports/mask-v2-offline-2026-12-10.md`.
 11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`; chạy bằng `scripts/run_matrix.py`
     với `configs/redrunner-unity-128k.yaml`).
 12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với

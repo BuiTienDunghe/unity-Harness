@@ -317,6 +317,10 @@ class UnityConfig:
     # one of F0, F1, F2, F3, F4 (PLAN.md, Experimental Design).
     feedback: str | None = None
     localize_top_k: int = 5
+    # After an Edit of a file under Assets/, show the edited lines (or, when it
+    # fails, where the file is closest to old_string). Off keeps the P5 output;
+    # the same in every feedback condition (docs/reports/c1c2-edit-feedback-2026-12-10.md).
+    edit_feedback: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -351,6 +355,7 @@ class UnityConfig:
             keep_assets=bool(value.get("keep_assets", True)),
             feedback=feedback,
             localize_top_k=int(value.get("localize_top_k", default.localize_top_k)),
+            edit_feedback=bool(value.get("edit_feedback", False)),
         )
         for name in (
             "start_timeout_sec",

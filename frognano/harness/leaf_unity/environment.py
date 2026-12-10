@@ -9,7 +9,9 @@ environment, so:
   history and the turn's plan (the recorded messages stay the full history);
 - `ExtendedLeafEnvironment` executes the Unity tool calls on the host Editor,
   passes the others to the container as before, and (optionally) appends the
-  number of turns left to each observation.
+  number of turns left to each observation and, after an Edit of a file under
+  Assets/, the edited lines or where the file is closest to old_string
+  (`unity.edit_feedback`, frognano/harness/leaf_unity/edit_feedback.py).
 
 Both additions therefore appear in the recorded messages exactly as the model
 saw them.
@@ -26,6 +28,7 @@ from typing import Any, TypeVar
 
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
 from frognano.harness.leaf.ollama_client import ensure_usage
+from frognano.harness.leaf_unity.edit_feedback import edit_note
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
@@ -54,6 +57,37 @@ def under_tests(path: Any, repo_path: str) -> bool:
     text = posixpath.normpath(text).lower()
     folder = f"{repo_path.rstrip('/')}/{TESTS_FOLDER}".lower()
     return text == folder or text.startswith(folder + "/")
+
+
+def host_asset_path(path: Any, repo_path: str, workspace: Path) -> Path | None:
+    """The host file behind a container path under Assets/, or None.
+
+    Only Assets/ is bind-mounted (UnitySession.docker_volumes); a path that
+    leaves it, or a file that does not exist, gives None."""
+    text = str(path or "").strip().replace("\\", "/")
+    if not text:
+        return None
+    if not text.startswith("/"):
+        text = f"{repo_path.rstrip('/')}/{text}"
+    text = posixpath.normpath(text)
+    prefix = f"{repo_path.rstrip('/')}/Assets/"
+    if not text.startswith(prefix):
+        return None
+    root = (workspace / "Assets").resolve()
+    host = (root / text[len(prefix) :]).resolve()
+    if root not in host.parents or not host.is_file():
+        return None
+    return host
+
+
+def _read_text(path: Path | None) -> str | None:
+    """A file as Leaf's runner reads it (UTF-8, newlines folded), or None."""
+    if path is None:
+        return None
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
 
 
 def tests_digest(project: Path) -> str | None:
@@ -157,11 +191,16 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         toolbox: UnityToolbox | None = None,
         budget: StepBudget | None = None,
         instruction: str | None = None,
+        edit_feedback: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
         self._instruction = instruction
         self.tests_write_blocked = 0
+        # Needs the host project (the toolbox's session): Assets/ is the same
+        # folder on both sides of the bind mount.
+        self.edit_feedback = bool(edit_feedback) and toolbox is not None
+        self.edit_notes = {"edited_lines": 0, "closest_text": 0}
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -182,15 +221,53 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         elif self.toolbox is not None and name in self.toolbox.names:
             observation = self.toolbox.execute(name, arguments)
         else:
+            target = self._edit_target(name, arguments)
+            before = _read_text(target)
             observation = super().execute(name, arguments)
             if self.toolbox is not None and name in _MUTATING_TOOLS:
                 self.toolbox.mark_dirty()
+            if before is not None:
+                observation = self._with_edit_note(
+                    observation, before, _read_text(target), arguments
+                )
         if self.budget is not None:
             observation = f"{observation}\n[{self.budget.left} turns left]"
         return observation
 
     def _repo_path(self) -> str:
         return str(self.runtime.task.get("repo_path") or "/app")
+
+    def _edit_target(self, name: str, arguments: Any) -> Path | None:
+        """The host file an Edit call changes, when edit feedback is on and the
+        file is under Assets/ (the bind-mounted folder); else None."""
+        if not self.edit_feedback or name != "Edit" or not isinstance(arguments, dict):
+            return None
+        workspace = getattr(getattr(self.toolbox, "session", None), "workspace", None)
+        if workspace is None:
+            return None
+        return host_asset_path(
+            arguments.get("file_path") or arguments.get("path"),
+            self._repo_path(),
+            Path(str(workspace)),
+        )
+
+    def _with_edit_note(
+        self,
+        observation: str,
+        before: str,
+        after: str | None,
+        arguments: dict[str, Any],
+    ) -> str:
+        try:
+            note = edit_note(before, after, arguments, observation)
+        except Exception:  # a hint must never break the episode
+            note = None
+        if not note:
+            return observation
+        edited = observation.lstrip().startswith("Edited ")
+        key = "edited_lines" if edited else "closest_text"
+        self.edit_notes[key] += 1
+        return f"{observation.rstrip()}\n{note}"
 
     def _with_pod_recovery(self, operation: Callable[[], _Result]) -> _Result:
         if self.toolbox is None:

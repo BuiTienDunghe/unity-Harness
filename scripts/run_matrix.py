@@ -364,6 +364,7 @@ def main() -> None:
                     # Set by env vars per shell: a resume elsewhere must match.
                     "max_total_time_sec": cell.max_total_time_sec,
                     "gpu_temp_pause_c": cell.model.gpu_temp_pause_c,
+                    "edit_feedback": cell.unity.edit_feedback,
                     "loop_arm": args.loop_arm,
                     "loop": asdict(cell.loop),
                     "output_dir": str(cell.output_dir),

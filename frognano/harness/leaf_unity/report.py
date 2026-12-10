@@ -775,6 +775,7 @@ RUN_SETTING_KEYS = (
     "model.max_thinking_cutoffs",
     "model.abort_thinking_loop",
     "model.thinking_budget_chars",
+    "unity.edit_feedback",
 )
 
 

@@ -80,6 +80,10 @@ unity:
   # Structured feedback condition (F0..F4); empty keeps the pre-F0-F4 P5 format.
   feedback: ${FROGNANO_FEEDBACK:-}
   localize_top_k: 5
+  # After an Edit under Assets/: the edited lines, or where the file is closest to
+  # old_string when it fails (C1/C2, docs/reports/c1c2-edit-feedback-2026-12-10.md).
+  # Harness change after P5: P5 ran without it. Same for every F condition and arm.
+  edit_feedback: true
 
 # Every RedRunner task is graded by Unity at the end of its episode (one grade
 # at a time per process, frognano/unity/verifier.py); `enabled` adds the

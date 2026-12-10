@@ -74,6 +74,10 @@ unity:
   keep_assets: true
   feedback: ${FROGNANO_FEEDBACK:-}
   localize_top_k: 5
+  # After an Edit under Assets/: the edited lines, or where the file is closest to
+  # old_string when it fails (C1/C2, docs/reports/c1c2-edit-feedback-2026-12-10.md).
+  # Harness change after P5: P5 ran without it. Same for every F condition and arm.
+  edit_feedback: true
 
 unity_grading:
   enabled: true

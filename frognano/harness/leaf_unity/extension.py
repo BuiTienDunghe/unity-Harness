@@ -102,6 +102,7 @@ class LeafExtension:
             toolbox=self.toolbox,
             budget=self.budget,
             instruction=instruction,
+            edit_feedback=self.config.unity.edit_feedback,
         )
         return self.env
 
@@ -141,6 +142,10 @@ class LeafExtension:
             trajectory["leaf_extension"]["localized_runs"] = list(
                 self.toolbox.localized_runs
             )
+        if self.env is not None and self.env.edit_feedback:
+            # Edits that showed their lines, and failed edits that showed where
+            # the file is closest (frognano/harness/leaf_unity/edit_feedback.py).
+            trajectory["leaf_extension"]["edit_feedback"] = dict(self.env.edit_notes)
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and
             # whether the folder differs at the end (a change made via Bash).
