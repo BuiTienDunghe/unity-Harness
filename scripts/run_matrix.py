@@ -145,6 +145,9 @@ def loop_settings_for_arm(arm: str, caps: dict[str, Any] | None) -> dict[str, An
             detect_loops=detector is not None,
             loop_detector=asdict(detector) if detector is not None else {},
         )
+        # Only when on, so the settings (and plan files) of earlier arms are unchanged.
+        if policy.avoid_repeats:
+            settings["commit_avoid_repeats"] = True
     view = spec.view
     if view is not None:
         settings.update(

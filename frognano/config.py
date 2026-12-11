@@ -135,7 +135,9 @@ class LoopConfig:
     only max_tokens_per_turn). A budget or `detect_loops` needs `commit_on_cut`.
     With the policy on, model.thinking_budget_chars and model.abort_thinking_loop
     do not apply to planned turns; model.retry_thinking_cutoff still rescues a
-    natural cut that was not committed.
+    natural cut that was not committed. `commit_avoid_repeats` (needs
+    commit_on_cut) asks a commit again when it repeats a call made since the
+    project last changed.
 
     context_view "mask" elides old tool results in blocks (`obs_window`,
     `compact_every`); `past_reasoning` is as_served (P5), strip or keep_last.
@@ -145,6 +147,7 @@ class LoopConfig:
     phase_budget_chars: dict[str, int] = field(default_factory=dict)
     default_budget_chars: int | None = None
     commit_on_cut: bool = False
+    commit_avoid_repeats: bool = False
     detect_loops: bool = False
     loop_detector: dict[str, float] = field(default_factory=dict)
     context_view: str = "off"
@@ -182,6 +185,7 @@ class LoopConfig:
                 value.get("default_budget_chars"), "loop.default_budget_chars"
             ),
             commit_on_cut=_flag(value.get("commit_on_cut", False)),
+            commit_avoid_repeats=_flag(value.get("commit_avoid_repeats", False)),
             detect_loops=_flag(value.get("detect_loops", False)),
             loop_detector=detector,
             context_view=_choice(value.get("context_view"), "off", ("off", "mask")),
@@ -205,6 +209,8 @@ class LoopConfig:
                     "loop: a thinking budget or detect_loops needs commit_on_cut, "
                     "or a stopped turn would end the episode"
                 )
+        if config.commit_avoid_repeats and not config.commit_on_cut:
+            raise ValueError("loop.commit_avoid_repeats needs loop.commit_on_cut")
         if config.obs_window < 1 or config.compact_every < 1:
             raise ValueError("loop.obs_window and loop.compact_every must be positive")
         return config

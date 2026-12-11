@@ -12,6 +12,10 @@ returns a `TurnPlan`:
 A turn whose thinking is stopped (budget, loop detector) or cut is asked again
 with thinking off and with its own notes (`commit_on_cut`), so it still ends in
 an action; a budget without that would end the episode, so it is refused.
+With `avoid_repeats`, the plan also carries the calls made since the project
+last changed, and a commit that repeats one is asked again (ollama_client).
+A policy with no budget, no detector and only `commit_on_cut` changes nothing
+until a turn is really cut at max_tokens_per_turn (the rescue-only arms).
 
 The phase depends only on test statuses that every feedback condition reports
 (pass, fail, compile error), never on F3/F4 localisation, so the same policy
@@ -25,7 +29,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from frognano.harness.leaf.ollama_client import LoopDetector, TurnPlan
-from frognano.harness.leaf_unity.turn_state import PHASES, parse_history, phase_after
+from frognano.harness.leaf_unity.turn_state import (
+    PHASES,
+    calls_since_last_change,
+    parse_history,
+    phase_after,
+)
 
 
 @dataclass(frozen=True)
@@ -34,6 +43,7 @@ class ThinkingPolicy:
     default_budget_chars: int | None = None
     commit_on_cut: bool = False
     loop_detector: LoopDetector | None = None
+    avoid_repeats: bool = False
 
     def __post_init__(self) -> None:
         unknown = sorted(set(self.phase_budget_chars) - set(PHASES))
@@ -48,6 +58,8 @@ class ThinkingPolicy:
                 "a thinking budget or loop detector needs commit_on_cut: a turn "
                 "stopped without it would end the episode"
             )
+        if self.avoid_repeats and not self.commit_on_cut:
+            raise ValueError("avoid_repeats checks commits: it needs commit_on_cut")
 
     def budget_for(self, phase: str) -> int | None:
         if phase in self.phase_budget_chars:
@@ -65,4 +77,9 @@ class ThinkingPolicy:
             budget_chars=budget if think else None,
             loop_detector=self.loop_detector if think else None,
             commit_on_cut=self.commit_on_cut,
+            avoid_calls=(
+                calls_since_last_change(turns)
+                if self.avoid_repeats and think
+                else None
+            ),
         )
