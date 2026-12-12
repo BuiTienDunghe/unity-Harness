@@ -1,0 +1,92 @@
+# Hybrid PC (Unity + Docker) + Google Colab Pro (vLLM L4/A100) config for RedRunner.
+#
+# Key throughput improvements over configs/redrunner-unity-128k.yaml:
+#   1. Uses OpenAI-compatible vLLM endpoint (Prefix Caching + Continuous Batching).
+#   2. Removes max_concurrent_requests=1 bottleneck -> parallel workers do not queue.
+#   3. Disables PC GPU thermal hold (gpu_temp_pause_c: null) since inference runs on Colab Pro.
+#   4. Caps max_tokens_per_turn at 4096 (configurable via FROGNANO_MAX_TOKENS_PER_TURN)
+#      to cut the 8192-token thinking-cutoff stall observed in P5 (60-66% of LLM time).
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/redrunner}
+task_ids:
+  - rr-dev-a2-chest-narrow
+  - rr-dev-a2-generate-range
+  - rr-dev-a2-jump-prefab
+  - rr-dev-a3-jump-override
+  - rr-dev-a3-max-override
+  - rr-dev-a3-run-override
+  - rr-dev-c1-air-jump
+  - rr-dev-c1-no-jump
+  - rr-dev-c1-spike-normal
+  - rr-dev-c2-chest-range
+  - rr-dev-c2-fall-threshold
+  - rr-dev-c2-generate-range
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/redrunner-unity-colab-pro
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+# On a 16GB+ RAM PC with Colab Pro A100/L4, 2-3 Unity workers run cleanly in parallel.
+max_workers: ${FROGNANO_MAX_WORKERS:-2}
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+# Set 61440 if Colab Pro is on L4 (24GB), 122880 on A100 (40GB/80GB).
+max_context_tokens: ${FROGNANO_MAX_CONTEXT_TOKENS:-122880}
+max_total_time_sec: 1800
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval/_seed-{project}
+  timeout_sec: 900
+  baseline: null
+  workers: 2
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-Qwen/Qwen3.5-4B}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:8000/v1}
+  api_key_env: OPENAI_API_KEY
+  # Use "openai" for vLLM/SGLang on Colab Pro (native reasoning_content + tool_calls).
+  # Switch to "ollama" if using scripts/colab/ollama_remote.ipynb.
+  client: ${FROGNANO_MODEL_CLIENT:-openai}
+  tokenizer: ${FROGNANO_TOKENIZER:-Qwen/Qwen3.5-4B}
+  # Null = no single-request bottleneck; vLLM batches concurrent workers on Colab Pro.
+  max_concurrent_requests: null
+  send_seed: true
+  # Disabled because inference runs on Colab Pro, not the PC's local GPU.
+  gpu_temp_pause_c: null
+  gpu_temp_resume_c: null
+  retry_thinking_cutoff: false
+  temperature: 0.6
+  max_tokens_per_turn: ${FROGNANO_MAX_TOKENS_PER_TURN:-4096}
+  timeout_sec: 600
+  max_retries: 3
+  parallel_tool_calls: true
+  extra_body:
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
