@@ -23,7 +23,23 @@ lỗi asset trong Unity tốt nhất?
 - Hướng A (trung tâm): runtime repair với **Runtime-to-Asset Mapping**, tức khoanh vùng lỗi xuyên code và asset.
 - Hướng B (nền móng): harness Unity cho model nhỏ, làm như một nghiên cứu characterization.
 - Hướng C (tùy chọn): tối ưu harness tự động bằng công cụ có sẵn, không phát minh optimizer mới.
-- Không fine-tune model. Không đưa số liệu giả định vào báo cáo hay slide.
+- Không đưa số liệu giả định vào báo cáo hay slide.
+- **Fine-tune:** trước đây đã chốt "không fine-tune". Chủ dự án mở lại ngày 2026-12-12.
+  - Làm như một track riêng; model fine-tune được đánh giá như một model mới.
+  - Không thay model gốc trong phép so F0–F4.
+  - Không train trên task dev hay task test.
+- **Bộ model (chốt 2026-12-13): họ Qwen3.5.**
+  - Qwen3.5-4B là model chính.
+  - FrogNano-4B là đối chứng post-training: cùng backbone, tokenizer và template với Qwen3.5-4B.
+  - Qwen3.5-2B là đối chứng kích thước cho H3. Phải qua một lần thăm dò sàn trước khi chốt hẳn.
+  - Spark-X2.6-4B rút khỏi Step 11 và Step 12. Dữ liệu loop pilot của Spark giữ làm nghiên cứu trường hợp về reasoning
+    model bị kẹt.
+  - Lý do bỏ Spark:
+    - nó cũng là 4B, nên không giúp gì cho H3;
+    - nó khác họ model và không bao giờ được thấy phần nghĩ cũ của chính nó;
+    - mỗi episode tốn khoảng 3 lần Qwen (1 249 s so với 424 s trên L4);
+    - nó chạy test quá ít (trung vị 1 lần mỗi episode), nên các điều kiện F gần như không tác động tới nó.
+  - Chi tiết: `docs/reports/review-synthesis-2026-12-13.md`, mục 6.
 - Fork FrogNano thay vì giữ agent loop tự viết (đồng ý ngày 2026-12-01). Lý do: "Leaf gốc" trong so sánh
   phải đúng là code của tác giả, không phải bản nhóm đoán lại từ paper.
 - Một preset sampling chung cho mọi model (preset FrogNano), để so sánh có kiểm soát.
@@ -53,8 +69,8 @@ Giả thuyết (đều có thể bị bác bỏ, kết quả âm vẫn báo cáo
 Câu hỏi phụ của hướng B: phần nào đến từ kích thước model, phần nào từ post-training. So Qwen3.5-4B với
 FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố.
 
-Model: Qwen3.5-4B, Spark-X2.6-4B, FrogNano-4B, Qwen3.5-2B (cả bốn đã có tag Ollama 128k); một model lớn qua API chỉ làm
-đối chứng.
+Model (từ 2026-12-13): Qwen3.5-4B, FrogNano-4B, Qwen3.5-2B, đều đã có tag Ollama 128k. Một model lớn qua API chỉ làm
+đối chứng. Spark-X2.6-4B chỉ còn trong loop pilot, làm nghiên cứu trường hợp; xem "Quyết định đã chốt".
 
 Metric: repair success (hidden test của evaluator ngoài), localization hit@k (tách code/asset, mức file và
 mức component/field), regression, chi phí (token, thời gian, số lần gọi Unity), chất lượng verifier (tỉ lệ bắt
@@ -447,6 +463,23 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
       - Quyết định: cận dưới khoảng tin cậy gộp > −0,15 thì dùng `cap_p95` cho Step 11; nếu không thì dùng vòng lặp P5.
       - Chốt chặn: một model giảm từ 10 điểm trở lên thì phải xem lại.
       - Đọc kết quả một lần duy nhất.
+    - **Xem giữa chừng (2026-12-11, theo yêu cầu của chủ dự án):** đã xem phần Qwen trước khi chạy Spark.
+      - Quy tắc quyết định không đổi: gộp 72 cặp, biên 0,15, và Spark vẫn chạy đủ 36 episode mỗi nhánh.
+      - Số liệu xem được: `phase0/runs/loop-pilot-dev/interim-qwen-2026-12-11.md`.
+    - **Kết quả (đọc ngày 2026-12-12, đủ 72 cặp; `phase0/runs/loop-pilot-dev/loop-pilot.md`):**
+      - Gộp hai model: `clean_success` 36,1% → 44,4%, Δ +8,3 điểm, khoảng tin cậy 95% [−2,8; +22,2]. Cận dưới > −0,15
+        nên **không kém hơn: đạt**.
+      - Qwen: 50,0% → 41,7%, Δ −8,3 [−25,0; +11,1]. Giảm dưới 10 điểm nên chốt chặn không kích hoạt.
+      - Spark: 22,2% → 47,2%, Δ +25,0 [+11,1; +41,7], McNemar p = 0,022. Số episode chết vì lượt bị cắt: 26 → 0.
+      - Điều kiện hợp lệ:
+        - 72 cặp, 0 lỗi hạ tầng;
+        - edit feedback hoạt động ở cả 4 ô;
+        - baseline so với P5: Qwen +11, Spark −11 điểm, đều trong ±15;
+        - tỷ lệ trần dừng: Qwen 9,8%, **Spark 17,9%, trên ngưỡng ghi chú 15%**. Trần của Spark chặt hơn dự định, có thể
+          vì F2 và C1/C2 làm Spark nghĩ dài hơn so với P5.
+      - Cái giá: thời gian mỗi episode tăng (gộp +509 s; số lượt trung vị 30 → 50). Số nghĩ sinh ra cũng tăng (Spark
+        103,7k → 143,3k ký tự mỗi episode). Con số "token giảm 5 635" đo sai: request bị dừng không trả về usage.
+      - **Quyết định theo quy tắc đã chốt: Step 11 dùng `cap_p95`.**
     - **Ước tính:** khoảng 40–57 giờ L4, tức khoảng 70–108 CU. Phần Qwen chiếm khoảng 11–16 giờ.
       - Chạy song song không bớt CU, vì số giờ L4 như nhau; nó chỉ rút ngắn thời gian tường.
       - Chi tiết: `docs/reports/loop-pilot-prerun-2026-12-10.md`.
