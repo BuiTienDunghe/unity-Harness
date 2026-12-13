@@ -1,0 +1,97 @@
+# Held-out exam arm A1, Leaf-Unity v1 + F4, agent layer off (NEWPLAN section 5). Run: --conditions F4 --loop-arm baseline
+# The 5 held-out tasks in tasks/redrunner-heldout (saved-value layers), never used in development.
+#
+# Same settings as configs/exam-a1-unity-f4.yaml; only dataset, task_ids and output_dir differ.
+dataset: local:tasks/redrunner-heldout
+task_ids:
+  - rr-ho-a2-chest-min
+  - rr-ho-a2-gravity-pfb
+  - rr-ho-a2-smooth-pfb
+  - rr-ho-a3-gravity-ovr
+  - rr-ho-a3-smooth-ovr
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/redrunner-heldout-128k
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 2
+max_workers: 2
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+# 1800 s as in P5; see configs/redrunner-unity-128k.yaml.
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
+  # After an Edit under Assets/: the edited lines, or where the file is closest to
+  # old_string when it fails (C1/C2, docs/reports/c1c2-edit-feedback-2026-12-10.md).
+  # Harness change after P5: P5 ran without it. Same for every F condition and arm.
+  edit_feedback: true
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval/_seed-{project}
+  timeout_sec: 900
+  baseline: null
+  workers: 2
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-72}
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+# Loop control: off, as in P5; see configs/redrunner-unity-128k.yaml.
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

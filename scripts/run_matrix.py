@@ -145,6 +145,9 @@ def loop_settings_for_arm(arm: str, caps: dict[str, Any] | None) -> dict[str, An
             detect_loops=detector is not None,
             loop_detector=asdict(detector) if detector is not None else {},
         )
+        # Only when on, so the settings (and plan files) of earlier arms are unchanged.
+        if policy.avoid_repeats:
+            settings["commit_avoid_repeats"] = True
     view = spec.view
     if view is not None:
         settings.update(
@@ -256,8 +259,27 @@ def build_cell_config(
     )
 
 
+def harness_outside(repo: Path) -> Path | None:
+    """The frognano package in use, when it is not this checkout's.
+
+    The venv's frognano is an editable install of one checkout; run from
+    another worktree, this script would run that checkout's harness while the
+    run records this one's commit (2026-12-13). None when they match.
+    """
+    import frognano
+
+    package = Path(frognano.__file__).resolve().parent
+    return None if package.is_relative_to(repo) else package
+
+
 def main() -> None:
     repo = Path(__file__).resolve().parents[1]
+    outside = harness_outside(repo)
+    if outside is not None:
+        raise SystemExit(
+            f"frognano is imported from {outside}, not from {repo}: put {repo} "
+            "first on PYTHONPATH so this checkout's harness is the one that runs"
+        )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config",
@@ -349,27 +371,32 @@ def main() -> None:
                 loop=loop,
             )
             cells.append(cell)
-            plan.append(
-                {
-                    "model_slug": slug,
-                    "model_tag": cell.model.name,
-                    "tokenizer": cell.model.tokenizer,
-                    "condition": cell.unity.feedback,
-                    "tasks": len(cell.task_ids) if cell.task_ids else "all",
-                    "seeds": cell.seeds_per_task,
-                    "retry_thinking_cutoff": cell.model.retry_thinking_cutoff,
-                    "abort_thinking_loop": cell.model.abort_thinking_loop,
-                    "max_thinking_cutoffs": cell.model.max_thinking_cutoffs,
-                    "thinking_budget_chars": cell.model.thinking_budget_chars,
-                    # Set by env vars per shell: a resume elsewhere must match.
-                    "max_total_time_sec": cell.max_total_time_sec,
-                    "gpu_temp_pause_c": cell.model.gpu_temp_pause_c,
-                    "edit_feedback": cell.unity.edit_feedback,
-                    "loop_arm": args.loop_arm,
-                    "loop": asdict(cell.loop),
-                    "output_dir": str(cell.output_dir),
-                }
-            )
+            entry = {
+                "model_slug": slug,
+                "model_tag": cell.model.name,
+                "tokenizer": cell.model.tokenizer,
+                "condition": cell.unity.feedback,
+                "tasks": len(cell.task_ids) if cell.task_ids else "all",
+                "seeds": cell.seeds_per_task,
+                "retry_thinking_cutoff": cell.model.retry_thinking_cutoff,
+                "abort_thinking_loop": cell.model.abort_thinking_loop,
+                "max_thinking_cutoffs": cell.model.max_thinking_cutoffs,
+                "thinking_budget_chars": cell.model.thinking_budget_chars,
+                # Set by env vars per shell: a resume elsewhere must match.
+                "max_total_time_sec": cell.max_total_time_sec,
+                "gpu_temp_pause_c": cell.model.gpu_temp_pause_c,
+                "edit_feedback": cell.unity.edit_feedback,
+                "loop_arm": args.loop_arm,
+                "loop": asdict(cell.loop),
+                "output_dir": str(cell.output_dir),
+            }
+            # v2 options only when on, so plan files (and resumes) of earlier runs match.
+            for name in ("edit_reindent", "pretest", "value_notes", "fixation_note", "tool_repair", "read_outline", "test_reminder"):
+                if getattr(cell.unity, name):
+                    entry[name] = True
+            if cell.model.repeat_abort_as_cut:
+                entry["repeat_abort_as_cut"] = True
+            plan.append(entry)
 
     plan_file = out_root / "matrix_plan.json"
     previous = (

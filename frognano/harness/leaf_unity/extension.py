@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import shlex
+import time
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,8 @@ class LeafExtension:
         self.client: ExtendedChatClient | None = None
         self.env: ExtendedLeafEnvironment | None = None
         self._tests_before: str | None = None
+        # The run_tests call made before the first turn (unity.pretest).
+        self.pretest: dict[str, Any] | None = None
         if config.unity.enabled:
             from frognano.unity.session import UnitySession
 
@@ -93,16 +96,24 @@ class LeafExtension:
                 test_timeout_sec=unity.test_timeout_sec,
                 feedback=unity.feedback,
                 localize_top_k=unity.localize_top_k,
+                tool_repair=getattr(unity, "tool_repair", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
             self._tests_before = tests_digest(self.session.workspace)
+            if unity.pretest:
+                instruction, self.pretest = with_pretest(instruction, self.toolbox)
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
             budget=self.budget,
             instruction=instruction,
             edit_feedback=self.config.unity.edit_feedback,
+            edit_reindent=self.config.unity.edit_reindent,
+            value_notes=getattr(self.config.unity, "value_notes", False),
+            fixation_note=getattr(self.config.unity, "fixation_note", False),
+            read_outline=getattr(self.config.unity, "read_outline", False),
+            test_reminder=getattr(self.config.unity, "test_reminder", False),
         )
         return self.env
 
@@ -146,6 +157,29 @@ class LeafExtension:
             # Edits that showed their lines, and failed edits that showed where
             # the file is closest (frognano/harness/leaf_unity/edit_feedback.py).
             trajectory["leaf_extension"]["edit_feedback"] = dict(self.env.edit_notes)
+        if self.env is not None and getattr(self.env, "edit_reindent", False):
+            # Edits applied after shifting the indentation (edit_reindent.py).
+            trajectory["leaf_extension"]["edit_reindent"] = self.env.reindented_edits
+        if self.env is not None and getattr(self.env, "value_notes", None) is not None:
+            # Serialized-value notes shown (value_notes.py).
+            trajectory["leaf_extension"]["value_notes"] = dict(self.env.value_notes.counts)
+        if self.env is not None and getattr(self.env, "read_outline", False):
+            # Whole-file Reads of large Unity YAML answered with an outline (read_outline.py).
+            trajectory["leaf_extension"]["read_outlines"] = self.env.read_outlines
+        if self.env is not None and getattr(self.env, "test_reminder", None) is not None:
+            # Reminders after three untested changes (fixation.py, UntestedChangeReminder).
+            trajectory["leaf_extension"]["test_reminders"] = self.env.test_reminder.reminded
+        if self.toolbox is not None and getattr(self.toolbox, "tool_repair", False):
+            # manage_prefabs calls repaired or annotated, by kind (prefab_fields.py).
+            trajectory["leaf_extension"]["tool_repairs"] = dict(self.toolbox.repairs)
+        if self.env is not None and getattr(self.env, "fixation", None) is not None:
+            # Fixation notes shown and their targets (fixation.py).
+            trajectory["leaf_extension"]["fixation_notes"] = sorted(self.env.fixation.fired_for)
+        pretest = getattr(self, "pretest", None)
+        if pretest is not None:
+            # The run_tests call before the first turn; it is also counted in
+            # unity_tool_calls, so subtract it there for the agent's own calls.
+            trajectory["leaf_extension"]["pretest"] = dict(pretest)
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and
             # whether the folder differs at the end (a change made via Bash).
@@ -189,6 +223,42 @@ class LeafExtension:
             # episode that has already been graded and leave the container
             # running, so a failed clean-up is logged and nothing more.
             logger.exception("Unity session did not close cleanly")
+
+
+PRETEST_HEADER = (
+    "Before your first turn, run_tests was called once on the project as given "
+    "(mode PlayMode). Its result:"
+)
+
+
+def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
+    """The instruction with one run_tests result under it (unity.pretest, R1).
+
+    The result is exactly what the agent's own run_tests call would return at
+    this point, rendered by the toolbox in the episode's feedback condition (F0
+    shows only PASS or FAIL), so every condition gets one run of its own kind.
+    Projects without PlayMode tests run EditMode instead. A failed call leaves
+    the instruction as it was."""
+    started = time.monotonic()
+    mode = "PlayMode"
+    try:
+        result = toolbox.execute("run_tests", {"mode": mode})
+        if result.strip() == "This project has no PlayMode tests.":
+            mode = "EditMode"
+            result = toolbox.execute("run_tests", {"mode": mode})
+    except Exception:  # noqa: BLE001 - the episode must still start
+        logger.exception("run_tests before the first turn failed")
+        result = ""
+    record = {
+        "mode": mode,
+        "sec": round(time.monotonic() - started, 1),
+        "chars": len(result),
+        "shown": bool(result.strip()) and not result.startswith("ERROR"),
+    }
+    if not record["shown"]:
+        return instruction, record
+    header = PRETEST_HEADER.replace("PlayMode", mode)
+    return f"{instruction.rstrip()}\n\n{header}\n{result.rstrip()}\n", record
 
 
 def unity_instruction(task: dict[str, Any]) -> str:

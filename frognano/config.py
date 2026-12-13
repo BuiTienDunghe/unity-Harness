@@ -63,6 +63,11 @@ class ModelConfig:
     max_thinking_cutoffs: int | None = None
     abort_thinking_loop: bool = False
     thinking_budget_chars: int | None = None
+    # Ollama client only (v2). A generation Ollama aborts for repeating tokens
+    # (HTTP 500 "token repeat limit reached") is kept as a turn cut while
+    # thinking, not retried by the SDK and then ended as llm_query_error (which
+    # the runner retries as a new attempt). Off keeps the earlier behaviour.
+    repeat_abort_as_cut: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -105,6 +110,7 @@ class ModelConfig:
             max_thinking_cutoffs=max_cutoffs,
             abort_thinking_loop=_flag(value.get("abort_thinking_loop")),
             thinking_budget_chars=budget_chars,
+            repeat_abort_as_cut=_flag(value.get("repeat_abort_as_cut")),
         )
 
 
@@ -135,7 +141,9 @@ class LoopConfig:
     only max_tokens_per_turn). A budget or `detect_loops` needs `commit_on_cut`.
     With the policy on, model.thinking_budget_chars and model.abort_thinking_loop
     do not apply to planned turns; model.retry_thinking_cutoff still rescues a
-    natural cut that was not committed.
+    natural cut that was not committed. `commit_avoid_repeats` (needs
+    commit_on_cut) asks a commit again when it repeats a call made since the
+    project last changed.
 
     context_view "mask" elides old tool results in blocks (`obs_window`,
     `compact_every`); `past_reasoning` is as_served (P5), strip or keep_last.
@@ -145,6 +153,7 @@ class LoopConfig:
     phase_budget_chars: dict[str, int] = field(default_factory=dict)
     default_budget_chars: int | None = None
     commit_on_cut: bool = False
+    commit_avoid_repeats: bool = False
     detect_loops: bool = False
     loop_detector: dict[str, float] = field(default_factory=dict)
     context_view: str = "off"
@@ -182,6 +191,7 @@ class LoopConfig:
                 value.get("default_budget_chars"), "loop.default_budget_chars"
             ),
             commit_on_cut=_flag(value.get("commit_on_cut", False)),
+            commit_avoid_repeats=_flag(value.get("commit_avoid_repeats", False)),
             detect_loops=_flag(value.get("detect_loops", False)),
             loop_detector=detector,
             context_view=_choice(value.get("context_view"), "off", ("off", "mask")),
@@ -205,6 +215,8 @@ class LoopConfig:
                     "loop: a thinking budget or detect_loops needs commit_on_cut, "
                     "or a stopped turn would end the episode"
                 )
+        if config.commit_avoid_repeats and not config.commit_on_cut:
+            raise ValueError("loop.commit_avoid_repeats needs loop.commit_on_cut")
         if config.obs_window < 1 or config.compact_every < 1:
             raise ValueError("loop.obs_window and loop.compact_every must be positive")
         return config
@@ -321,6 +333,30 @@ class UnityConfig:
     # fails, where the file is closest to old_string). Off keeps the P5 output;
     # the same in every feedback condition (docs/reports/c1c2-edit-feedback-2026-12-10.md).
     edit_feedback: bool = False
+    # When an Edit's old_string differs from exactly one place in the file only
+    # in its indentation (one constant shift), apply it there with new_string
+    # shifted the same way, and say so (R5, docs/reports/failure-analysis-
+    # remedies-2026-12-12.md). Off keeps Leaf's refusal.
+    edit_reindent: bool = False
+    # Call run_tests once before the first turn and put its result, rendered in
+    # the episode's feedback condition, under the task instruction (R1). Off
+    # keeps the agent's first test run as its own choice.
+    pretest: bool = False
+    # v3 (2026-12-13, harness-improvement track): after a C# change naming a
+    # serialized field, or manage_prefabs on a prefab, say where prefabs,
+    # scenes and scene overrides set the values (value_notes.py); after three
+    # failing test runs with most changes in one file, say so (fixation.py).
+    value_notes: bool = False
+    fixation_note: bool = False
+    # v3 M2: manage_prefabs argument repair (prefab_fields.py): a component
+    # given as target object, a missing prefab path, an unknown property.
+    tool_repair: bool = False
+    # v3 M4: a whole-file Read of a large Unity YAML asset that Leaf would
+    # truncate returns an outline instead (read_outline.py).
+    read_outline: bool = False
+    # v3 M3b: after three project changes in a row without run_tests, say so
+    # (fixation.py, UntestedChangeReminder).
+    test_reminder: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -356,6 +392,13 @@ class UnityConfig:
             feedback=feedback,
             localize_top_k=int(value.get("localize_top_k", default.localize_top_k)),
             edit_feedback=bool(value.get("edit_feedback", False)),
+            edit_reindent=bool(value.get("edit_reindent", False)),
+            pretest=bool(value.get("pretest", False)),
+            value_notes=bool(value.get("value_notes", False)),
+            fixation_note=bool(value.get("fixation_note", False)),
+            tool_repair=bool(value.get("tool_repair", False)),
+            read_outline=bool(value.get("read_outline", False)),
+            test_reminder=bool(value.get("test_reminder", False)),
         )
         for name in (
             "start_timeout_sec",

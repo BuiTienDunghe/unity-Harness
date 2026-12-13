@@ -33,6 +33,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from frognano.harness.leaf.ollama_client import canonical_call
+
 TEST_TOOL = "run_tests"
 EDIT_TOOLS = frozenset({"Write", "Edit"})
 # Bash commands that change files (same markers as the Gate 2 loop definition
@@ -148,6 +150,23 @@ def changes_project(call: ToolCall) -> bool:
     if call.name == "Bash":
         return bool(_BASH_WRITE_RE.search(_bash_command(call)))
     return is_mutating_call(call.name, call.raw_arguments, call.observation)
+
+
+def calls_since_last_change(turns: list[TurnRecord]) -> frozenset[tuple[str, str]]:
+    """The calls (`canonical_call`) made since the project last changed.
+
+    Calling one of them again gives the same result, since nothing it reads has
+    changed. A call that changes the project starts the set again; calls that
+    change it are never in it.
+    """
+    seen: set[tuple[str, str]] = set()
+    for turn in turns:
+        for call in turn.calls:
+            if changes_project(call):
+                seen = set()
+            else:
+                seen.add(canonical_call(call.name, call.raw_arguments))
+    return frozenset(seen)
 
 
 def parse_history(messages: list[dict[str, Any]]) -> list[TurnRecord]:

@@ -517,7 +517,9 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int | float]:
 
     Also the stall signals of loop control (turn_state.history_metrics) and,
     when the trajectory has the model request log, its totals (requests, model
-    seconds, prompt and completion tokens the server reported).
+    seconds, prompt and completion tokens the server reported; for a stream
+    closed early, which has no server count, the estimate in its record, and
+    `completion_tokens_estimated` says for how many requests).
 
     `reasoning_chars` is all the thinking the model produced. With the request
     log that includes turns that were stopped and asked again (their thinking
@@ -557,8 +559,19 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int | float]:
         "model_requests": len(requests),
         "model_request_sec": round(sum(float(r.get("sec") or 0) for r in requests), 3),
         "prompt_tokens_sent": sum(int(r.get("prompt_tokens") or 0) for r in requests),
+        # A stream closed early has no server count; its estimate stands in
+        # (ollama_client.estimate_tokens), and how many did is reported.
         "completion_tokens": sum(
-            int(r.get("completion_tokens") or 0) for r in requests
+            int(
+                r.get("completion_tokens")
+                if r.get("completion_tokens") is not None
+                else r.get("completion_tokens_est") or 0
+            )
+            for r in requests
+        ),
+        "completion_tokens_estimated": sum(
+            1 for r in requests if r.get("completion_tokens") is None
+            and r.get("completion_tokens_est") is not None
         ),
     }
 

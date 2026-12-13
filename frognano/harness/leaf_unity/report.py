@@ -776,6 +776,14 @@ RUN_SETTING_KEYS = (
     "model.abort_thinking_loop",
     "model.thinking_budget_chars",
     "unity.edit_feedback",
+    "unity.edit_reindent",
+    "unity.pretest",
+    "unity.value_notes",
+    "unity.fixation_note",
+    "unity.tool_repair",
+    "unity.read_outline",
+    "unity.test_reminder",
+    "model.repeat_abort_as_cut",
 )
 
 

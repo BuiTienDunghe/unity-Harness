@@ -43,6 +43,12 @@ Arms (ARMS): `baseline` (as P5), the views `strip`, `mask_w5_k10`,
 `mask_w5_k10_strip`, and the thinking plans `loop_stop`, `no_think_easy`,
 `cap_p90`, `cap_p95`, `cap_p99` and `cap_p95_mask_strip`. Caps come from each
 model's scripts/loop_baseline.py output, given as --baseline MODEL=FILE.
+Rescue-only arms (2026-12-11, after the Qwen loop pilot, where `cap_p95` stopped
+7.9% of turns and lost asset tasks): `cut_only` commits only a turn really cut
+at max_tokens_per_turn and is asked exactly as `baseline` until then;
+`rescue` also stops a looping thought. Both ask a commit again when it
+repeats a call made since the project last changed. Every row says whether its
+answer repeats such a call (`repeats_call`).
 """
 
 from __future__ import annotations
@@ -69,11 +75,13 @@ from frognano.harness.leaf.agent import LeafConfig  # noqa: E402
 from frognano.harness.leaf.ollama_client import (  # noqa: E402
     LoopDetector,
     OllamaChatClient,
+    canonical_call,
 )
 from frognano.harness.leaf_unity.context_view import ContextView  # noqa: E402
 from frognano.harness.leaf_unity.thinking_policy import ThinkingPolicy  # noqa: E402
 from frognano.harness.leaf_unity.turn_state import (  # noqa: E402
     ToolCall,
+    calls_since_last_change,
     changes_project,
     parse_history,
 )
@@ -94,18 +102,25 @@ class ArmSpec:
     normal turns of the phase (scripts/loop_baseline.py `cap_options_by_phase`,
     given per model with --baseline); `no_think_easy` asks the turns of
     `EASY_PHASES` with thinking off; `detect_loops` stops a looping thought.
-    Any stop is committed (asked again to act). An arm with none of these is
-    asked as P5 asked it.
+    Any stop is committed (asked again to act). `commit_cuts` commits a turn
+    really cut at max_tokens_per_turn even with nothing else on; such a turn
+    is asked exactly as P5 asked it (not streamed) until it is cut.
+    `avoid_repeats` asks a commit again when it repeats a call made since the
+    project last changed. An arm with none of these is asked as P5 asked it.
     """
 
     view: ContextView | None = None
     cap: str | None = None
     no_think_easy: bool = False
     detect_loops: bool = False
+    commit_cuts: bool = False
+    avoid_repeats: bool = False
 
     @property
     def plans(self) -> bool:
-        return bool(self.cap or self.no_think_easy or self.detect_loops)
+        return bool(
+            self.cap or self.no_think_easy or self.detect_loops or self.commit_cuts
+        )
 
     def policy(self, caps: dict[str, Any] | None) -> ThinkingPolicy | None:
         if not self.plans:
@@ -125,8 +140,9 @@ class ArmSpec:
             budgets.update({phase: 0 for phase in EASY_PHASES})
         return ThinkingPolicy(
             phase_budget_chars=budgets,
-            commit_on_cut=bool(self.cap or self.detect_loops),
+            commit_on_cut=bool(self.cap or self.detect_loops or self.commit_cuts),
             loop_detector=LoopDetector() if self.detect_loops else None,
+            avoid_repeats=self.avoid_repeats,
         )
 
 
@@ -141,6 +157,8 @@ ARMS: dict[str, ArmSpec] = {
     "no_think_easy": ArmSpec(no_think_easy=True),
     **{f"cap_{q}": ArmSpec(cap=q, detect_loops=True) for q in PHASE_QUANTILES},
     "cap_p95_mask_strip": ArmSpec(view=MASK_STRIP, cap="p95", detect_loops=True),
+    "cut_only": ArmSpec(commit_cuts=True, avoid_repeats=True),
+    "rescue": ArmSpec(detect_loops=True, avoid_repeats=True),
 }
 
 
@@ -514,8 +532,11 @@ def answer_row(
     view: list[dict[str, Any]],
     tools: list[Any],
     files: list[str],
+    history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """What one re-asked turn cost and did."""
+    """What one re-asked turn cost and did. `repeats_call`: the answer makes
+    a call already made since the project last changed in `history` (the view
+    when not given), so its result could not be new."""
     choice = (getattr(response, "choices", None) or [None])[0]
     message = getattr(choice, "message", None)
     calls = list(getattr(message, "tool_calls", None) or [])
@@ -529,6 +550,7 @@ def answer_row(
             parsed = None
         valid = valid and isinstance(parsed, dict) and call.function.name in known
     raw = [str(call.function.arguments or "") for call in calls]
+    made = calls_since_last_change(parse_history(view if history is None else history))
     elided = elided_paths(view)
     requests = list(getattr(client, "requests", None) or [])
     completion = [r.get("completion_tokens") for r in requests]
@@ -557,6 +579,9 @@ def answer_row(
         "rereads_elided": any(
             name == "Read" and any(path in text for path in elided)
             for name, text in zip(names, raw)
+        ),
+        "repeats_call": any(
+            canonical_call(name, text) in made for name, text in zip(names, raw)
         ),
     }
 
@@ -659,6 +684,7 @@ def run_states(
                         view=view,
                         tools=tools,
                         files=fault_files(state),
+                        history=history,
                     )
                 )
             except KeyboardInterrupt:
@@ -674,7 +700,15 @@ def run_states(
 
 # --- comparing arms (`summarize`) ---------------------------------------------------
 
-METRICS = ("reasoning_chars", "sec", "cut", "acted", "touches_fault", "rereads_elided")
+METRICS = (
+    "reasoning_chars",
+    "sec",
+    "cut",
+    "acted",
+    "touches_fault",
+    "rereads_elided",
+    "repeats_call",
+)
 RULE = {
     "min_reasoning_reduction": 0.25,
     "max_touches_fault_drop": 0.05,
