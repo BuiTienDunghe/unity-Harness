@@ -3,8 +3,12 @@
 **Mục đích:** chốt các định nghĩa và quy tắc dưới đây **trước khi có dữ liệu v2**. Đây là bước A2 trong lộ trình của
 `docs/reports/review-synthesis-2026-12-13.md`.
 
-**Phải công bố trong luận văn:** cổng 2 được định nghĩa lại sau khi đã thấy ô F2 của loop pilot, tức là một quyết định hậu
-kiểm. Ngoài phần ghi ở đây, `docs/go-no-go-proposal.md` giữ nguyên. Khi chủ dự án ký bản này, phần cổng 2 sẽ được chép
+**Phải công bố trong luận văn, hai quyết định hậu kiểm:**
+1. Cổng 2 được định nghĩa lại sau khi đã thấy ô F2 của loop pilot.
+2. Loop pilot đã chọn `cap_p95` cho Step 11 theo đúng quy tắc chốt trước (PLAN.md, bước 10c). Sau khi cổng 2 trượt, v2
+   thay `cap_p95` bằng nhánh `rescue` (mục 5), và đề xuất so pilot v2 với `baseline` thay vì với `cap_p95`.
+
+Ngoài phần ghi ở đây, `docs/go-no-go-proposal.md` giữ nguyên. Khi chủ dự án ký bản này, phần cổng 2 sẽ được chép
 sang file đó.
 
 ## 1. Bộ model (đã chốt 2026-12-13)
@@ -51,6 +55,16 @@ sang file đó.
 | Thông lượng | Bỏ ngưỡng 300 s mỗi episode. Thay bằng tổng số giờ máy được duyệt cho Step 11. Đề xuất ≤ 55 giờ L4, hoặc giờ tương đương nếu chạy trên phần cứng khác. Cách tính: 1,5 lần dự báo. Với 2 model, Step 11 gồm 5 F × 2 model × 12 task × 3 seed = 360 episode; ở 330–430 s mỗi episode (đo ở loop pilot và thăm dò sàn) là khoảng 33–43 giờ. Bản trước đề xuất 90 giờ, tính cho 3 model | Nếu dự báo vượt: giảm số seed, không giảm số điều kiện F |
 | Liều F (mới, bắt buộc báo cáo) | Số lần gọi `run_tests` mỗi episode và lượt chạy test đầu tiên, theo model × F | Nếu trung vị dưới 2 lần mỗi episode, kết luận về F của model đó phải ghi là "liều thấp" |
 
+**Cần chủ dự án quyết trước khi ký (cổng 2):**
+- **Đếm "lượt nghĩ bị cắt" theo cách nào.** Với nhánh `rescue`, lượt bị cắt được chốt và episode chạy tiếp, nên gần như
+  không episode nào còn kết thúc ở `max_tokens_per_turn`. Đếm theo lý do kết thúc thì tiêu chí này gần bằng 0 do chính
+  cách thiết kế. Hai lựa chọn:
+  - (a) theo lý do kết thúc, như trên;
+  - (b) theo sự kiện, đề xuất chọn: episode thất bại có ít nhất một lượt bị cắt hoặc bị dừng (bản ghi trong `commits`
+    hoặc `thinking_cutoffs`, kể cả `token_repeat_limit`).
+- **Liều F và lần chạy test trước lượt 1.** Đề xuất: lần chạy `pretest` được báo cáo riêng (mỗi episode có tối đa 1 lần);
+  ngưỡng "liều thấp" chỉ tính các lần model tự gọi `run_tests`.
+
 ## 3. H1: thêm baseline khoanh vùng asset không dùng đồ thị
 
 **Lý do:** F3 chỉ xét code, nên trên lỗi asset nó luôn được 0. So F4 với F3 ở lỗi asset vì vậy gần như hiển nhiên.
@@ -82,7 +96,7 @@ sang file đó.
 ## 5. Quy tắc dừng lặp harness
 
 1. **v2 là lần chỉnh harness cuối.**
-   - Thành phần (đã code trên nhánh `BTD-v2`, commit `86d5008`, chưa chạy episode nào; cấu hình
+   - Thành phần (đã code trên nhánh `BTD-v2`, chưa push, chưa chạy episode nào; commit được ghi lúc khoá; cấu hình
      `configs/redrunner-unity-128k-v2.yaml`, chạy với `run_matrix --loop-arm rescue`):
      - R1, `unity.pretest`: chạy test một lần trước lượt 1, kết quả đặt dưới đề bài theo đúng điều kiện F;
      - R5, `unity.edit_reindent`: Edit chỉ lệch thụt dòng một khoảng cố định thì được áp, và kết quả nói rõ;
@@ -105,6 +119,8 @@ sang file đó.
      - cận dưới CI 95% của hiệu (v2 − baseline) lớn hơn −0,15;
      - Qwen3.5-4B đã có đủ 36 episode `baseline` (loop pilot). FrogNano-4B mới có seed 0 (thăm dò sàn), cần chạy thêm
        24 episode `baseline` (seed 1–2, khoảng 2,2 giờ trên PC).
+     - Chỉ tính lần chạy đầu của mỗi episode. Ở thăm dò sàn, FrogNano `c1-spike-normal` seed 0 giải được ở lần chạy thứ
+       2, sau khi lần đầu bị Ollama dừng; theo luật này nó là một lần thất bại (lượt bị cắt).
      - Theo mục 8, mỗi cặp phải chạy trên cùng loại phần cứng: baseline của Qwen3.5-4B chạy trên Colab L4 (giới hạn
        3000 s), của FrogNano-4B trên PC (1800 s). Vậy v2 của Qwen-4B chạy trên L4, v2 của FrogNano chạy trên PC, hoặc
        chạy lại baseline trên phần cứng của v2.

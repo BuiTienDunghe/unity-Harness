@@ -489,6 +489,8 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
       - Cái giá: thời gian mỗi episode tăng (gộp +509 s; số lượt trung vị 30 → 50). Số nghĩ sinh ra cũng tăng (Spark
         103,7k → 143,3k ký tự mỗi episode). Con số "token giảm 5 635" đo sai: request bị dừng không trả về usage.
       - **Quyết định theo quy tắc đã chốt: Step 11 dùng `cap_p95`.**
+      - Sau đó cổng 2 trượt. Đề xuất (chờ chủ dự án ký bản A2, mục 5): Step 11 dùng harness v2 với nhánh `rescue` thay cho
+        `cap_p95`. Đây là một quyết định hậu kiểm, phải công bố trong luận văn.
     - **Ước tính:** khoảng 40–57 giờ L4, tức khoảng 70–108 CU. Phần Qwen chiếm khoảng 11–16 giờ.
       - Chạy song song không bớt CU, vì số giờ L4 như nhau; nó chỉ rút ngắn thời gian tường.
       - Chi tiết: `docs/reports/loop-pilot-prerun-2026-12-10.md`.
