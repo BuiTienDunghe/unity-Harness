@@ -1,5 +1,9 @@
 # Định nghĩa chốt trước cho v2, Step 11 và Step 12 (dự thảo để chủ dự án ký, 2026-12-13)
 
+> **Đã bị thay thế một phần (2026-12-13):** chủ dự án đổi trọng tâm sang cải tiến harness trực tiếp (PLAN.md, "Quyết
+> định đã chốt"). Quy tắc "v2 là lần chỉnh cuối" (mục 5) và ma trận F0–F4 của Step 11/12 không còn áp dụng. Bản này
+> giữ nguyên làm hồ sơ; các định nghĩa đo (mục 2–4, 6–8) vẫn dùng được cho kỳ thi.
+
 **Mục đích:** chốt các định nghĩa và quy tắc dưới đây **trước khi có dữ liệu v2**. Đây là bước A2 trong lộ trình của
 `docs/reports/review-synthesis-2026-12-13.md`.
 

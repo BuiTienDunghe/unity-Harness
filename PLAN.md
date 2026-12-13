@@ -20,6 +20,19 @@ lỗi asset trong Unity tốt nhất?
 
 ## Quyết định đã chốt
 
+- **Đổi trọng tâm (chủ dự án, 2026-12-13): cải tiến harness trực tiếp, trong vài ngày.** Lời chủ dự án: "dự án có chủ
+  đích là cải thiện harness của repo và paper gốc, cải tiến, chỉnh sửa để harness hiệu quả hơn cho model 4b vào unity
+  game" và "hãy làm trực tiếp tối ưu và cải thiện harness đi, thời gian không còn nhiều".
+  - 12 task dev là nơi lặp: đọc log, sửa harness, chạy lại. Mỗi lần sửa được kiểm bằng cơ chế (loại lỗi nhắm tới có biến
+    mất không), vì nhiễu giữa các seed là 5–7/12. Tối đa hai vòng dev.
+  - Kỳ thi chạy một lần, sau khi đóng băng harness: Leaf gốc so với harness cuối của nhóm, cùng model (Qwen3.5-4B,
+    FrogNano-4B), cùng task, cùng phần cứng, cùng ngân sách. Có thời gian thì thêm phép bỏ bớt từng thành phần.
+  - Tập test có 30 task nhưng không có lỗi ghi đè trong scene, nên nhóm A2/A3 giữ riêng được sinh và khoá trước kỳ thi.
+  - Ghi lại mọi vòng sửa, kể cả vòng không có tác dụng. Không sửa harness theo kết quả trên tập test hay nhóm giữ riêng.
+  - Thay thế: ma trận F0–F4 của Step 11/12 như thiết kế cũ, và quy tắc "v2 là lần chỉnh cuối" trong bản A2 (mục 5).
+    F4 trở thành một thành phần của harness. "Adaptive recovery" không còn nằm trong danh sách loại trừ.
+  - Kế hoạch chi tiết (đồ án môn NLP, trọng tâm là lớp agent): `NEWPLAN.md`.
+
 - Hướng A (trung tâm): runtime repair với **Runtime-to-Asset Mapping**, tức khoanh vùng lỗi xuyên code và asset.
 - Hướng B (nền móng): harness Unity cho model nhỏ, làm như một nghiên cứu characterization.
 - Hướng C (tùy chọn): tối ưu harness tự động bằng công cụ có sẵn, không phát minh optimizer mới.
@@ -52,7 +65,7 @@ lỗi asset trong Unity tốt nhất?
 - Một preset sampling chung cho mọi model (preset FrogNano), để so sánh có kiểm soát.
 
 Đã loại khỏi phạm vi: optimizer harness "budget-aware" mới, dynamic tool routing làm mặc định, phản ví dụ
-7 trường, adaptive recovery, VLM chấm screenshot, tìm "quy luật" harness theo năng lực model.
+7 trường, ~~adaptive recovery~~ (bỏ khỏi danh sách loại trừ ngày 2026-12-13), VLM chấm screenshot, tìm "quy luật" harness theo năng lực model.
 
 ## Thiết kế thực nghiệm
 
