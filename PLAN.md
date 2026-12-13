@@ -31,7 +31,14 @@ lỗi asset trong Unity tốt nhất?
 - **Bộ model (chốt 2026-12-13): họ Qwen3.5.**
   - Qwen3.5-4B là model chính.
   - FrogNano-4B là đối chứng post-training: cùng backbone, tokenizer và template với Qwen3.5-4B.
-  - Qwen3.5-2B là đối chứng kích thước cho H3. Phải qua một lần thăm dò sàn trước khi chốt hẳn.
+  - Qwen3.5-2B bị loại (chủ dự án quyết ngày 2026-12-13), theo luật sàn viết trước khi chạy:
+    - thăm dò sàn chỉ giải được 1/12 task dev, dưới sàn 2/12; chạy ở Q8_0 nên đây là cận trên của Q4_K_M;
+    - 9 trong 11 lần trượt là lượt nghĩ bị cắt; nhưng ở cả 9 episode đó nó chưa từng sửa file lỗi, và 56% lệnh Edit
+      thất bại, nên cứu lượt bị cắt khó đổi kết quả;
+    - H3 được báo cáo là chạm sàn ở độ khó của RedRunner.
+  - FrogNano-4B qua thăm dò: 7/12 (6/12 nếu chỉ tính lần chạy đầu), không phân biệt được với Qwen3.5-4B (18/36 ở loop
+    pilot).
+  - Kết quả thăm dò: `phase0/runs/probe-qwen-family-2026-12-13/RUN.md`.
   - Spark-X2.6-4B rút khỏi Step 11 và Step 12. Dữ liệu loop pilot của Spark giữ làm nghiên cứu trường hợp về reasoning
     model bị kẹt.
   - Lý do bỏ Spark:
@@ -64,13 +71,15 @@ Giả thuyết (đều có thể bị bác bỏ, kết quả âm vẫn báo cáo
 - **H0 (null):** cấu trúc phản ví dụ không giúp, F2 không hơn F1 (Mistry & Panat, NeurIPS 2026).
 - **H1:** trên lỗi asset, F4 khoanh vùng đúng nhiều hơn F3.
 - **H2:** trên lỗi asset, F4 sửa thành công nhiều hơn F3; trên lỗi chỉ trong code thì không khác.
-- **H3:** model càng nhỏ, cách trình bày phản hồi ảnh hưởng càng mạnh.
+- **H3:** model càng nhỏ, cách trình bày phản hồi ảnh hưởng càng mạnh. Từ 2026-12-13 không kiểm được trên RedRunner:
+  Qwen3.5-2B dưới sàn (1/12), nên H3 được báo cáo là chạm sàn, không phải là bị bác bỏ.
 
 Câu hỏi phụ của hướng B: phần nào đến từ kích thước model, phần nào từ post-training. So Qwen3.5-4B với
-FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố.
+FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố. Sau khi loại Qwen3.5-2B, về kích thước chỉ còn kết
+quả chạm sàn của 2B; phần post-training vẫn so được đầy đủ.
 
-Model (từ 2026-12-13): Qwen3.5-4B, FrogNano-4B, Qwen3.5-2B, đều đã có tag Ollama 128k. Một model lớn qua API chỉ làm
-đối chứng. Spark-X2.6-4B chỉ còn trong loop pilot, làm nghiên cứu trường hợp; xem "Quyết định đã chốt".
+Model (từ 2026-12-13): Qwen3.5-4B và FrogNano-4B, đều đã có tag Ollama 128k. Qwen3.5-2B bị loại sau thăm dò sàn.
+Một model lớn qua API chỉ làm đối chứng. Spark-X2.6-4B chỉ còn trong loop pilot, làm nghiên cứu trường hợp; xem "Quyết định đã chốt".
 
 Metric: repair success (hidden test của evaluator ngoài), localization hit@k (tách code/asset, mức file và
 mức component/field), regression, chi phí (token, thời gian, số lần gọi Unity), chất lượng verifier (tỉ lệ bắt
@@ -488,7 +497,7 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
     - **Sau đó:** chọn nhánh, khoá harness bằng một commit, rồi chạy Step 11 trên harness đã khoá.
 11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`; chạy bằng `scripts/run_matrix.py`
     với `configs/redrunner-unity-128k.yaml`).
-12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với
+12. [ ] **Thí nghiệm chính:** 5 điều kiện × 2 model (Qwen3.5-4B, FrogNano-4B) × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với
     `configs/redrunner-test-128k.yaml`, tổng hợp H0–H3 và Hướng B bằng `scripts/report_experiment.py`).
 
 ## Việc đang chờ quyết định
