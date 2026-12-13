@@ -12,11 +12,19 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import EvalConfig
+from frognano.harness.leaf_unity.context_manager import (
+    ContextManager,
+    ContextManagerConfig,
+)
 from frognano.harness.leaf_unity.environment import (
     ExtendedChatClient,
     ExtendedLeafEnvironment,
     StepBudget,
     tests_digest,
+)
+from frognano.harness.leaf_unity.loop_guard import (
+    LoopGuardConfig as RuntimeLoopGuardConfig,
+    ToolLoopGuard,
 )
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
@@ -41,6 +49,31 @@ class LeafExtension:
         self.toolbox: UnityToolbox | None = None
         self.client: ExtendedChatClient | None = None
         self.env: ExtendedLeafEnvironment | None = None
+        self.context_manager: ContextManager | None = (
+            ContextManager(
+                ContextManagerConfig(
+                    enabled=config.context_management.enabled,
+                    mask_window_turns=config.context_management.mask_window_turns,
+                    min_mask_chars=config.context_management.min_mask_chars,
+                    prune_old_reasoning=config.context_management.prune_old_reasoning,
+                    pin_latest_test=config.context_management.pin_latest_test,
+                    inject_working_memory=config.context_management.inject_working_memory,
+                )
+            )
+            if config.context_management.enabled
+            else None
+        )
+        self.loop_guard: ToolLoopGuard | None = (
+            ToolLoopGuard(
+                RuntimeLoopGuardConfig(
+                    enabled=config.loop_guard.enabled,
+                    repeat_threshold=config.loop_guard.repeat_threshold,
+                    stuck_test_threshold=config.loop_guard.stuck_test_threshold,
+                )
+            )
+            if config.loop_guard.enabled
+            else None
+        )
         self._tests_before: str | None = None
         if config.unity.enabled:
             from frognano.unity.session import UnitySession
@@ -51,7 +84,12 @@ class LeafExtension:
     def open(
         cls, config: EvalConfig, task: dict[str, Any], run_id: str
     ) -> "LeafExtension | None":
-        if not (config.unity.enabled or config.turns_left):
+        if not (
+            config.unity.enabled
+            or config.turns_left
+            or config.context_management.enabled
+            or config.loop_guard.enabled
+        ):
             return None
         return cls(config, task, run_id)
 
@@ -101,6 +139,7 @@ class LeafExtension:
             toolbox=self.toolbox,
             budget=self.budget,
             instruction=instruction,
+            loop_guard=self.loop_guard,
         )
         return self.env
 
@@ -109,6 +148,7 @@ class LeafExtension:
             agent.client,
             extra_tools=UNITY_TOOLS if self.toolbox is not None else [],
             budget=self.budget,
+            context_manager=self.context_manager,
         )
         agent.client = self.client
 
@@ -129,6 +169,12 @@ class LeafExtension:
             trajectory["leaf_extension"]["localized_runs"] = list(
                 self.toolbox.localized_runs
             )
+        if self.context_manager is not None:
+            trajectory["leaf_extension"]["context_management"] = (
+                self.context_manager.summary()
+            )
+        if self.loop_guard is not None:
+            trajectory["leaf_extension"]["loop_guard"] = self.loop_guard.summary()
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and
             # whether the folder differs at the end (a change made via Bash).

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="320" viewBox="0 0 700 320" style="font-family:Segoe UI,Arial,sans-serif;background:#ffffff">
+<text x="350" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#111">Window Size Trade-off: Prompt Reduction (%) vs Edit-Read Coverage (%)</text>
+<line x1="70" y1="250.0" x2="670" y2="250.0" stroke="#e5e7eb"/>
+<text x="62" y="254.0" text-anchor="end" font-size="11" fill="#4b5563">0%</text>
+<line x1="70" y1="211.0" x2="670" y2="211.0" stroke="#e5e7eb"/>
+<text x="62" y="215.0" text-anchor="end" font-size="11" fill="#4b5563">20%</text>
+<line x1="70" y1="172.0" x2="670" y2="172.0" stroke="#e5e7eb"/>
+<text x="62" y="176.0" text-anchor="end" font-size="11" fill="#4b5563">40%</text>
+<line x1="70" y1="133.0" x2="670" y2="133.0" stroke="#e5e7eb"/>
+<text x="62" y="137.0" text-anchor="end" font-size="11" fill="#4b5563">60%</text>
+<line x1="70" y1="94.0" x2="670" y2="94.0" stroke="#e5e7eb"/>
+<text x="62" y="98.0" text-anchor="end" font-size="11" fill="#4b5563">80%</text>
+<line x1="70" y1="55.0" x2="670" y2="55.0" stroke="#e5e7eb"/>
+<text x="62" y="59.0" text-anchor="end" font-size="11" fill="#4b5563">100%</text>
+<rect x="110.0" y="95.8" width="50.0" height="154.2" fill="#2563eb" rx="3"/>
+<text x="135.0" y="90.8" text-anchor="middle" font-size="11" fill="#111">79.1%</text>
+<rect x="168.0" y="87.6" width="50.0" height="162.4" fill="#16a34a" rx="3"/>
+<text x="193.0" y="82.6" text-anchor="middle" font-size="11" fill="#111">83.3%</text>
+<text x="164.0" y="268" text-anchor="middle" font-size="12" fill="#111">W=2</text>
+<rect x="310.0" y="120.1" width="50.0" height="129.9" fill="#2563eb" rx="3"/>
+<text x="335.0" y="115.1" text-anchor="middle" font-size="11" fill="#111">66.6%</text>
+<rect x="368.0" y="55.0" width="50.0" height="195.0" fill="#16a34a" rx="3"/>
+<text x="393.0" y="50.0" text-anchor="middle" font-size="11" fill="#111">100.0%</text>
+<text x="364.0" y="268" text-anchor="middle" font-size="12" fill="#111">W=4</text>
+<rect x="510.0" y="141.8" width="50.0" height="108.2" fill="#2563eb" rx="3"/>
+<text x="535.0" y="136.8" text-anchor="middle" font-size="11" fill="#111">55.5%</text>
+<rect x="568.0" y="55.0" width="50.0" height="195.0" fill="#16a34a" rx="3"/>
+<text x="593.0" y="50.0" text-anchor="middle" font-size="11" fill="#111">100.0%</text>
+<text x="564.0" y="268" text-anchor="middle" font-size="12" fill="#111">W=6</text>
+<rect x="70" y="296" width="12" height="12" fill="#2563eb" rx="2"/>
+<text x="88" y="306" font-size="11" fill="#111">Prompt Char Reduction (%)</text>
+<rect x="280" y="296" width="12" height="12" fill="#16a34a" rx="2"/>
+<text x="298" y="306" font-size="11" fill="#111">Edit-Read Dependency Coverage (%)</text>
+</svg>

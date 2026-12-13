@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
+from frognano.harness.leaf_unity.context_manager import ContextManager
+from frognano.harness.leaf_unity.loop_guard import ToolLoopGuard
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
 
@@ -83,10 +85,12 @@ class ExtendedChatClient:
         *,
         extra_tools: list[dict[str, Any]] | None = None,
         budget: StepBudget | None = None,
+        context_manager: ContextManager | None = None,
     ) -> None:
         self.inner = inner
         self.extra_tools = list(extra_tools or [])
         self.budget = budget
+        self.context_manager = context_manager
         self.tools_seen: list[dict[str, Any]] | None = None
 
     @property
@@ -114,7 +118,12 @@ class ExtendedChatClient:
         if self.budget is not None:
             self.budget.used += 1
         self.tools_seen = [*tools, *self.extra_tools]
-        return self.inner.complete(messages, tools=self.tools_seen)
+        outgoing = (
+            self.context_manager.transform(messages)
+            if self.context_manager is not None
+            else messages
+        )
+        return self.inner.complete(outgoing, tools=self.tools_seen)
 
 
 class ExtendedLeafEnvironment(LeafEnvironment):
@@ -125,10 +134,12 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         toolbox: UnityToolbox | None = None,
         budget: StepBudget | None = None,
         instruction: str | None = None,
+        loop_guard: ToolLoopGuard | None = None,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
         self._instruction = instruction
+        self.loop_guard = loop_guard
         self.tests_write_blocked = 0
         super().__init__(runtime)
 
@@ -153,6 +164,8 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             observation = super().execute(name, arguments)
             if self.toolbox is not None and name in _MUTATING_TOOLS:
                 self.toolbox.mark_dirty()
+        if self.loop_guard is not None:
+            observation = self.loop_guard.inspect(name, arguments, observation)
         if self.budget is not None:
             observation = f"{observation}\n[{self.budget.left} turns left]"
         return observation

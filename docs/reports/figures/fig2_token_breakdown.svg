@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" style="font-family:Segoe UI,Arial,sans-serif;background:#ffffff">
+<text x="380" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#111">Prompt Character Composition: Base vs Context Management (Final Turn)</text>
+<text x="150" y="84" text-anchor="end" font-size="12" font-weight="bold" fill="#111">Base (Raw)</text>
+<rect x="160.0" y="60" width="339.0" height="36" fill="#ef4444"/>
+<rect x="499.0" y="60" width="221.8" height="36" fill="#f59e0b"/>
+<rect x="720.9" y="60" width="6.5" height="36" fill="#3b82f6"/>
+<rect x="727.4" y="60" width="2.6" height="36" fill="#10b981"/>
+<text x="738.0" y="83" font-size="11" fill="#374151">118,209 chars</text>
+<text x="150" y="152" text-anchor="end" font-size="12" font-weight="bold" fill="#111">Managed (W=4 + Prune)</text>
+<rect x="160.0" y="128" width="50.8" height="36" fill="#ef4444"/>
+<rect x="210.8" y="128" width="31.9" height="36" fill="#f59e0b"/>
+<rect x="242.6" y="128" width="6.5" height="36" fill="#3b82f6"/>
+<rect x="249.2" y="128" width="2.6" height="36" fill="#10b981"/>
+<text x="259.8" y="151" font-size="11" fill="#374151">19,035 chars</text>
+<rect x="40" y="230" width="12" height="12" fill="#ef4444" rx="2"/>
+<text x="57" y="240" font-size="11" fill="#111">Observation (Tool Output)</text>
+<rect x="220" y="230" width="12" height="12" fill="#f59e0b" rx="2"/>
+<text x="237" y="240" font-size="11" fill="#111">Reasoning (&lt;think&gt;)</text>
+<rect x="400" y="230" width="12" height="12" fill="#3b82f6" rx="2"/>
+<text x="417" y="240" font-size="11" fill="#111">Action / Tool Calls</text>
+<rect x="580" y="230" width="12" height="12" fill="#10b981" rx="2"/>
+<text x="597" y="240" font-size="11" fill="#111">System + Prompt</text>
+</svg>

@@ -325,6 +325,74 @@ class UnityGradingConfig:
 
 
 @dataclass(frozen=True)
+class ContextManagementConfig:
+    """Multi-turn context management (observation masking + reasoning pruning)."""
+
+    enabled: bool = False
+    mask_window_turns: int = 4
+    min_mask_chars: int = 300
+    prune_old_reasoning: bool = True
+    pin_latest_test: bool = True
+    inject_working_memory: bool = True
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "ContextManagementConfig":
+        default = cls()
+        config = cls(
+            enabled=_flag(value.get("enabled", default.enabled)),
+            mask_window_turns=int(
+                value.get("mask_window_turns") or default.mask_window_turns
+            ),
+            min_mask_chars=int(
+                value.get("min_mask_chars")
+                if value.get("min_mask_chars") not in (None, "")
+                else default.min_mask_chars
+            ),
+            prune_old_reasoning=_flag(
+                value.get("prune_old_reasoning", default.prune_old_reasoning)
+            ),
+            pin_latest_test=_flag(
+                value.get("pin_latest_test", default.pin_latest_test)
+            ),
+            inject_working_memory=_flag(
+                value.get("inject_working_memory", default.inject_working_memory)
+            ),
+        )
+        if config.mask_window_turns <= 0:
+            raise ValueError("context_management.mask_window_turns must be positive")
+        if config.min_mask_chars < 0:
+            raise ValueError("context_management.min_mask_chars cannot be negative")
+        return config
+
+
+@dataclass(frozen=True)
+class LoopGuardConfig:
+    """Inter-turn action/tool-call loop detector."""
+
+    enabled: bool = False
+    repeat_threshold: int = 2
+    stuck_test_threshold: int = 3
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "LoopGuardConfig":
+        default = cls()
+        config = cls(
+            enabled=_flag(value.get("enabled", default.enabled)),
+            repeat_threshold=int(
+                value.get("repeat_threshold") or default.repeat_threshold
+            ),
+            stuck_test_threshold=int(
+                value.get("stuck_test_threshold") or default.stuck_test_threshold
+            ),
+        )
+        if config.repeat_threshold < 2:
+            raise ValueError("loop_guard.repeat_threshold must be at least 2")
+        if config.stuck_test_threshold < 2:
+            raise ValueError("loop_guard.stuck_test_threshold must be at least 2")
+        return config
+
+
+@dataclass(frozen=True)
 class WandbConfig:
     entity: str
     project: str
@@ -382,6 +450,11 @@ class EvalConfig:
     turns_left: bool = False
     # Outer verifier, also off by default; it changes nothing the agent sees.
     unity_grading: UnityGradingConfig = field(default_factory=UnityGradingConfig)
+    # NLP multi-turn context management & inter-turn tool loop guard (off by default).
+    context_management: ContextManagementConfig = field(
+        default_factory=ContextManagementConfig
+    )
+    loop_guard: LoopGuardConfig = field(default_factory=LoopGuardConfig)
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "EvalConfig":
@@ -436,6 +509,12 @@ class EvalConfig:
             turns_left=bool(value.get("turns_left", False)),
             unity_grading=UnityGradingConfig.from_dict(
                 dict(value.get("unity_grading") or {})
+            ),
+            context_management=ContextManagementConfig.from_dict(
+                dict(value.get("context_management") or {})
+            ),
+            loop_guard=LoopGuardConfig.from_dict(
+                dict(value.get("loop_guard") or {})
             ),
         )
         if config.unity.enabled and config.runtime != "docker":

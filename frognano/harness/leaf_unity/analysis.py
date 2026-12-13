@@ -525,8 +525,8 @@ def classify_episode_failures(
     return gate2, diag
 
 
-def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int]:
-    """Hardware-independent token, reasoning-char, and turn metrics of one trajectory."""
+def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, Any]:
+    """Hardware-independent token, reasoning-char, context-management, and turn metrics."""
     reasoning_chars = 0
     content_chars = 0
     tool_calls_total = 0
@@ -537,6 +537,12 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int]:
         tool_calls_total += len(assistant.get("tool_calls") or [])
     ext = trajectory.get("leaf_extension") or {}
     cutoffs = ext.get("thinking_cutoffs") or []
+    ctx = ext.get("context_management") or {}
+    lg = ext.get("loop_guard") or {}
+    total_out_chars = reasoning_chars + content_chars
+    reasoning_ratio = (
+        round(reasoning_chars / total_out_chars, 4) if total_out_chars > 0 else 0.0
+    )
     return {
         "peak_context_tokens": int(trajectory.get("context_tokens") or 0),
         "n_steps": int(trajectory.get("n_steps") or len(trajectory.get("steps") or [])),
@@ -544,7 +550,15 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int]:
         "unity_tool_calls": int(ext.get("unity_tool_calls") or 0),
         "reasoning_chars": reasoning_chars,
         "content_chars": content_chars,
+        "reasoning_char_ratio": reasoning_ratio,
         "thinking_cutoffs": len(cutoffs),
+        "masked_chars_saved": int(ctx.get("masked_chars_saved") or 0),
+        "reasoning_chars_pruned": int(ctx.get("reasoning_chars_pruned") or 0),
+        "masked_obs_count": int(ctx.get("masked_obs_count") or 0),
+        "prompt_char_reduction_ratio": float(
+            ctx.get("prompt_char_reduction_ratio") or 0.0
+        ),
+        "tool_loops_detected": int(lg.get("tool_loops_detected") or 0),
     }
 
 
