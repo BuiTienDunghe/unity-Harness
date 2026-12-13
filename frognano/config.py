@@ -63,6 +63,11 @@ class ModelConfig:
     max_thinking_cutoffs: int | None = None
     abort_thinking_loop: bool = False
     thinking_budget_chars: int | None = None
+    # Ollama client only (v2). A generation Ollama aborts for repeating tokens
+    # (HTTP 500 "token repeat limit reached") is kept as a turn cut while
+    # thinking, not retried by the SDK and then ended as llm_query_error (which
+    # the runner retries as a new attempt). Off keeps the earlier behaviour.
+    repeat_abort_as_cut: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -105,6 +110,7 @@ class ModelConfig:
             max_thinking_cutoffs=max_cutoffs,
             abort_thinking_loop=_flag(value.get("abort_thinking_loop")),
             thinking_budget_chars=budget_chars,
+            repeat_abort_as_cut=_flag(value.get("repeat_abort_as_cut")),
         )
 
 

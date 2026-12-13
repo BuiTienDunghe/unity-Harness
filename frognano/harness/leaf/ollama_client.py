@@ -76,12 +76,34 @@ Repeat check (2026-12-11, after the Qwen loop pilot): in the pilot's cap arm,
 project last changed (3.6% of ordinary turns did). A plan with ``avoid_calls``
 asks such a commit once more, thinking off, to make another call, and keeps
 the second answer when it has a tool call.
+
+Two v2 changes (2026-12-13, after the Qwen3.5 floor probe):
+
+* Token-repeat aborts. Ollama stops a generation that repeats itself with HTTP
+  500 "prediction aborted, token repeat limit reached". The SDK retried that
+  up to ``max_retries`` times, and LeafAgent then ended the episode as
+  ``llm_query_error``, which the runner retried as a new attempt: in the floor
+  probe FrogNano-4B's c1-spike-normal was solved on attempt 2, a success the
+  first attempt never had. With ``repeat_abort_as_cut`` the request is sent
+  without the SDK's retries, and an abort is returned as a turn cut while
+  thinking (finish_reason "length", ``early_abort`` "token_repeat_limit"), with
+  whatever reasoning had streamed. A plan's ``commit_on_cut`` then rescues it
+  like any cut; without one Leaf ends the episode as ``max_tokens_per_turn``.
+  Other errors the SDK would retry are sent again with its retries.
+* Token counts of streams closed early. A stream stopped by a budget or the
+  loop detector is closed before the server sends usage, so its request had
+  no ``completion_tokens`` (107 of Qwen3.5-4B's and 236 of Spark's requests in
+  the loop pilot's cap arm). Such a record now has ``completion_tokens_est``,
+  the generated text counted with the run's tokenizer (``FROGNANO_TOKENIZER``,
+  else bytes/4), and ``completion_tokens_source``; ``completion_tokens`` stays
+  what the server reported.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import subprocess
 import threading
@@ -89,14 +111,21 @@ import time
 from collections import Counter
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Callable
 
-from frognano.harness.leaf.agent import LeafConfig, OpenAIChatClient, _is_length_finish
+from frognano.harness.leaf.agent import (
+    LeafConfig,
+    OpenAIChatClient,
+    _is_length_finish,
+    _load_huggingface_tokenizer,
+)
 
 _OLLAMA_OVERFLOW_MARKERS = (
     "the prompt is longer than the context length",
     "exceeds the available context size",
 )
+_OLLAMA_REPEAT_ABORT_MARKER = "token repeat limit"
+REPEAT_ABORT = "token_repeat_limit"
 
 
 class ContextLengthExceededError(RuntimeError):
@@ -253,6 +282,7 @@ class OllamaChatClient(OpenAIChatClient):
     max_thinking_cutoffs: int | None = None
     abort_thinking_loop: bool = False
     thinking_budget_chars: int | None = None
+    repeat_abort_as_cut: bool = False
     turns: int = 0
     # A tuple here, so no list is shared between clients; each client gets its own.
     thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
@@ -275,8 +305,10 @@ class OllamaChatClient(OpenAIChatClient):
         max_thinking_cutoffs: int | None = None,
         abort_thinking_loop: bool = False,
         thinking_budget_chars: int | None = None,
+        repeat_abort_as_cut: bool = False,
     ) -> None:
         super().__init__(config)
+        self.repeat_abort_as_cut = bool(repeat_abort_as_cut)
         self.rest_every_min = rest_every_min
         self.rest_min = rest_min
         self.retry_thinking_cutoff = bool(retry_thinking_cutoff)
@@ -525,7 +557,28 @@ class OllamaChatClient(OpenAIChatClient):
             kwargs["max_completion_tokens"] = self.config.max_tokens_per_turn
         if self.config.extra_body:
             kwargs["extra_body"] = self.config.extra_body
-        return self.client.chat.completions.create(**kwargs)
+        return self._call(lambda: self.client.chat.completions.create(**kwargs))
+
+    def _call(self, call: Callable[[], Any]) -> Any:
+        """Run `call`, which sends a request with `self.client`.
+
+        With `repeat_abort_as_cut` the first try goes without the SDK's
+        retries, so a token-repeat abort is not generated again up to
+        max_retries times; another error the SDK would retry is sent again
+        with its usual retries.
+        """
+        if not self.repeat_abort_as_cut:
+            return call()
+        retrying = self.client
+        self.client = retrying.with_options(max_retries=0)
+        try:
+            return call()
+        except Exception as exc:  # noqa: BLE001
+            if is_ollama_repeat_abort(exc) or not _sdk_would_retry(exc):
+                raise
+        finally:
+            self.client = retrying
+        return call()
 
     def _complete_stream(
         self,
@@ -604,6 +657,11 @@ class OllamaChatClient(OpenAIChatClient):
                             early_abort = reason
                             finish_reason = "length"
                             break
+        except Exception as exc:  # noqa: BLE001
+            if not (self.repeat_abort_as_cut and is_ollama_repeat_abort(exc)):
+                raise
+            early_abort = REPEAT_ABORT
+            finish_reason = "length"
         finally:
             close_fn = getattr(stream, "close", None)
             if callable(close_fn):
@@ -700,13 +758,17 @@ class OllamaChatClient(OpenAIChatClient):
                     loop_detector=loop_detector,
                 )
             else:
-                response = super().complete(outgoing, tools=tools)
+                response = self._call(
+                    lambda: OpenAIChatClient.complete(self, outgoing, tools=tools)
+                )
         except Exception as exc:
             if is_ollama_context_overflow(exc):
                 raise ContextLengthExceededError(
                     f"context_length_exceeded: {exc}"
                 ) from exc
-            raise
+            if not (self.repeat_abort_as_cut and is_ollama_repeat_abort(exc)):
+                raise
+            response, early_abort = _cut_response(), REPEAT_ABORT
         finally:
             if config is not None:
                 self.config = config
@@ -714,6 +776,12 @@ class OllamaChatClient(OpenAIChatClient):
             self.llm_sec += elapsed
             if self._gate is not None:
                 self._gate.release()
+        if early_abort == REPEAT_ABORT:
+            logger.warning(
+                "Turn %d: Ollama aborted the generation (token repeat limit); "
+                "kept as a turn cut while thinking",
+                self.turns,
+            )
         for choice in getattr(response, "choices", None) or []:
             message = getattr(choice, "message", None)
             if message is None or getattr(message, "reasoning_content", None):
@@ -926,12 +994,63 @@ def _request_record(
         "tool_calls": len(getattr(message, "tool_calls", None) or []),
         "finish_reason": getattr(choice, "finish_reason", None),
     }
+    if record["completion_tokens"] is None:
+        record["completion_tokens_est"], record["completion_tokens_source"] = (
+            estimate_tokens(_generated_text(message))
+        )
     first = getattr(response, "first_token_sec", None)
     if isinstance(first, (int, float)):
         record["first_token_sec"] = round(float(first), 3)
     if early_abort is not None:
         record["early_abort"] = early_abort
     return record
+
+
+def _generated_text(message: Any) -> str:
+    """What a response generated: reasoning, text and tool calls."""
+    reasoning = getattr(message, "reasoning_content", None) or getattr(
+        message, "reasoning", None
+    )
+    parts = [str(reasoning or ""), str(getattr(message, "content", None) or "")]
+    for call in getattr(message, "tool_calls", None) or []:
+        function = getattr(call, "function", None)
+        parts.append(str(getattr(function, "name", None) or ""))
+        parts.append(str(getattr(function, "arguments", None) or ""))
+    return "".join(parts)
+
+
+def estimate_tokens(text: str) -> tuple[int, str]:
+    """`text` counted with the run's tokenizer (FROGNANO_TOKENIZER, as Leaf's
+    context count), else bytes/4; and which of the two counted it."""
+    if not text:
+        return 0, "empty"
+    tokenizer_id = os.environ.get("FROGNANO_TOKENIZER", "").strip()
+    tokenizer = _load_huggingface_tokenizer(tokenizer_id) if tokenizer_id else None
+    if tokenizer is not None:
+        try:
+            return len(tokenizer.encode(text, add_special_tokens=False)), (
+                f"huggingface:{tokenizer_id}"
+            )
+        except Exception:  # noqa: BLE001
+            pass
+    return (len(text.encode("utf-8")) + 3) // 4, "bytes/4"
+
+
+def _cut_response(reasoning: str = "") -> Any:
+    """A turn cut while thinking: no text, no tool call, finish_reason length,
+    and no usage, so LeafAgent reads it as a per-turn cut."""
+    message = SimpleNamespace(
+        role="assistant",
+        content="",
+        reasoning=reasoning or None,
+        reasoning_content=reasoning or None,
+        tool_calls=None,
+    )
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=message, finish_reason="length")],
+        usage=None,
+        usage_seen=None,
+    )
 
 
 def _int_or_none(value: Any) -> int | None:
@@ -966,6 +1085,24 @@ def _cutoff_record(
 def is_ollama_context_overflow(error: Exception) -> bool:
     message = str(error).lower()
     return any(marker in message for marker in _OLLAMA_OVERFLOW_MARKERS)
+
+
+def is_ollama_repeat_abort(error: Exception) -> bool:
+    """Ollama stopped the generation because it kept repeating tokens."""
+    return _OLLAMA_REPEAT_ABORT_MARKER in str(error).lower()
+
+
+def _sdk_would_retry(error: Exception) -> bool:
+    """Whether the OpenAI SDK retries this error (connection problems, 408,
+    409, 429 and 5xx), as it would with max_retries > 0."""
+    try:
+        import openai
+    except ImportError:  # pragma: no cover - openai is a dependency
+        return False
+    if isinstance(error, openai.APIConnectionError):
+        return True
+    status = getattr(error, "status_code", None)
+    return isinstance(status, int) and (status in (408, 409, 429) or status >= 500)
 
 
 def _outgoing(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:

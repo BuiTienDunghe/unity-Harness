@@ -245,3 +245,188 @@ def test_both_are_off_by_default_and_in_the_locked_presets():
 def test_both_are_read_from_the_unity_section():
     unity = UnityConfig.from_dict({"edit_reindent": True, "pretest": True})
     assert unity.edit_reindent is True and unity.pretest is True
+
+
+# --- v2 client: token-repeat aborts and token estimates (2026-12-13) ---------------
+
+import json as _json  # noqa: E402
+from types import SimpleNamespace as _NS  # noqa: E402
+
+from frognano.config import ModelConfig  # noqa: E402
+from frognano.harness.leaf.agent import LeafConfig, LeafAgent  # noqa: E402
+from frognano.harness.leaf.ollama_client import (  # noqa: E402
+    REPEAT_ABORT,
+    OllamaChatClient,
+    estimate_tokens,
+    is_ollama_repeat_abort,
+)
+from frognano.harness.leaf_unity.thinking_policy import ThinkingPolicy  # noqa: E402
+
+
+class _StatusError(Exception):
+    def __init__(self, status, message):
+        super().__init__(f"Error code: {status} - {{'error': {{'message': '{message}'}}}}")
+        self.status_code = status
+
+
+def _repeat_abort():
+    return _StatusError(500, "prediction aborted, token repeat limit reached")
+
+
+def _acted():
+    call = _NS(id="c1", function=_NS(name="Read", arguments=_json.dumps({"file_path": "/app/a.cs"})))
+    message = _NS(content="", reasoning="", tool_calls=[call])
+    return _NS(
+        choices=[_NS(message=message, finish_reason="tool_calls")],
+        usage=_NS(prompt_tokens=900, completion_tokens=40, total_tokens=940),
+    )
+
+
+def _ollama(monkeypatch, outcomes, *, repeat_abort_as_cut=True):
+    """An OllamaChatClient whose server gives `outcomes` in turn (an exception is
+    raised); records each request's SDK max_retries and extra_body."""
+    sent = []
+    outcomes = iter(outcomes)
+
+    def fake(self, messages, *, tools):
+        sent.append(
+            {"max_retries": self.client.max_retries, "extra_body": dict(self.config.extra_body or {})}
+        )
+        out = next(outcomes)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+    monkeypatch.setattr("frognano.harness.leaf.agent.OpenAIChatClient.complete", fake)
+    config = LeafConfig(
+        model="m", base_url="http://h/v1", api_key="k",
+        max_tokens_per_turn=8192, max_context_tokens=65536,
+    )
+    return OllamaChatClient(config, repeat_abort_as_cut=repeat_abort_as_cut), sent
+
+
+def test_repeat_abort_is_recognised_only_by_its_message():
+    assert is_ollama_repeat_abort(_repeat_abort())
+    assert not is_ollama_repeat_abort(_StatusError(500, "model runner has unexpectedly stopped"))
+
+
+def test_without_the_option_a_repeat_abort_is_raised_as_before(monkeypatch):
+    client, sent = _ollama(monkeypatch, [_repeat_abort()], repeat_abort_as_cut=False)
+    with pytest.raises(_StatusError):
+        client.complete([{"role": "user", "content": "task"}], tools=[])
+    assert sent[0]["max_retries"] == 5  # the SDK's own retries, unchanged
+
+
+def test_a_repeat_abort_becomes_a_cut_sent_once(monkeypatch):
+    client, sent = _ollama(monkeypatch, [_repeat_abort()])
+    response = client.complete([{"role": "user", "content": "task"}], tools=[])
+    assert len(sent) == 1 and sent[0]["max_retries"] == 0
+    choice = response.choices[0]
+    assert choice.finish_reason == "length" and not choice.message.tool_calls
+    assert response.usage is None  # LeafAgent reads this as a per-turn cut
+    assert LeafAgent(client.config, client=client)._length_exit_reason(response) == "max_tokens_per_turn"
+    assert client.requests[-1]["early_abort"] == REPEAT_ABORT
+    assert client.client.max_retries == 5  # restored
+
+
+def test_a_repeat_abort_is_committed_like_any_cut(monkeypatch):
+    acted = _acted()
+    client, sent = _ollama(monkeypatch, [_repeat_abort(), acted])
+    plan = ThinkingPolicy(commit_on_cut=True).plan(
+        [{"role": "system", "content": "s"}, {"role": "user", "content": "task"}]
+    )
+    assert client.complete([{"role": "user", "content": "task"}], tools=[], plan=plan) is acted
+    assert sent[1]["extra_body"]["reasoning_effort"] == "none"
+    assert client.commits[0]["reason"] == REPEAT_ABORT
+    assert [r["purpose"] for r in client.requests] == ["turn", "commit"]
+
+
+def test_other_retryable_errors_still_get_the_sdk_retries(monkeypatch):
+    acted = _acted()
+    client, sent = _ollama(monkeypatch, [_StatusError(503, "busy"), acted])
+    assert client.complete([{"role": "user", "content": "task"}], tools=[]) is acted
+    assert [s["max_retries"] for s in sent] == [0, 5]
+
+
+def test_errors_the_sdk_would_not_retry_are_raised_at_once(monkeypatch):
+    client, sent = _ollama(monkeypatch, [_StatusError(400, "bad request")])
+    with pytest.raises(_StatusError):
+        client.complete([{"role": "user", "content": "task"}], tools=[])
+    assert len(sent) == 1
+
+
+class _AbortingStream:
+    """A stream that sends some thinking, then Ollama's abort."""
+
+    def __init__(self, pieces):
+        self.pieces = pieces
+        self.closed = False
+
+    def __iter__(self):
+        for piece in self.pieces:
+            delta = _NS(reasoning=piece, content=None, tool_calls=None)
+            yield _NS(usage=None, choices=[_NS(finish_reason=None, delta=delta)])
+        raise _repeat_abort()
+
+    def close(self):
+        self.closed = True
+
+
+def test_a_repeat_abort_mid_stream_keeps_the_thinking_so_far(monkeypatch):
+    client, _ = _ollama(monkeypatch, [])
+    stream = _AbortingStream(["Let me check ", "the prefab. "])
+    monkeypatch.setattr(OllamaChatClient, "_create_stream", lambda self, messages, *, tools: stream)
+    response, early = client._complete_stream(
+        [{"role": "user", "content": "task"}], tools=[], budget_chars=None, loop_detector=None
+    )
+    assert early == REPEAT_ABORT and stream.closed
+    assert response.choices[0].finish_reason == "length"
+    assert response.choices[0].message.reasoning_content == "Let me check the prefab. "
+    assert response.usage is None
+
+
+def test_a_stream_closed_early_gets_an_estimated_token_count(monkeypatch):
+    monkeypatch.delenv("FROGNANO_TOKENIZER", raising=False)
+    client, _ = _ollama(monkeypatch, [])
+    stream = _AbortingStream(["x" * 400])
+    monkeypatch.setattr(OllamaChatClient, "_create_stream", lambda self, messages, *, tools: stream)
+    client._request([{"role": "user", "content": "task"}], [], loop_detector=object())
+    record = client.requests[-1]
+    assert record["streamed"] and record["completion_tokens"] is None
+    assert (record["completion_tokens_est"], record["completion_tokens_source"]) == (100, "bytes/4")
+
+
+def test_a_request_with_server_usage_has_no_estimate(monkeypatch):
+    client, _ = _ollama(monkeypatch, [_acted()])
+    client.complete([{"role": "user", "content": "task"}], tools=[])
+    assert client.requests[-1]["completion_tokens"] == 40
+    assert "completion_tokens_est" not in client.requests[-1]
+
+
+def test_estimate_tokens_falls_back_to_bytes(monkeypatch):
+    monkeypatch.delenv("FROGNANO_TOKENIZER", raising=False)
+    assert estimate_tokens("") == (0, "empty")
+    assert estimate_tokens("abcdefgh") == (2, "bytes/4")
+
+
+def test_episode_cost_counts_estimates_when_the_server_gave_none():
+    from frognano.harness.leaf_unity import analysis
+
+    trajectory = {
+        "steps": [],
+        "leaf_extension": {
+            "model_requests": [
+                {"completion_tokens": 40, "reasoning_chars": 10},
+                {"completion_tokens": None, "completion_tokens_est": 25, "reasoning_chars": 90},
+            ]
+        },
+    }
+    cost = analysis.extract_token_costs(trajectory)
+    assert cost["completion_tokens"] == 65
+    assert cost["completion_tokens_estimated"] == 1
+
+
+def test_repeat_abort_option_is_off_by_default_and_read_from_config():
+    base = {"name": "m", "base_url": "http://h/v1"}
+    assert ModelConfig.from_dict(base).repeat_abort_as_cut is False
+    assert ModelConfig.from_dict({**base, "repeat_abort_as_cut": True}).repeat_abort_as_cut is True

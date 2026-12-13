@@ -375,6 +375,8 @@ def main() -> None:
             for name in ("edit_reindent", "pretest"):
                 if getattr(cell.unity, name):
                     entry[name] = True
+            if cell.model.repeat_abort_as_cut:
+                entry["repeat_abort_as_cut"] = True
             plan.append(entry)
 
     plan_file = out_root / "matrix_plan.json"

@@ -778,6 +778,7 @@ RUN_SETTING_KEYS = (
     "unity.edit_feedback",
     "unity.edit_reindent",
     "unity.pretest",
+    "model.repeat_abort_as_cut",
 )
 
 
