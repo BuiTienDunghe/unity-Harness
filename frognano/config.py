@@ -321,6 +321,15 @@ class UnityConfig:
     # fails, where the file is closest to old_string). Off keeps the P5 output;
     # the same in every feedback condition (docs/reports/c1c2-edit-feedback-2026-12-10.md).
     edit_feedback: bool = False
+    # When an Edit's old_string differs from exactly one place in the file only
+    # in its indentation (one constant shift), apply it there with new_string
+    # shifted the same way, and say so (R5, docs/reports/failure-analysis-
+    # remedies-2026-12-12.md). Off keeps Leaf's refusal.
+    edit_reindent: bool = False
+    # Call run_tests once before the first turn and put its result, rendered in
+    # the episode's feedback condition, under the task instruction (R1). Off
+    # keeps the agent's first test run as its own choice.
+    pretest: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -356,6 +365,8 @@ class UnityConfig:
             feedback=feedback,
             localize_top_k=int(value.get("localize_top_k", default.localize_top_k)),
             edit_feedback=bool(value.get("edit_feedback", False)),
+            edit_reindent=bool(value.get("edit_reindent", False)),
+            pretest=bool(value.get("pretest", False)),
         )
         for name in (
             "start_timeout_sec",

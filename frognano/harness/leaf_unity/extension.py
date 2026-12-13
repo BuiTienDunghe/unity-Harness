@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import shlex
+import time
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,8 @@ class LeafExtension:
         self.client: ExtendedChatClient | None = None
         self.env: ExtendedLeafEnvironment | None = None
         self._tests_before: str | None = None
+        # The run_tests call made before the first turn (unity.pretest).
+        self.pretest: dict[str, Any] | None = None
         if config.unity.enabled:
             from frognano.unity.session import UnitySession
 
@@ -97,12 +100,15 @@ class LeafExtension:
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
             self._tests_before = tests_digest(self.session.workspace)
+            if unity.pretest:
+                instruction, self.pretest = with_pretest(instruction, self.toolbox)
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
             budget=self.budget,
             instruction=instruction,
             edit_feedback=self.config.unity.edit_feedback,
+            edit_reindent=self.config.unity.edit_reindent,
         )
         return self.env
 
@@ -146,6 +152,14 @@ class LeafExtension:
             # Edits that showed their lines, and failed edits that showed where
             # the file is closest (frognano/harness/leaf_unity/edit_feedback.py).
             trajectory["leaf_extension"]["edit_feedback"] = dict(self.env.edit_notes)
+        if self.env is not None and getattr(self.env, "edit_reindent", False):
+            # Edits applied after shifting the indentation (edit_reindent.py).
+            trajectory["leaf_extension"]["edit_reindent"] = self.env.reindented_edits
+        pretest = getattr(self, "pretest", None)
+        if pretest is not None:
+            # The run_tests call before the first turn; it is also counted in
+            # unity_tool_calls, so subtract it there for the agent's own calls.
+            trajectory["leaf_extension"]["pretest"] = dict(pretest)
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and
             # whether the folder differs at the end (a change made via Bash).
@@ -189,6 +203,42 @@ class LeafExtension:
             # episode that has already been graded and leave the container
             # running, so a failed clean-up is logged and nothing more.
             logger.exception("Unity session did not close cleanly")
+
+
+PRETEST_HEADER = (
+    "Before your first turn, run_tests was called once on the project as given "
+    "(mode PlayMode). Its result:"
+)
+
+
+def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
+    """The instruction with one run_tests result under it (unity.pretest, R1).
+
+    The result is exactly what the agent's own run_tests call would return at
+    this point, rendered by the toolbox in the episode's feedback condition (F0
+    shows only PASS or FAIL), so every condition gets one run of its own kind.
+    Projects without PlayMode tests run EditMode instead. A failed call leaves
+    the instruction as it was."""
+    started = time.monotonic()
+    mode = "PlayMode"
+    try:
+        result = toolbox.execute("run_tests", {"mode": mode})
+        if result.strip() == "This project has no PlayMode tests.":
+            mode = "EditMode"
+            result = toolbox.execute("run_tests", {"mode": mode})
+    except Exception:  # noqa: BLE001 - the episode must still start
+        logger.exception("run_tests before the first turn failed")
+        result = ""
+    record = {
+        "mode": mode,
+        "sec": round(time.monotonic() - started, 1),
+        "chars": len(result),
+        "shown": bool(result.strip()) and not result.startswith("ERROR"),
+    }
+    if not record["shown"]:
+        return instruction, record
+    header = PRETEST_HEADER.replace("PlayMode", mode)
+    return f"{instruction.rstrip()}\n\n{header}\n{result.rstrip()}\n", record
 
 
 def unity_instruction(task: dict[str, Any]) -> str:

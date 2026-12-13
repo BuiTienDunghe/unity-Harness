@@ -349,27 +349,30 @@ def main() -> None:
                 loop=loop,
             )
             cells.append(cell)
-            plan.append(
-                {
-                    "model_slug": slug,
-                    "model_tag": cell.model.name,
-                    "tokenizer": cell.model.tokenizer,
-                    "condition": cell.unity.feedback,
-                    "tasks": len(cell.task_ids) if cell.task_ids else "all",
-                    "seeds": cell.seeds_per_task,
-                    "retry_thinking_cutoff": cell.model.retry_thinking_cutoff,
-                    "abort_thinking_loop": cell.model.abort_thinking_loop,
-                    "max_thinking_cutoffs": cell.model.max_thinking_cutoffs,
-                    "thinking_budget_chars": cell.model.thinking_budget_chars,
-                    # Set by env vars per shell: a resume elsewhere must match.
-                    "max_total_time_sec": cell.max_total_time_sec,
-                    "gpu_temp_pause_c": cell.model.gpu_temp_pause_c,
-                    "edit_feedback": cell.unity.edit_feedback,
-                    "loop_arm": args.loop_arm,
-                    "loop": asdict(cell.loop),
-                    "output_dir": str(cell.output_dir),
-                }
-            )
+            entry = {
+                "model_slug": slug,
+                "model_tag": cell.model.name,
+                "tokenizer": cell.model.tokenizer,
+                "condition": cell.unity.feedback,
+                "tasks": len(cell.task_ids) if cell.task_ids else "all",
+                "seeds": cell.seeds_per_task,
+                "retry_thinking_cutoff": cell.model.retry_thinking_cutoff,
+                "abort_thinking_loop": cell.model.abort_thinking_loop,
+                "max_thinking_cutoffs": cell.model.max_thinking_cutoffs,
+                "thinking_budget_chars": cell.model.thinking_budget_chars,
+                # Set by env vars per shell: a resume elsewhere must match.
+                "max_total_time_sec": cell.max_total_time_sec,
+                "gpu_temp_pause_c": cell.model.gpu_temp_pause_c,
+                "edit_feedback": cell.unity.edit_feedback,
+                "loop_arm": args.loop_arm,
+                "loop": asdict(cell.loop),
+                "output_dir": str(cell.output_dir),
+            }
+            # v2 options only when on, so plan files (and resumes) of earlier runs match.
+            for name in ("edit_reindent", "pretest"):
+                if getattr(cell.unity, name):
+                    entry[name] = True
+            plan.append(entry)
 
     plan_file = out_root / "matrix_plan.json"
     previous = (

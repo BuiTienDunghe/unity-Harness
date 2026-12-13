@@ -776,6 +776,8 @@ RUN_SETTING_KEYS = (
     "model.abort_thinking_loop",
     "model.thinking_budget_chars",
     "unity.edit_feedback",
+    "unity.edit_reindent",
+    "unity.pretest",
 )
 
 
