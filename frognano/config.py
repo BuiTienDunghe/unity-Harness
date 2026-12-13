@@ -342,6 +342,21 @@ class UnityConfig:
     # the episode's feedback condition, under the task instruction (R1). Off
     # keeps the agent's first test run as its own choice.
     pretest: bool = False
+    # v3 (2026-12-13, harness-improvement track): after a C# change naming a
+    # serialized field, or manage_prefabs on a prefab, say where prefabs,
+    # scenes and scene overrides set the values (value_notes.py); after three
+    # failing test runs with most changes in one file, say so (fixation.py).
+    value_notes: bool = False
+    fixation_note: bool = False
+    # v3 M2: manage_prefabs argument repair (prefab_fields.py): a component
+    # given as target object, a missing prefab path, an unknown property.
+    tool_repair: bool = False
+    # v3 M4: a whole-file Read of a large Unity YAML asset that Leaf would
+    # truncate returns an outline instead (read_outline.py).
+    read_outline: bool = False
+    # v3 M3b: after three project changes in a row without run_tests, say so
+    # (fixation.py, UntestedChangeReminder).
+    test_reminder: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -379,6 +394,11 @@ class UnityConfig:
             edit_feedback=bool(value.get("edit_feedback", False)),
             edit_reindent=bool(value.get("edit_reindent", False)),
             pretest=bool(value.get("pretest", False)),
+            value_notes=bool(value.get("value_notes", False)),
+            fixation_note=bool(value.get("fixation_note", False)),
+            tool_repair=bool(value.get("tool_repair", False)),
+            read_outline=bool(value.get("read_outline", False)),
+            test_reminder=bool(value.get("test_reminder", False)),
         )
         for name in (
             "start_timeout_sec",

@@ -96,6 +96,7 @@ class LeafExtension:
                 test_timeout_sec=unity.test_timeout_sec,
                 feedback=unity.feedback,
                 localize_top_k=unity.localize_top_k,
+                tool_repair=getattr(unity, "tool_repair", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -109,6 +110,10 @@ class LeafExtension:
             instruction=instruction,
             edit_feedback=self.config.unity.edit_feedback,
             edit_reindent=self.config.unity.edit_reindent,
+            value_notes=getattr(self.config.unity, "value_notes", False),
+            fixation_note=getattr(self.config.unity, "fixation_note", False),
+            read_outline=getattr(self.config.unity, "read_outline", False),
+            test_reminder=getattr(self.config.unity, "test_reminder", False),
         )
         return self.env
 
@@ -155,6 +160,21 @@ class LeafExtension:
         if self.env is not None and getattr(self.env, "edit_reindent", False):
             # Edits applied after shifting the indentation (edit_reindent.py).
             trajectory["leaf_extension"]["edit_reindent"] = self.env.reindented_edits
+        if self.env is not None and getattr(self.env, "value_notes", None) is not None:
+            # Serialized-value notes shown (value_notes.py).
+            trajectory["leaf_extension"]["value_notes"] = dict(self.env.value_notes.counts)
+        if self.env is not None and getattr(self.env, "read_outline", False):
+            # Whole-file Reads of large Unity YAML answered with an outline (read_outline.py).
+            trajectory["leaf_extension"]["read_outlines"] = self.env.read_outlines
+        if self.env is not None and getattr(self.env, "test_reminder", None) is not None:
+            # Reminders after three untested changes (fixation.py, UntestedChangeReminder).
+            trajectory["leaf_extension"]["test_reminders"] = self.env.test_reminder.reminded
+        if self.toolbox is not None and getattr(self.toolbox, "tool_repair", False):
+            # manage_prefabs calls repaired or annotated, by kind (prefab_fields.py).
+            trajectory["leaf_extension"]["tool_repairs"] = dict(self.toolbox.repairs)
+        if self.env is not None and getattr(self.env, "fixation", None) is not None:
+            # Fixation notes shown and their targets (fixation.py).
+            trajectory["leaf_extension"]["fixation_notes"] = sorted(self.env.fixation.fired_for)
         pretest = getattr(self, "pretest", None)
         if pretest is not None:
             # The run_tests call before the first turn; it is also counted in

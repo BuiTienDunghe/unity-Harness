@@ -21,7 +21,13 @@ from frognano.harness.leaf_unity.feedback import (
     parse_counterexample,
     render_test_feedback,
 )
-from frognano.harness.leaf_unity.prefab_fields import GuidIndex, describe_object
+from frognano.harness.leaf_unity.prefab_fields import (
+    REPAIR_MARK,
+    GuidIndex,
+    describe_object,
+    serialized_field_hint,
+    similar_prefabs,
+)
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
@@ -82,6 +88,7 @@ class UnityToolbox:
         test_timeout_sec: int = 300,
         feedback: str | None = None,
         localize_top_k: int = 5,
+        tool_repair: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -93,6 +100,9 @@ class UnityToolbox:
         self.test_timeout = test_timeout_sec
         self.feedback = feedback.strip().upper() if feedback else None
         self.localize_top_k = max(int(localize_top_k), 1)
+        # v3 M2: repaired or annotated manage_prefabs calls, by kind.
+        self.tool_repair = bool(tool_repair)
+        self.repairs: dict[str, int] = {}
         # The container may have written files Unity has not imported yet.
         self._dirty = True
         # Set when the Editor could not reload the scene; shown with the next
@@ -440,7 +450,19 @@ class UnityToolbox:
             project = Path(self.session.workspace)
             if self._guids is None:
                 self._guids = GuidIndex(project)
-            return describe_object(project, path, target, self._guids)
+            described = describe_object(
+                project, path, target, self._guids, repair=self.tool_repair
+            )
+            if self.tool_repair and REPAIR_MARK in described:
+                kind = (
+                    "component_as_target"
+                    if described.startswith(REPAIR_MARK)
+                    else "missing_prefab"
+                    if described.startswith("ERROR")
+                    else "object_list"
+                )
+                self.repairs[kind] = self.repairs.get(kind, 0) + 1
+            return described
         request: dict[str, Any] = {"action": action, "prefab_path": path}
         if action == "modify_contents":
             for key in (
@@ -457,7 +479,33 @@ class UnityToolbox:
                     "components_to_remove or component_properties"
                 )
             self._invalidate_graph()
-        return self._observe(self._call("manage_prefabs", request))
+        observation = self._observe(self._call("manage_prefabs", request))
+        if self.tool_repair and observation.startswith("ERROR"):
+            observation += self._prefab_error_hint(path, arguments, observation)
+        return observation
+
+    def _prefab_error_hint(
+        self, path: str, arguments: dict[str, Any], observation: str
+    ) -> str:
+        """v3 M2: what to use instead, for a missing prefab or an unknown property."""
+        project = Path(self.session.workspace)
+        hint = ""
+        if "No prefab asset found" in observation:
+            hint = similar_prefabs(project, path)
+            kind = "missing_prefab"
+        else:
+            match = re.search(
+                r"(\w+)\.(\w+): SerializedProperty '(\w+)' not found on component '(\w+)'",
+                observation,
+            )
+            if match:
+                hint = serialized_field_hint(
+                    project, path, match.group(4), match.group(3), self._guids
+                )
+            kind = "unknown_property"
+        if hint:
+            self.repairs[kind] = self.repairs.get(kind, 0) + 1
+        return hint
 
     def _manage_components(self, arguments: dict[str, Any]) -> str:
         arguments = self._asset_paths(arguments)
