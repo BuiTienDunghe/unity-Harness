@@ -145,6 +145,20 @@ Lời giải thích cho từng thành phần (vì sao có thể giúp):
 
 ## 5. Thiết kế kỳ thi
 
+> **Bản gọn (chủ dự án, 2026-12-13 15:20, "phương án A và chạy từng model riêng"):** 1 seed mỗi task thay vì 2;
+> hai model chạy lần lượt (Qwen3.5-4B rồi FrogNano-4B), không song song, vì chạy song song làm GPU bận 96 %, hai
+> model thay nhau nạp và GPU lên 83–84 °C mà không nhanh hơn. A0 chỉ chạy với Qwen3.5-4B. Bằng chứng cho từng
+> thành phần lấy từ log A2 (số lần bật, kết quả episode), không chạy bỏ bớt thêm. Ngưỡng tạm dừng GPU 82 °C.
+> Tổng: Qwen 30 A2 + 30 A1 + 5 + 5 giữ riêng + 30 A0 = 100 episode; FrogNano 70 episode; ước tính khoảng 17 giờ.
+> Ngưỡng tạm dừng hạ xuống 80 °C từ FrogNano A1 (14/12 01:41), vì với 82 °C một yêu cầu dài vẫn đẩy GPU lên 85–86 °C;
+> 11 episode A1 đầu của FrogNano chạy với 82 °C (bản ghi ở `ex/_f-a1-pause82-record`). Ngưỡng nhiệt không đổi
+> kết quả của model, chỉ đổi thời gian chờ.
+> Harness `1735579` (BTD-v2): code như `06f1d2c`, chỉ đổi `seeds_per_task`. Hai lần chạy bị dừng giữa chừng (ngưỡng
+> 72 °C; 2 seed song song) để riêng ở `ex/_aborted-*`, không dùng cho kết quả.
+> Bộ chấm sửa hai lỗi ở `5e11273` (đích `"*"` của rr-test-a1-groundcheck-ref; thư mục chấm sót lại), không đụng lớp
+> agent; chỉ 6 episode có lỗi chứa "reference solution" được chạy lại (14/12 04:19–04:58).
+> Kết quả và phân tích: `docs/reports/exam-analysis-2026-12-14.md`.
+
 Ba nhánh:
 - **A0, Leaf gốc:** harness của paper, không có tool Unity.
 - **A1, Leaf-Unity + F4, lớp agent tắt:** có 7 tool Unity và F4, nhưng không có M1–M5 (không rescue, không Edit tự sửa
