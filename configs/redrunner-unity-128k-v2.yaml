@@ -1,0 +1,173 @@
+# Harness v2 (2026-12-13): configs/redrunner-unity-128k.yaml with the v2 options on.
+# Run it with the rescue-only loop arm, which run_matrix adds to the loop config:
+#   python scripts/run_matrix.py --config configs/redrunner-unity-128k-v2.yaml #     --models qwen3.5-4b frognano-4b --conditions F0 F1 F2 F3 F4 --loop-arm rescue --out <dir>
+# From a worktree, put the worktree first on PYTHONPATH: the venv's frognano is an
+# editable install of the main checkout, which scripts/ would import otherwise.
+# What v2 adds, all the same in every feedback condition
+# (docs/reports/failure-analysis-remedies-2026-12-12.md, A2 draft section 5):
+#   - unity.pretest (R1): run_tests once before turn 1, its result under the task;
+#   - unity.edit_reindent (R5): an Edit that misses only by a constant indentation
+#     shift is applied, and the result says so;
+#   - model.repeat_abort_as_cut: an Ollama token-repeat abort is a turn cut (then
+#     committed by the rescue arm), not an episode retried as llm_query_error;
+#   - --loop-arm rescue (BTD-rescue-only, 288ced1): only a turn really cut at
+#     max_tokens_per_turn, or a thought the default LoopDetector flags, is asked
+#     again with thinking off; a commit that repeats a call made since the
+#     project last changed is asked once more.
+# Everything else is the P5 / loop pilot configuration below, unchanged.
+#
+# Leaf-Unity on the RedRunner task set (tasks/redrunner) at 128k context: the
+# configuration of the P5 pilot and of the main experiment (decided 2026-12-07).
+#
+# Settings shared with configs/coin-arena-unity-128k.yaml are copied from it.
+# What differs, and why:
+#   - two episodes run at once (max_workers: 2) and the harness sends at most
+#     one model request at a time (model.max_concurrent_requests: 1): while one
+#     episode waits for its Unity Editor, compiles, runs PlayMode tests or is
+#     graded, the other uses the GPU. The time a request waits for its turn is
+#     left out of max_total_time_sec, so running two at once does not change
+#     which episodes time out. Each Editor has its own bridge port and status
+#     folder, and a session checks that its MCP server reaches its own project
+#     (frognano/unity/session.py; checked 2026-12-07,
+#     phase0/runs/parallel3-2026-12-07: 268.8 s per episode, both graded);
+#   - a sampling seed is sent (model.send_seed): the run's seed plus the seed
+#     index, the same in every condition;
+#   - the project is RedRunner: scene Assets/Scenes/Play.unity, and every task
+#     is graded by Unity (`[verifier] kind = "unity"` in its task.toml);
+#   - short workspace folders: Library/PackageCache paths are about 170
+#     characters, so a long root passes the Windows path limit. Session and
+#     evaluator keep separate Library seeds; the evaluator's seed is built with
+#     the hidden tests and must never be given to an agent's Editor.
+#
+# P5 runs the 12 dev tasks below. The main experiment replaces task_ids with
+# the 30 test tasks (rr-test-*).
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/redrunner}
+task_ids:
+  - rr-dev-a2-chest-narrow
+  - rr-dev-a2-generate-range
+  - rr-dev-a2-jump-prefab
+  - rr-dev-a3-jump-override
+  - rr-dev-a3-max-override
+  - rr-dev-a3-run-override
+  - rr-dev-c1-air-jump
+  - rr-dev-c1-no-jump
+  - rr-dev-c1-spike-normal
+  - rr-dev-c2-chest-range
+  - rr-dev-c2-fall-threshold
+  - rr-dev-c2-generate-range
+output_dir: ${FROGNANO_OUTPUT_ROOT:-~/frognano-eval-results}/redrunner-unity-128k-v2
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 3
+max_workers: 2
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+# 1800 s as in P5. Raise it only through FROGNANO_MAX_TOTAL_TIME_SEC, and the same
+# for every arm that is compared, so hardware speed does not truncate episodes
+# before max_steps: 3000 on the Colab L4 that serves every long run from
+# 2026-12-10 (it decodes at about 0.6x the PC), 5400 on a Colab T4.
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  # Empty = UNITY_EDITOR_PATH, else the 2022.3 Editor found under C:\Program Files.
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s
+  # Built from the first episode if missing; separate from the evaluator's.
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  # Structured feedback condition (F0..F4); empty keeps the pre-F0-F4 P5 format.
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
+  # After an Edit under Assets/: the edited lines, or where the file is closest to
+  # old_string when it fails (C1/C2, docs/reports/c1c2-edit-feedback-2026-12-10.md).
+  # Harness change after P5: P5 ran without it. Same for every F condition and arm.
+  edit_feedback: true
+  # v2 (see the top of this file).
+  edit_reindent: true
+  pretest: true
+
+# Every RedRunner task is graded by Unity at the end of its episode (one grade
+# at a time per process, frognano/unity/verifier.py); `enabled` adds the
+# post-run summary in summary.json.
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-~/fuw}/eval/_seed-{project}
+  timeout_sec: 900
+  baseline: null
+  # Grades of episodes that end together run at once (one Editor each).
+  workers: 2
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  # No model request starts while the GPU is at 72 C or more; requests wait
+  # until it is down to 62 C (the GPU reached 83 C during P5 on 2026-12-07).
+  # The project owner chose this over fixed rests (rest_every_min/rest_min,
+  # left unset): rest only when the GPU nears its limit. The hold reads this
+  # PC's GPU, so when the model is served elsewhere (Colab, see
+  # scripts/colab/ollama_remote.ipynb) set FROGNANO_GPU_TEMP_PAUSE_C to an
+  # empty value to turn it off: other jobs on this GPU then do not stall the run.
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-72}
+  gpu_temp_resume_c: 62
+  # Off for P5 (the baseline). On, a turn that spends all of
+  # max_tokens_per_turn thinking is asked again with thinking off instead of
+  # ending the episode (P5: 16/22 of Qwen's and 20/24 of Spark's failures).
+  # max_thinking_cutoffs caps rescues per episode; abort_thinking_loop and
+  # thinking_budget_chars stream thinking turns to stop degenerate loops early.
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  # v2: an Ollama token-repeat abort is a turn cut (see the top of this file).
+  repeat_abort_as_cut: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+# Loop control (frognano/harness/leaf_unity/loop_control.py): off, as in P5.
+# Arms are set per model by scripts/run_matrix.py --loop-arm (the arms the G5
+# replay asked), not here: thinking caps differ by model, and this block applies
+# to every model of a matrix.
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900
