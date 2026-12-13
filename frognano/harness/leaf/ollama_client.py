@@ -70,6 +70,12 @@ budget and loop detector; a turn whose thinking is stopped or cut is asked once
 more with thinking off and with the model's own notes so far added to the last
 tool result (``commit_on_cut``), and is kept in ``commits``, not in
 ``thinking_cutoffs``. Without a plan nothing changes.
+
+Repeat check (2026-12-11, after the Qwen loop pilot): in the pilot's cap arm,
+12 of the 18 commits after a loop stop repeated a call already made since the
+project last changed (3.6% of ordinary turns did). A plan with ``avoid_calls``
+asks such a commit once more, thinking off, to make another call, and keeps
+the second answer when it has a tool call.
 """
 
 from __future__ import annotations
@@ -180,6 +186,9 @@ class TurnPlan:
     - `commit_on_cut`: when the thinking is stopped or cut, ask once more with
       thinking off, giving the model its own notes so far, so the turn still
       ends in an action. A stopped turn without this would end the episode.
+    - `avoid_calls`: the calls (`canonical_call`) already made since the
+      project last changed. When given, a commit that repeats one of them is
+      asked once more to make a different call (None: do not check).
     """
 
     phase: str = ""
@@ -187,6 +196,18 @@ class TurnPlan:
     budget_chars: int | None = None
     loop_detector: LoopDetector | None = None
     commit_on_cut: bool = False
+    avoid_calls: frozenset[tuple[str, str]] | None = None
+
+
+def canonical_call(name: Any, arguments: Any) -> tuple[str, str]:
+    """A tool call as (name, arguments with sorted keys), so two calls that
+    would do the same thing compare equal whatever their key order or spacing."""
+    text = arguments if isinstance(arguments, str) else json.dumps(arguments or {})
+    try:
+        parsed = json.loads(text or "{}")
+    except (TypeError, ValueError):
+        return str(name or ""), str(text or "").strip()
+    return str(name or ""), json.dumps(parsed, sort_keys=True, ensure_ascii=False)
 
 
 def gpu_temperature() -> int | None:
@@ -382,20 +403,53 @@ class OllamaChatClient(OpenAIChatClient):
             record = _commit_record(
                 self.turns, plan, response, answer, early_abort=early_abort
             )
+            sent, kept = noted, answer
+            if plan.avoid_calls is not None:
+                sent, kept = self._avoid_repeat(noted, tools, plan, answer, record)
             self.commits = [*self.commits, record]
             logger.warning(
                 "Turn %d (%s): thinking stopped after %d chars (%s); asked to act "
-                "with thinking off: %d tool call(s)",
+                "with thinking off: %d tool call(s)%s",
                 self.turns,
                 plan.phase,
                 record["reasoning_chars"],
                 record["reason"],
                 record["commit_tool_calls"],
+                ", a repeat: asked again" if record.get("reasked") else "",
             )
-            return ensure_usage(answer, noted)
+            return ensure_usage(kept, sent)
         if self._can_retry_cutoff():
             return self._retry_without_thinking(messages, tools, response, early_abort)
         return response
+
+    def _avoid_repeat(
+        self,
+        noted: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        plan: Any,
+        answer: Any,
+        record: dict[str, Any],
+    ) -> tuple[list[dict[str, Any]], Any]:
+        """A commit that repeats a call made since the project last changed is
+        asked once more, thinking off, to make another call (its result is
+        already above and would be the same). The second answer is kept only
+        if it has a tool call: a commit without one would end the episode.
+        Returns what was sent for the answer kept, and that answer."""
+        repeats = _repeated_calls(answer, plan.avoid_calls)
+        record["repeat"] = bool(repeats)
+        record["reasked"] = False
+        if not repeats:
+            return noted, answer
+        again = _with_note(noted, repeat_note(repeats[0]))
+        second, _ = self._request(again, tools, thinking=False, purpose="commit_reask")
+        calls = _tool_calls_of(second)
+        record.update(
+            reasked=True,
+            reask_tool_calls=len(calls),
+            reask_repeat=bool(_repeated_calls(second, plan.avoid_calls)),
+            kept="reask" if calls else "first",
+        )
+        return (again, second) if calls else (noted, answer)
 
     def _retry_without_thinking(
         self,
@@ -717,16 +771,58 @@ def with_plan_note(
     prompt. The dicts given are not changed; the note is sent once and never
     enters the agent's history.
     """
-    if not messages:
-        return messages
     body = "\n".join(
         part
         for part in (PLAN_NOTE_HEADER, plan_note(reasoning), PLAN_NOTE_FOOTER)
         if part
     )
+    return _with_note(messages, body)
+
+
+REPEAT_NOTE_ARGS_CHARS = 200
+
+
+def repeat_note(call: tuple[str, str]) -> str:
+    """What a commit that repeated `call` (`canonical_call`) is told."""
+    name, arguments = call
+    if len(arguments) > REPEAT_NOTE_ARGS_CHARS:
+        arguments = arguments[:REPEAT_NOTE_ARGS_CHARS] + "..."
+    return (
+        f"[harness] {name} {arguments} repeats a call you already made since the "
+        "project last changed: its result is above and would be the same. Make a "
+        "different tool call that moves the task forward, without thinking further."
+    )
+
+
+def _with_note(messages: list[dict[str, Any]], body: str) -> list[dict[str, Any]]:
+    """`messages` with `body` added to the last message (see with_plan_note)."""
+    if not messages:
+        return messages
     last = dict(messages[-1])
     last["content"] = f"{str(last.get('content') or '').rstrip()}\n\n{body}"
     return [*messages[:-1], last]
+
+
+def _tool_calls_of(response: Any) -> list[Any]:
+    choices = getattr(response, "choices", None) or []
+    message = getattr(choices[0], "message", None) if choices else None
+    return list(getattr(message, "tool_calls", None) or [])
+
+
+def _repeated_calls(
+    response: Any, avoid: frozenset[tuple[str, str]] | None
+) -> list[tuple[str, str]]:
+    """The calls of `response` that are in `avoid`, in order."""
+    if not avoid:
+        return []
+    keys = [
+        canonical_call(
+            getattr(getattr(call, "function", None), "name", None),
+            getattr(getattr(call, "function", None), "arguments", None),
+        )
+        for call in _tool_calls_of(response)
+    ]
+    return [key for key in keys if key in avoid]
 
 
 def _reasoning_text(response: Any) -> str:

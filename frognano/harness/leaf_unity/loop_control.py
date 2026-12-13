@@ -37,6 +37,7 @@ class LoopController:
                 phase_budget_chars=dict(loop.phase_budget_chars),
                 default_budget_chars=loop.default_budget_chars,
                 commit_on_cut=loop.commit_on_cut,
+                avoid_repeats=loop.commit_avoid_repeats,
                 loop_detector=(
                     LoopDetector(**dict(loop.loop_detector))
                     if loop.detect_loops
