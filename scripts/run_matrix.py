@@ -331,6 +331,13 @@ def main() -> None:
         help="A model's scripts/loop_baseline.py output (its thinking caps); "
         "arms that cap thinking need one per model",
     )
+    parser.add_argument(
+        "--rerun-failed-with",
+        metavar="TEXT",
+        default=None,
+        help="Resume running again only the failed episodes whose error contains "
+        "TEXT (resume_retry_error_contains); other failed episodes stay as they are",
+    )
     parser.add_argument("--tasks-dir", type=Path, default=repo / "tasks" / "redrunner")
     parser.add_argument(
         "--base-project", type=Path, default=repo / "games" / "redrunner"
@@ -370,6 +377,10 @@ def main() -> None:
                 gpu_temp_pause_c=None if args.no_gpu_temp_hold else -1,
                 loop=loop,
             )
+            if args.rerun_failed_with:
+                # Not a setting of the episodes, so not in the plan: it picks
+                # which failed episodes of this out_root run again.
+                cell = replace(cell, resume_retry_error_contains=args.rerun_failed_with)
             cells.append(cell)
             entry = {
                 "model_slug": slug,

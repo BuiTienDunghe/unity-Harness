@@ -44,7 +44,7 @@ runtime: docker
 
 num_tasks: null
 seed: 42
-seeds_per_task: 2
+seeds_per_task: 1
 max_workers: 2
 max_workers_per_seed: null
 max_attempts: 2

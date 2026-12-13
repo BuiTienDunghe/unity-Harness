@@ -11,6 +11,7 @@ from frognano.unity.evaluator import (
     UnityEvaluator,
     build_project,
     compile_errors,
+    expand_targets,
     grade_outcomes,
     hidden_assemblies,
     parse_results,
@@ -119,10 +120,26 @@ def test_project_takes_the_kept_assets_but_the_pristine_and_hidden_tests(tmp_pat
     assert not (dest / "Library" / "stale.txt").exists()
     # The kept Assets are evidence of the episode: graded from a copy.
     assert (assets / "Tests" / "Visible" / "Visible.cs").read_text().startswith("weak")
-    with pytest.raises(FileExistsError):
-        build_project(task, assets, dest, seed)
     with pytest.raises(FileNotFoundError):
         build_project(task, tmp_path / "missing", tmp_path / "ws" / "other", seed)
+
+
+def test_a_workspace_left_by_an_earlier_grade_is_replaced(tmp_path, monkeypatch):
+    """Exam of 2026-12-13: Windows kept a grade's folder, and the next grade of
+    that task under the same name failed instead of building afresh."""
+    task, assets = _task(tmp_path), _kept_assets(tmp_path)
+    seed = tmp_path / "seed"
+    (seed / "PackageCache").mkdir(parents=True)
+    dest = tmp_path / "ws" / "eval"
+    (dest / "Assets").mkdir(parents=True)
+    (dest / "Assets" / "left-over.txt").write_text("from the earlier grade")
+    build_project(task, assets, dest, seed)
+    assert not (dest / "Assets" / "left-over.txt").exists()
+    assert (dest / "Assets" / "Scripts" / "Game.cs").read_text() == "fixed by the agent"
+    # One that still cannot be removed stops the grade, as before.
+    monkeypatch.setattr(unity_evaluator, "remove_path", lambda path, **kw: False)
+    with pytest.raises(FileExistsError):
+        build_project(task, assets, dest, seed)
 
 
 def test_results_and_compile_errors_are_read_from_editor_output(tmp_path):
@@ -359,3 +376,20 @@ def test_project_folder_names_stay_short_and_unique():
     long_b = short_name("rr-test-a1-coin-extra-collider", "near-wrong-coin-1")
     assert len(long_a) == len(long_b) == 40 and long_a != long_b
     assert long_a.startswith("rr-test-a1-coin-extra-col")
+
+
+def test_the_all_tests_target_is_every_test_that_passes_when_solved():
+    """rr-test-a1-groundcheck-ref lists ["*"]; the exam evaluator looked for a
+    test named "*" and could not grade the task (2026-12-13)."""
+    assert expand_targets(["Target"], {}, BASELINE) == ["Target"]
+    baseline = {"Target": "passed", "Other": "passed", "Flaky": "skipped"}
+    assert expand_targets(["*"], {}, baseline) == ["Other", "Target"]
+    # The solution itself, before there is a baseline: every test that ran.
+    ran = {"A": "passed", "B": "passed"}
+    assert expand_targets(["*"], ran, {}) == ["A", "B"]
+    solved = grade_outcomes(["*"], ran, {}, compiled=True)
+    assert (solved["reward"], solved["targets"]) == (1.0, ran)
+    broken = grade_outcomes(["*"], {"A": "passed", "B": "failed"}, ran, compiled=True)
+    assert broken["reward"] == 0.0 and broken["targets"]["B"] == "failed"
+    assert grade_outcomes(["*"], ran, ran, compiled=True)["clean_success"] is True
+    assert grade_outcomes(["*"], {}, {}, compiled=True)["reward"] == 0.0
