@@ -259,8 +259,27 @@ def build_cell_config(
     )
 
 
+def harness_outside(repo: Path) -> Path | None:
+    """The frognano package in use, when it is not this checkout's.
+
+    The venv's frognano is an editable install of one checkout; run from
+    another worktree, this script would run that checkout's harness while the
+    run records this one's commit (2026-12-13). None when they match.
+    """
+    import frognano
+
+    package = Path(frognano.__file__).resolve().parent
+    return None if package.is_relative_to(repo) else package
+
+
 def main() -> None:
     repo = Path(__file__).resolve().parents[1]
+    outside = harness_outside(repo)
+    if outside is not None:
+        raise SystemExit(
+            f"frognano is imported from {outside}, not from {repo}: put {repo} "
+            "first on PYTHONPATH so this checkout's harness is the one that runs"
+        )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config",
