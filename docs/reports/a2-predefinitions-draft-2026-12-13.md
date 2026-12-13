@@ -46,7 +46,7 @@ sang file đó.
 
 | Tiêu chí | Định nghĩa mới | Ngưỡng |
 |---|---|---|
-| Thất bại quy cho harness | Episode thất bại thuộc ít nhất một loại: lượt nghĩ bị cắt (`max_tokens_per_turn`); lỗi tool (lần test cuối dừng ở lỗi biên dịch do gọi thành viên không tồn tại, hoặc ≥ 3 lần gọi tool không có); hỏng asset (`corrupted_assets` khác rỗng); hết giờ | ≤ 30% số episode thất bại, **tính riêng cho từng model** |
+| Thất bại quy cho harness | Episode thất bại thuộc ít nhất một loại: lượt nghĩ bị cắt (`max_tokens_per_turn`, kể cả lượt Ollama dừng vì lặp token, `early_abort: token_repeat_limit`); lỗi tool (lần test cuối dừng ở lỗi biên dịch do gọi thành viên không tồn tại, hoặc ≥ 3 lần gọi tool không có); hỏng asset (`corrupted_assets` khác rỗng); hết giờ | ≤ 30% số episode thất bại, **tính riêng cho từng model** |
 | Kẹt (hết lượt, 10 lượt cuối không có thay đổi nào) | Không còn là ngưỡng. Báo cáo theo model × F | – |
 | Thông lượng | Bỏ ngưỡng 300 s mỗi episode. Thay bằng tổng số giờ máy được duyệt cho Step 11. Đề xuất ≤ 55 giờ L4, hoặc giờ tương đương nếu chạy trên phần cứng khác. Cách tính: 1,5 lần dự báo. Với 2 model, Step 11 gồm 5 F × 2 model × 12 task × 3 seed = 360 episode; ở 330–430 s mỗi episode (đo ở loop pilot và thăm dò sàn) là khoảng 33–43 giờ. Bản trước đề xuất 90 giờ, tính cho 3 model | Nếu dự báo vượt: giảm số seed, không giảm số điều kiện F |
 | Liều F (mới, bắt buộc báo cáo) | Số lần gọi `run_tests` mỗi episode và lượt chạy test đầu tiên, theo model × F | Nếu trung vị dưới 2 lần mỗi episode, kết luận về F của model đó phải ghi là "liều thấp" |
@@ -82,12 +82,32 @@ sang file đó.
 ## 5. Quy tắc dừng lặp harness
 
 1. **v2 là lần chỉnh harness cuối.**
-   - Thành phần: R1 (chạy test trước lượt 1), R5 (Edit chịu được khác khoảng trắng), cơ chế chỉ chặn khi lặp đoạn
-     (`LoopDetector`), sửa cách đếm token. R2 (chốt vẫn cho nghĩ một ít) chỉ đưa vào nếu phát lại trạng thái ủng hộ.
-   - Cơ chế chặn lặp lấy từ nhánh `BTD-rescue-only` của một phiên khác (commit `288ced1`). Cần chủ dự án duyệt việc gộp.
+   - Thành phần (đã code trên nhánh `BTD-v2`, commit `86d5008`, chưa chạy episode nào; cấu hình
+     `configs/redrunner-unity-128k-v2.yaml`, chạy với `run_matrix --loop-arm rescue`):
+     - R1, `unity.pretest`: chạy test một lần trước lượt 1, kết quả đặt dưới đề bài theo đúng điều kiện F;
+     - R5, `unity.edit_reindent`: Edit chỉ lệch thụt dòng một khoảng cố định thì được áp, và kết quả nói rõ;
+     - nhánh vòng lặp `rescue` (từ `BTD-rescue-only`, commit `288ced1`, đã gộp 2026-12-13):
+       - chỉ can thiệp khi lượt bị cắt thật ở `max_tokens_per_turn`, hoặc khi `LoopDetector` mặc định thấy lặp đoạn;
+       - lượt đó được hỏi lại với nghĩ tắt (`commit_on_cut`);
+       - nếu lượt chốt lặp một lời gọi đã có kể từ lần sửa project gần nhất, nó được hỏi thêm một lần
+         (`commit_avoid_repeats`);
+     - `model.repeat_abort_as_cut`: lượt bị Ollama dừng vì lặp token là một lượt bị cắt, không phải lỗi để chạy lại cả
+       episode; SDK không gửi lại request đó;
+     - đếm token: stream bị đóng sớm có `completion_tokens_est` (đếm bằng tokenizer của run).
+   - R2 (chốt vẫn cho nghĩ một ít) chỉ đưa vào nếu phát lại trạng thái ủng hộ.
 2. **Quy tắc quyết định của pilot v2**, chốt trước khi chạy:
    - cận dưới CI 95% của hiệu gộp so với `cap_p95` lớn hơn −0,15;
    - thất bại quy cho harness ≤ 30% ở từng model.
+   - **Cần chủ dự án quyết trước khi ký:** quy tắc trên được viết khi bộ model còn Spark. FrogNano-4B chưa từng chạy
+     `cap_p95`, và Spark đã rút, nên không có `cap_p95` để so cho FrogNano. Đề xuất thay bằng:
+     - so v2 với nhánh `baseline` (vòng lặp P5) ở F2, 12 task dev × 3 seed, ghép cặp theo (model, task, seed), gộp 2 model
+       (72 cặp);
+     - cận dưới CI 95% của hiệu (v2 − baseline) lớn hơn −0,15;
+     - Qwen3.5-4B đã có đủ 36 episode `baseline` (loop pilot). FrogNano-4B mới có seed 0 (thăm dò sàn), cần chạy thêm
+       24 episode `baseline` (seed 1–2, khoảng 2,2 giờ trên PC).
+     - Theo mục 8, mỗi cặp phải chạy trên cùng loại phần cứng: baseline của Qwen3.5-4B chạy trên Colab L4 (giới hạn
+       3000 s), của FrogNano-4B trên PC (1800 s). Vậy v2 của Qwen-4B chạy trên L4, v2 của FrogNano chạy trên PC, hoặc
+       chạy lại baseline trên phần cứng của v2.
 3. **Nếu một model vẫn trượt sau v2:** không làm v3. Kết quả F của model đó được ghi là "giới hạn bởi harness" và chỉ dùng
    để mô tả, không dùng cho kết luận xác nhận.
 4. **Sau khi khoá** (ghi commit hash, kể cả `code_asset_graph.py`):
