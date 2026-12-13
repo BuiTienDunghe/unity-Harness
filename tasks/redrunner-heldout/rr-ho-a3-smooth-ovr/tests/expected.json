@@ -1,0 +1,35 @@
+{
+ "task": "rr-ho-a3-smooth-ovr",
+ "split": "heldout",
+ "family": "A3",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Run_StartsAtRunSpeedAndAccelerates"
+ ],
+ "target_keypoints": [
+  "run_accelerates"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "404170161",
+   "type": "PrefabInstance",
+   "field": "m_RunSmoothTime",
+   "extra": {
+    "target_file_id": "114034318196363972",
+    "prefab_guid": "639fab1b9d4c44d44908b5a6ecaceafc"
+   }
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "keep the override but give it the prefab's value",
+ "near_misses": [
+  "prefab-only"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-ho-a2-smooth-pfb",
+ "report": "The runner barely speeds up during a run: it should accelerate from its starting speed towards its top speed of 9 within a couple of seconds."
+}

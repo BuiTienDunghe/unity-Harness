@@ -1,0 +1,35 @@
+{
+ "task": "rr-ho-a3-gravity-ovr",
+ "split": "heldout",
+ "family": "A3",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Jump_ReachesDesignHeight"
+ ],
+ "target_keypoints": [
+  "jump_height"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "404170161",
+   "type": "PrefabInstance",
+   "field": "m_GravityScale",
+   "extra": {
+    "target_file_id": "50120193809232062",
+    "prefab_guid": "639fab1b9d4c44d44908b5a6ecaceafc"
+   }
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "keep the override but give it the prefab's value",
+ "near_misses": [
+  "prefab-only"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-ho-a2-gravity-pfb",
+ "report": "The runner's jump has become much lower. It barely leaves the ground and can no longer clear the gaps it used to."
+}
