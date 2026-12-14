@@ -41,7 +41,9 @@ turns_left: false
 
 context_management:
   enabled: ${FROGNANO_CONTEXT_MGMT:-true}
-  mask_window_turns: ${FROGNANO_MASK_WINDOW:-4}
+  # Default W=6 (raised from W=4 after the L4 12-turn pilot showed -33.3% prompt
+  # tokens and -41.5% peak context at W=4, but +13.7% re-read rate).
+  mask_window_turns: ${FROGNANO_MASK_WINDOW:-6}
   min_mask_chars: 300
   prune_old_reasoning: true
   pin_latest_test: true
