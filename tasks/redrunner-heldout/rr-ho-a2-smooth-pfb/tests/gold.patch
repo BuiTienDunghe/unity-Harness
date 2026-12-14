@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/RedRunner.prefab
++++ b/Assets/Prefabs/RedRunner.prefab
+@@ -6336,7 +6336,7 @@
+   m_Name: 
+   m_EditorClassIdentifier: 
+   m_MaxRunSpeed: 9
+-  m_RunSmoothTime: 60
++  m_RunSmoothTime: 5
+   m_RunSpeed: 4.5
+   m_WalkSpeed: 1.75
+   m_JumpStrength: 12

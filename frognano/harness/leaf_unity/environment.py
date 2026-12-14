@@ -5,25 +5,46 @@ completion with its own five tools and hands every tool call to the
 environment, so:
 
 - `ExtendedChatClient` adds the Unity tool schemas to each request and counts
-  the steps;
+  the steps; with loop control on it sends `LoopController`'s view of the
+  history and the turn's plan (the recorded messages stay the full history);
 - `ExtendedLeafEnvironment` executes the Unity tool calls on the host Editor,
   passes the others to the container as before, and (optionally) appends the
-  number of turns left to each observation.
+  number of turns left to each observation and, after an Edit of a file under
+  Assets/, the edited lines or where the file is closest to old_string
+  (`unity.edit_feedback`, frognano/harness/leaf_unity/edit_feedback.py);
+  with `unity.edit_reindent` it applies an Edit that differs from the file
+  only in indentation and says so (frognano/harness/leaf_unity/edit_reindent.py).
 
-Both additions therefore appear in the recorded messages exactly as the model
-saw them.
+These additions therefore appear in the recorded messages exactly as the model
+saw them. A re-indented Edit is recorded with the agent's own arguments; the
+observation says where it was applied.
 """
 
 from __future__ import annotations
 
 import hashlib
+import inspect
 import posixpath
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
+from frognano.harness.leaf.ollama_client import ensure_usage
+from frognano.harness.leaf.tool_runner import _truthy
+from frognano.harness.leaf_unity.edit_feedback import edit_note
+from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_edit
+from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
+from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
+from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.consistency import annotate_read, edit_check, strip_annotations
+from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
+from frognano.harness.leaf_unity.value_notes import (
+    ValueNotes,
+    note_for_code_change,
+    note_for_prefab,
+)
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
 
 _Result = TypeVar("_Result")
@@ -39,6 +60,10 @@ TESTS_READ_ONLY = (
 )
 
 
+# Edit and Write arguments that may hold text copied from a Read (unity.read_annotations).
+_COPIED_KEYS = ("old_string", "new_string", "content")
+
+
 def under_tests(path: Any, repo_path: str) -> bool:
     """Whether a path the agent gave (absolute, or relative to the repo) is in
     Assets/Tests. Case is ignored: the folder is bind-mounted from Windows."""
@@ -50,6 +75,37 @@ def under_tests(path: Any, repo_path: str) -> bool:
     text = posixpath.normpath(text).lower()
     folder = f"{repo_path.rstrip('/')}/{TESTS_FOLDER}".lower()
     return text == folder or text.startswith(folder + "/")
+
+
+def host_asset_path(path: Any, repo_path: str, workspace: Path) -> Path | None:
+    """The host file behind a container path under Assets/, or None.
+
+    Only Assets/ is bind-mounted (UnitySession.docker_volumes); a path that
+    leaves it, or a file that does not exist, gives None."""
+    text = str(path or "").strip().replace("\\", "/")
+    if not text:
+        return None
+    if not text.startswith("/"):
+        text = f"{repo_path.rstrip('/')}/{text}"
+    text = posixpath.normpath(text)
+    prefix = f"{repo_path.rstrip('/')}/Assets/"
+    if not text.startswith(prefix):
+        return None
+    root = (workspace / "Assets").resolve()
+    host = (root / text[len(prefix) :]).resolve()
+    if root not in host.parents or not host.is_file():
+        return None
+    return host
+
+
+def _read_text(path: Path | None) -> str | None:
+    """A file as Leaf's runner reads it (UTF-8, newlines folded), or None."""
+    if path is None:
+        return None
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
 
 
 def tests_digest(project: Path) -> str | None:
@@ -83,11 +139,22 @@ class ExtendedChatClient:
         *,
         extra_tools: list[dict[str, Any]] | None = None,
         budget: StepBudget | None = None,
+        loop: LoopController | None = None,
     ) -> None:
         self.inner = inner
         self.extra_tools = list(extra_tools or [])
         self.budget = budget
         self.tools_seen: list[dict[str, Any]] | None = None
+        self.loop = loop
+        if (
+            loop is not None
+            and loop.policy is not None
+            and "plan" not in inspect.signature(inner.complete).parameters
+        ):
+            raise ValueError(
+                "loop.thinking_policy needs a client that takes turn plans "
+                "(model.client: ollama)"
+            )
 
     @property
     def queue_wait_sec(self) -> float:
@@ -105,6 +172,14 @@ class ExtendedChatClient:
     def thinking_cutoffs(self) -> list[dict[str, Any]]:
         return list(getattr(self.inner, "thinking_cutoffs", None) or [])
 
+    @property
+    def model_requests(self) -> list[dict[str, Any]]:
+        return list(getattr(self.inner, "requests", None) or [])
+
+    @property
+    def commits(self) -> list[dict[str, Any]]:
+        return list(getattr(self.inner, "commits", None) or [])
+
     def complete(
         self,
         messages: list[dict[str, Any]],
@@ -114,7 +189,16 @@ class ExtendedChatClient:
         if self.budget is not None:
             self.budget.used += 1
         self.tools_seen = [*tools, *self.extra_tools]
-        return self.inner.complete(messages, tools=self.tools_seen)
+        if self.loop is None:
+            return self.inner.complete(messages, tools=self.tools_seen)
+        sent, plan = self.loop.prepare(messages)
+        if plan is None:
+            response = self.inner.complete(sent, tools=self.tools_seen)
+        else:
+            response = self.inner.complete(sent, tools=self.tools_seen, plan=plan)
+        # What was sent may be shorter than Leaf's history: keep usage on the
+        # response so Leaf's context count follows what was sent.
+        return ensure_usage(response, sent)
 
 
 class ExtendedLeafEnvironment(LeafEnvironment):
@@ -125,11 +209,41 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         toolbox: UnityToolbox | None = None,
         budget: StepBudget | None = None,
         instruction: str | None = None,
+        edit_feedback: bool = False,
+        edit_reindent: bool = False,
+        value_notes: bool = False,
+        fixation_note: bool = False,
+        read_outline: bool = False,
+        test_reminder: bool = False,
+        read_annotations: bool = False,
+        yaml_edit_guard: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
         self._instruction = instruction
         self.tests_write_blocked = 0
+        # Need the host project (the toolbox's session): Assets/ is the same
+        # folder on both sides of the bind mount.
+        self.edit_feedback = bool(edit_feedback) and toolbox is not None
+        self.edit_reindent = bool(edit_reindent) and toolbox is not None
+        self.edit_notes = {"edited_lines": 0, "closest_text": 0}
+        self.reindented_edits = 0
+        # v3 notes; None when off. Value notes need the host project's graph.
+        self.value_notes = ValueNotes() if value_notes and toolbox is not None else None
+        self.fixation = FixationWatch() if fixation_note else None
+        # v3 M4: whole-file Reads of large Unity YAML answered with an outline.
+        self.read_outline = bool(read_outline) and toolbox is not None
+        self.read_outlines = 0
+        # v3 M3b: a reminder after three changes in a row without a test run.
+        self.test_reminder = UntestedChangeReminder() if test_reminder else None
+        # v4 P4: Reads annotated with asset paths, layer names, undefined names.
+        self.read_annotations = bool(read_annotations) and toolbox is not None
+        self.read_notes = {"reads": 0, "lines": 0}
+        # v4: Edits of prefabs, scenes and assets that left a dangling reference.
+        self.ref_checks = 0
+        # v5: Edits of prefabs and scenes whose old_string occurs in several places
+        # (edit_guidance.YamlEditGuard); needs the host project.
+        self.yaml_guard = YamlEditGuard() if yaml_edit_guard and toolbox is not None else None
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -149,16 +263,322 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             observation = TESTS_READ_ONLY
         elif self.toolbox is not None and name in self.toolbox.names:
             observation = self.toolbox.execute(name, arguments)
+            if name == "manage_prefabs":
+                observation = self._with_note(
+                    observation, "prefab", lambda: self._prefab_note(arguments)
+                )
+        elif (guarded := self._guard_answer(name, arguments)) is not None:
+            # v5 (unity.yaml_edit_guard): not run; what each matching place is instead.
+            observation = guarded
         else:
+            if self.read_annotations and name in ("Edit", "Write") and isinstance(arguments, dict):
+                # Text copied from an annotated Read: the notes are not in the file.
+                cleaned = {
+                    key: strip_annotations(value) if key in _COPIED_KEYS and isinstance(value, str) else value
+                    for key, value in arguments.items()
+                }
+                if cleaned != arguments:
+                    self.read_notes["stripped"] = self.read_notes.get("stripped", 0) + 1
+                    arguments = cleaned
+            target = self._edit_target(name, arguments)
+            before = _read_text(target)
+            ref_target = self._ref_check_target(name, arguments)
+            ref_before = _read_text(ref_target)
+            code_file = self._code_file(name, arguments)
+            code_before = _read_text(code_file)
+            reindent = self._reindent(name, arguments)
+            if reindent is not None:
+                arguments = {
+                    **arguments,
+                    "old_string": reindent[0],
+                    "new_string": reindent[1],
+                }
+            guard_note = self._guard_note(name, arguments)
+            change_before = self._change_before(name, arguments)
             observation = super().execute(name, arguments)
+            if guard_note and observation.lstrip().startswith("Edited "):
+                observation = f"{observation.rstrip()}\n{guard_note}"
+            if change_before is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
+                self._record_change(name, arguments, change_before)
             if self.toolbox is not None and name in _MUTATING_TOOLS:
                 self.toolbox.mark_dirty()
+            if reindent is not None and observation.lstrip().startswith("Edited "):
+                self.reindented_edits += 1
+                head, _, rest = observation.lstrip().partition("\n")
+                observation = f"{head}\n{reindent_note(*reindent[2])}\n{rest}"
+            if before is not None:
+                observation = self._with_edit_note(
+                    observation, before, _read_text(target), arguments
+                )
+            outlined = False
+            if name == "Read" and self.read_outline:
+                shown = observation
+                observation = self._outlined(arguments, observation)
+                outlined = observation is not shown
+            if name == "Read" and self.read_annotations and not outlined:
+                observation = self._annotated(observation)
+            if ref_target is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
+                observation = self._with_ref_check(observation, ref_target, ref_before or "")
+            if code_file is not None and observation.lstrip().startswith(
+                ("Edited ", "Wrote ")
+            ):
+                observation = self._with_note(
+                    observation,
+                    "code",
+                    lambda: self._code_note(code_file, code_before or "", _read_text(code_file) or ""),
+                )
+        if self.fixation is not None:
+            try:
+                note = self.fixation.record(name, arguments, observation)
+            except Exception:  # a hint must never break the episode
+                note = None
+            if note:
+                observation = f"{observation.rstrip()}\n{note}"
+        if self.test_reminder is not None:
+            try:
+                reminder = self.test_reminder.record(name, arguments, observation)
+            except Exception:  # a hint must never break the episode
+                reminder = None
+            if reminder:
+                observation = f"{observation.rstrip()}\n{reminder}"
         if self.budget is not None:
             observation = f"{observation}\n[{self.budget.left} turns left]"
         return observation
 
     def _repo_path(self) -> str:
         return str(self.runtime.task.get("repo_path") or "/app")
+
+    def _reindent(
+        self, name: str, arguments: Any
+    ) -> tuple[str, str, tuple[int, int]] | None:
+        """old_string and new_string to use instead of the agent's, when R5 is on
+        and the Edit would fail only on the indentation (edit_reindent.py)."""
+        if not self.edit_reindent or name != "Edit" or not isinstance(arguments, dict):
+            return None
+        if _truthy(arguments.get("replace_all")):
+            return None
+        text = _read_text(self._host_file(arguments))
+        if text is None:
+            return None
+        try:
+            return reindented(
+                text,
+                str(arguments.get("old_string") or ""),
+                str(arguments.get("new_string") or ""),
+            )
+        except Exception:  # an adjustment must never break the episode
+            return None
+
+    def _outlined(self, arguments: Any, observation: str) -> str:
+        """The outline instead of a truncated whole-file Read of Unity YAML."""
+        try:
+            if not should_outline(arguments, observation):
+                return observation
+            host, project = self._host_file(arguments), self._project()
+            if host is None or project is None:
+                return observation
+            rel = host.resolve().relative_to(project.resolve()).as_posix()
+            outline = yaml_outline(project, rel, getattr(self.toolbox, "_guids", None))
+        except Exception:  # an adjustment must never break the episode
+            return observation
+        if not outline:
+            return observation
+        self.read_outlines += 1
+        return outline
+
+    def _annotated(self, observation: str) -> str:
+        """v4 P4: a Read with GUIDs, layers and undefined layer/tag names explained."""
+        if self.toolbox is None or not hasattr(self.toolbox, "project_model"):
+            return observation
+        try:
+            annotated, lines = annotate_read(self.toolbox.project_model(), observation)
+        except Exception:  # an adjustment must never break the episode
+            return observation
+        if lines:
+            self.read_notes["reads"] += 1
+            self.read_notes["lines"] += lines
+        return annotated
+
+    def _guard_target(self, name: str, arguments: Any) -> tuple[str, str] | None:
+        """(project-relative path, text) of the prefab or scene an Edit changes, when the
+        guard is on; None otherwise."""
+        if self.yaml_guard is None or name != "Edit" or not isinstance(arguments, dict):
+            return None
+        host, project = self._host_file(arguments), self._project()
+        if host is None or project is None or host.suffix not in (".prefab", ".unity"):
+            return None
+        text = _read_text(host)
+        if text is None:
+            return None
+        rel = host.resolve().relative_to(project.resolve()).as_posix()
+        return rel, text.replace("\r\n", "\n")
+
+    def _guard_arguments(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        if not self.read_annotations:
+            return arguments
+        return {
+            key: strip_annotations(value) if key in _COPIED_KEYS and isinstance(value, str) else value
+            for key, value in arguments.items()
+        }
+
+    def _guard_answer(self, name: str, arguments: Any) -> str | None:
+        """v5: the guard's answer instead of running an Edit of a prefab or scene, or None."""
+        try:
+            target = self._guard_target(name, arguments)
+            if target is None:
+                return None
+            return self.yaml_guard.check(
+                self.toolbox.project_model(), target[0], target[1], self._guard_arguments(arguments)
+            )
+        except Exception:  # an adjustment must never break the episode
+            return None
+
+    def _guard_note(self, name: str, arguments: Any) -> str:
+        """v5: for a replace_all the guard let through, the places it changes that agreed
+        with their peers (worked out before the edit)."""
+        try:
+            target = self._guard_target(name, arguments)
+            if target is None:
+                return ""
+            return self.yaml_guard.before_allowed(self.toolbox.project_model(), target[0], target[1], arguments)
+        except Exception:  # a hint must never break the episode
+            return ""
+
+    def _change_before(self, name: str, arguments: Any) -> str | None:
+        """v5 (unity.new_failure_note, unity.pass_note): the file's text before an Edit or
+        Write, to describe the change; None when changes are not recorded."""
+        if not getattr(self.toolbox, "tracks_changes", False) or name not in ("Edit", "Write"):
+            return None
+        if not isinstance(arguments, dict):
+            return None
+        return _read_text(self._host_file(arguments)) or ""
+
+    def _record_change(self, name: str, arguments: dict[str, Any], before: str) -> None:
+        try:
+            path = str(arguments.get("file_path") or arguments.get("path") or "")
+            if name == "Write":
+                description = f"{Path(path).name}: whole file written"
+            else:
+                description = describe_edit(
+                    path, before, str(arguments.get("old_string") or ""), str(arguments.get("new_string") or "")
+                )
+                if _truthy(arguments.get("replace_all")):
+                    places = before.count(str(arguments.get("old_string") or "")) if arguments.get("old_string") else 0
+                    description += f" (replace_all, {places} places)"
+            self.toolbox.note_change(description)
+        except Exception:  # a hint must never break the episode
+            return
+
+    def _ref_check_target(self, name: str, arguments: Any) -> Path | None:
+        """v4 (unity.consistency): the prefab, scene or asset an Edit or Write changes."""
+        if name not in ("Edit", "Write") or not isinstance(arguments, dict):
+            return None
+        if not getattr(self.toolbox, "consistency", False):
+            return None
+        host = self._host_file(arguments)
+        if host is None or host.suffix not in (".prefab", ".unity", ".asset"):
+            return None
+        return host
+
+    def _with_ref_check(self, observation: str, host: Path, before: str) -> str:
+        """A note when the edit left a reference pointing at nothing (consistency.edit_check)."""
+        try:
+            project = self._project()
+            rel = host.resolve().relative_to(project.resolve()).as_posix()
+            note = edit_check(
+                self.toolbox.project_model(), rel, before, _read_text(host) or "",
+                fixes=getattr(self.toolbox, "finding_fixes", False),
+            )
+        except Exception:  # a hint must never break the episode
+            return observation
+        if not note:
+            return observation
+        self.ref_checks += 1
+        return f"{observation.rstrip()}\n{note}"
+
+    def _code_file(self, name: str, arguments: Any) -> Path | None:
+        """The host C# file an Edit or Write changes, when value notes are on."""
+        if self.value_notes is None or name not in ("Edit", "Write"):
+            return None
+        if not isinstance(arguments, dict):
+            return None
+        host = self._host_file(arguments)
+        if host is None and name == "Write":
+            # A new file: no initializers to compare, no note.
+            return None
+        return host if host is not None and host.suffix.lower() == ".cs" else None
+
+    def _project(self) -> Path | None:
+        workspace = getattr(getattr(self.toolbox, "session", None), "workspace", None)
+        return Path(str(workspace)) if workspace is not None else None
+
+    def _graph(self) -> Any:
+        getter = getattr(self.toolbox, "_get_graph", None)
+        return getter() if callable(getter) else None
+
+    def _code_note(self, host: Path, before: str, after: str) -> str | None:
+        project, graph = self._project(), self._graph()
+        if project is None or graph is None:
+            return None
+        rel = host.resolve().relative_to(project.resolve()).as_posix()
+        return note_for_code_change(graph, rel, before, after)
+
+    def _prefab_note(self, arguments: Any) -> str | None:
+        if not isinstance(arguments, dict):
+            return None
+        path = str(arguments.get("prefab_path") or "").replace("\\", "/").strip()
+        index = path.find("Assets/")
+        graph = self._graph()
+        if index < 0 or graph is None:
+            return None
+        return note_for_prefab(graph, path[index:])
+
+    def _with_note(
+        self, observation: str, kind: str, make: Callable[[], str | None]
+    ) -> str:
+        """`observation` with a value note (once per distinct note)."""
+        if self.value_notes is None:
+            return observation
+        try:
+            note = self.value_notes.once(kind, make())
+        except Exception:  # a hint must never break the episode
+            note = None
+        return f"{observation.rstrip()}\n{note}" if note else observation
+
+    def _edit_target(self, name: str, arguments: Any) -> Path | None:
+        """The host file an Edit call changes, when edit feedback is on and the
+        file is under Assets/ (the bind-mounted folder); else None."""
+        if not self.edit_feedback or name != "Edit" or not isinstance(arguments, dict):
+            return None
+        return self._host_file(arguments)
+
+    def _host_file(self, arguments: dict[str, Any]) -> Path | None:
+        workspace = getattr(getattr(self.toolbox, "session", None), "workspace", None)
+        if workspace is None:
+            return None
+        return host_asset_path(
+            arguments.get("file_path") or arguments.get("path"),
+            self._repo_path(),
+            Path(str(workspace)),
+        )
+
+    def _with_edit_note(
+        self,
+        observation: str,
+        before: str,
+        after: str | None,
+        arguments: dict[str, Any],
+    ) -> str:
+        try:
+            note = edit_note(before, after, arguments, observation)
+        except Exception:  # a hint must never break the episode
+            note = None
+        if not note:
+            return observation
+        edited = observation.lstrip().startswith("Edited ")
+        key = "edited_lines" if edited else "closest_text"
+        self.edit_notes[key] += 1
+        return f"{observation.rstrip()}\n{note}"
 
     def _with_pod_recovery(self, operation: Callable[[], _Result]) -> _Result:
         if self.toolbox is None:

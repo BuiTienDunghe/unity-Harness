@@ -1,0 +1,32 @@
+{
+ "task": "rr-ho-a2-chest-min",
+ "split": "heldout",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_9\")"
+ ],
+ "target_keypoints": [
+  "chest_coin_spread"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_9.prefab",
+   "kind": "asset",
+   "file_id": "114518803297501660",
+   "type": "MonoBehaviour:Chest",
+   "object": "Chest Big (1)",
+   "field": "m_MinimumCoins"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "one field, one correct value: no distinct alternative",
+ "near_misses": [
+  "max-raised"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One of the chests in the levels always drops exactly 5 coins. Chests are meant to drop 4 or 5."
+}

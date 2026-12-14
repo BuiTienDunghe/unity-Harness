@@ -668,6 +668,31 @@ def test_a_solution_is_graded_once_when_episodes_ask_together(tmp_path, monkeypa
     assert calls == ["solution-0"] and got == [{"T.A": "passed"}] * 3
 
 
+def test_a_solution_grade_that_raises_is_tried_once_more(tmp_path, monkeypatch):
+    """Exam of 2026-12-13: one FileExistsError on the solution's grade left the
+    task without a baseline for the whole run; an episode's grade already got a
+    second try."""
+    calls = []
+
+    class Evaluator:
+        def grade(self, task_dir, assets, *, baseline, tag, evidence_dir):
+            calls.append(tag)
+            if len(calls) == 1:
+                raise FileExistsError("evaluator workspace already exists: x")
+            return UnityGrade(status="graded", reward=1.0, outcomes={"T.A": "passed"})
+
+    monkeypatch.setattr(grading, "solved_assets", lambda task_dir, scratch: scratch)
+    monkeypatch.setattr(grading, "solution_passes", lambda grade, first=None: True)
+    baselines = grading.SolutionBaselines(
+        Evaluator(),
+        {"t1": tmp_path},
+        cache=tmp_path / "unity_baseline.json",
+        evidence=tmp_path / "evidence",
+    )
+    assert baselines.get("t1") == {"T.A": "passed"}
+    assert calls == ["solution-0", "solution-1"] and not baselines.unavailable("t1")
+
+
 def test_grading_workers_are_read_and_checked():
     assert UnityGradingConfig.from_dict({}).workers == 1
     assert UnityGradingConfig.from_dict({"workers": 3}).workers == 3

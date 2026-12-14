@@ -15,12 +15,30 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
-from frognano.harness.leaf_unity.prefab_fields import GuidIndex, describe_object
+from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints
+from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
+from frognano.harness.leaf_unity.feedback import (
+    FEEDBACK_CONDITIONS,
+    parse_counterexample,
+    render_test_feedback,
+)
+from frognano.harness.leaf_unity.prefab_fields import (
+    REPAIR_MARK,
+    GuidIndex,
+    describe_object,
+    serialized_field_hint,
+    similar_prefabs,
+)
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
 
 _MAX_OBSERVATION = 4000
+_F4_HEADER = "Likely locations across code and assets (most likely first):"
+_F4_HEADER_AFTER_CHECKS = (
+    "Likely locations across code and assets (ranked by word overlap with the failure; "
+    "less certain than the checks above):"
+)
 _MAX_FAILURES = 8
 # A failure message is cut to this length. A keypoint line (KEYPOINT_FAILED
 # {json}) is kept whole up to the second limit: its actual value and the
@@ -44,6 +62,8 @@ _READ_ONLY = frozenset(
     {"read_console", "find_gameobjects", "unity_reflect", "validate_script"}
 )
 _READ_ONLY_ACTIONS = frozenset({"get_info", "get_hierarchy", "list_groups"})
+# v5 (unity.new_failure_note): manage_* actions that change the project.
+_MUTATING_ACTIONS = frozenset({"modify_contents", "add", "remove", "set_property"})
 _COMPILE_ERROR = re.compile(r"error CS\d+")
 # Console lines that say nothing about the project: every batchmode Editor
 # started with -nographics logs the first; MCP for Unity prefixes all of its own
@@ -74,11 +94,58 @@ class UnityToolbox:
         open_scene: str | None = None,
         tool_timeout_sec: int = 120,
         test_timeout_sec: int = 300,
+        feedback: str | None = None,
+        localize_top_k: int = 5,
+        tool_repair: bool = False,
+        error_hints: bool = False,
+        consistency: bool = False,
+        finding_fixes: bool = False,
+        strict_checks: bool = False,
+        new_failure_note: bool = False,
+        pass_note: bool = False,
     ) -> None:
+        if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
+            raise ValueError(
+                f"feedback must be one of {FEEDBACK_CONDITIONS} or None, got {feedback!r}"
+            )
         self.session = session
         self.open_scene = open_scene
         self.tool_timeout = tool_timeout_sec
         self.test_timeout = test_timeout_sec
+        self.feedback = feedback.strip().upper() if feedback else None
+        self.localize_top_k = max(int(localize_top_k), 1)
+        # v3 M2: repaired or annotated manage_prefabs calls, by kind.
+        self.tool_repair = bool(tool_repair)
+        self.repairs: dict[str, int] = {}
+        # v4 P2: hints shown on failed manage_* calls, by kind (error_hints.py).
+        self.error_hints = bool(error_hints)
+        self.hints: dict[str, int] = {}
+        self._objects: error_hints.ObjectIndex | None = None
+        # v4 P1/P3/P4: checks of the project against itself under a failing test run
+        # (consistency.py): findings shown, by kind, and the runs that showed any.
+        self.consistency = bool(consistency)
+        self.checks: dict[str, int] = {}
+        self.check_runs = 0
+        self._model: consistency.ProjectModel | None = None
+        self._clip_extra = 0
+        # v5 (edit_guidance.py): fixes in the checks' findings and the stricter checks
+        # (both need consistency); the agent's changes between full test runs and the
+        # failures that first appear after them; a note when every visible test passes.
+        self.finding_fixes = bool(finding_fixes) and self.consistency
+        self.strict_checks = bool(strict_checks) and self.consistency
+        self.fixes_shown = 0
+        self.changes = edit_guidance.ChangeLog() if new_failure_note else None
+        self.pass_note = bool(pass_note)
+        self.pass_notes = 0
+        self._full_run = False
+        # The agent's changes so far, and their number at the last full run that failed: the
+        # pass note needs a change after a failing run (never the pretest, never a run the
+        # agent's edits had nothing to do with).
+        self._changes_total = 0
+        self._changes_at_failure: int | None = None
+        # The task's bug report, set by the extension: it decides which code-peer
+        # findings are relevant.
+        self.context = ""
         # The container may have written files Unity has not imported yet.
         self._dirty = True
         # Set when the Editor could not reload the scene; shown with the next
@@ -86,6 +153,18 @@ class UnityToolbox:
         self._sync_warning: str | None = None
         self.calls = 0
         self._guids: GuidIndex | None = None
+        self._graph: CodeAssetGraph | None = None
+        self.localized_runs: list[dict[str, Any]] = []
+
+    @property
+    def tracks_changes(self) -> bool:
+        return self.changes is not None or self.pass_note
+
+    def note_change(self, description: str) -> None:
+        """v5: one change by the agent (Edit/Write from the environment, manage_* here)."""
+        self._changes_total += 1
+        if self.changes is not None:
+            self.changes.record(description)
 
     # --- lifecycle -------------------------------------------------------
 
@@ -97,6 +176,34 @@ class UnityToolbox:
 
     def mark_dirty(self) -> None:
         self._dirty = True
+        self._invalidate_graph()
+
+    def close(self) -> None:
+        self._invalidate_graph()
+
+    def _invalidate_graph(self) -> None:
+        self._guids = None
+        if self._graph is not None:
+            try:
+                self._graph.close()
+            except Exception:  # noqa: BLE001
+                pass
+            self._graph = None
+
+    def _get_graph(self) -> CodeAssetGraph | None:
+        if self._graph is not None:
+            return self._graph
+        project = Path(str(self.session.workspace))
+        if not (project / "Assets").is_dir():
+            return None
+        try:
+            self._graph = CodeAssetGraph(
+                project, open_scene=self.open_scene, shared_anomalies=self.consistency
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("Could not build CodeAssetGraph", exc_info=True)
+            self._graph = None
+        return self._graph
 
     # --- dispatch --------------------------------------------------------
 
@@ -113,6 +220,7 @@ class UnityToolbox:
         if handler is None:
             return f"ERROR: unknown Unity tool {name!r}"
         self.calls += 1
+        self._clip_extra = 0
         try:
             self._sync()
             observation = handler(arguments if isinstance(arguments, dict) else {})
@@ -122,7 +230,53 @@ class UnityToolbox:
         except Exception as exc:  # noqa: BLE001 - see the module docstring
             logger.warning("Unity tool %s failed", name, exc_info=True)
             observation = f"ERROR: Unity tool failed: {type(exc).__name__}: {exc}"
-        return _clip(self._localize(observation))
+        if (
+            self.tracks_changes
+            and name in ("manage_prefabs", "manage_components")
+            and isinstance(arguments, dict)
+            and str(arguments.get("action") or "") in _MUTATING_ACTIONS
+            and not observation.lstrip().startswith("ERROR")
+        ):
+            self.note_change(edit_guidance.describe_tool_change(name, arguments))
+        # The checks' section (unity.consistency) comes on top of the usual budget, so
+        # that it never pushes the failures or F4's list out.
+        return _clip(self._localize(observation), _MAX_OBSERVATION + self._clip_extra)
+
+    def project_model(self) -> consistency.ProjectModel:
+        """The project's prefabs, scenes, scripts and name tables (consistency.py), parsed
+        per file and kept while the file is unchanged."""
+        if self._model is None:
+            self._model = consistency.ProjectModel(Path(str(self.session.workspace)))
+        return self._model
+
+    def _checks(self, failed_items: list[dict[str, Any]]) -> str:
+        """v4: the checks' section for a failing run, or "" (unity.consistency)."""
+        if not self.consistency or not failed_items:
+            return ""
+        try:
+            failures = [
+                consistency.Failure(
+                    str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1],
+                    str(item.get("message") or ""),
+                    str(item.get("stackTrace") or ""),
+                )
+                for item in failed_items
+            ]
+            findings = consistency.check(
+                self.project_model(), failures, self.context,
+                fixes=self.finding_fixes, strict=self.strict_checks,
+            )
+            section = consistency.render(findings)
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("consistency checks failed", exc_info=True)
+            return ""
+        if section:
+            self.check_runs += 1
+            shown = section.count("\n- ")
+            for finding in findings[:shown]:
+                self.checks[finding.kind] = self.checks.get(finding.kind, 0) + 1
+            self.fixes_shown += section.count(" Fix (")
+        return section
 
     # --- tools -----------------------------------------------------------
 
@@ -139,8 +293,12 @@ class UnityToolbox:
         names = arguments.get("test_names")
         if isinstance(names, str):
             names = [names]
-        if isinstance(names, list) and names:
+        # In F0 (PASS/FAIL only), test_names filtering is disabled so the agent
+        # cannot probe individual test names to reconstruct which test failed.
+        if self.feedback != "F0" and isinstance(names, list) and names:
             request["test_names"] = [str(item) for item in names]
+        # v5 notes (new failures, all passing) look at runs of the whole mode only.
+        self._full_run = "test_names" not in request
         if mode == "PlayMode":
             request["init_timeout"] = 120000
         started = self._call("run_tests", request)
@@ -165,6 +323,8 @@ class UnityToolbox:
                     and not _total(data)
                 ):
                     return self._no_match(mode, request["test_names"])
+                if self.feedback is not None:
+                    return self._format_feedback_condition(mode, data)
                 return _format_tests(mode, data)
             if not _ok(status):
                 return f"ERROR: test run lost: {_error(status)}"
@@ -173,6 +333,147 @@ class UnityToolbox:
                     f"ERROR: {mode} tests did not finish within "
                     f"{self.test_timeout}s (status: {data.get('status')})."
                 )
+
+    def _format_feedback_condition(self, mode: str, data: dict[str, Any]) -> str:
+        assert self.feedback is not None
+        if data.get("error"):
+            return f"ERROR: {mode} test run did not finish: {_compact(data['error'])}"
+        result = data.get("result") or {}
+        summary = result.get("summary") or {}
+        progress = data.get("progress") or {}
+        total = int(_total(data) or 0)
+        failed_items = [
+            item
+            for item in result.get("results") or []
+            if str(item.get("state", "")).startswith("Failed")
+        ]
+        if not failed_items:
+            failed_items = [
+                {"fullName": item.get("full_name"), "message": item.get("message")}
+                for item in progress.get("failures_so_far") or []
+            ]
+        failed = int(summary.get("failed", len(failed_items)) or 0)
+        passed = int(summary.get("passed", max(total - failed, 0)) or 0)
+
+        counterexamples = []
+        for item in failed_items:
+            name = str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[
+                -1
+            ]
+            raw_msg = str(item.get("message") or "")
+            raw_stack = self._localize(str(item.get("stackTrace") or ""))
+            frame = self._localize(
+                _first_project_frame(str(item.get("stackTrace") or ""))
+            )
+            if not frame and self.consistency:
+                # Unity writes logged exceptions as "Class.Method () (at Assets/...:N)",
+                # which _first_project_frame does not read (v4 P3).
+                found = consistency.project_frame(str(item.get("stackTrace") or ""))
+                if found:
+                    frame = f"{found[0]} in {found[1]}:{found[2]}"
+            counterexamples.append(
+                parse_counterexample(
+                    test_name=name,
+                    message=raw_msg,
+                    stack_trace=raw_stack,
+                    project_frame=frame,
+                )
+            )
+
+        console_entries: list[str] = []
+        if self.feedback == "F1" and (failed > 0 or counterexamples):
+            console_res = self._call(
+                "read_console",
+                {
+                    "action": "get",
+                    "types": ["error", "warning"],
+                    "count": str(10 + _CONSOLE_SLACK),
+                    "format": "plain",
+                },
+            )
+            if _ok(console_res):
+                console_entries = [
+                    _slashes(str(entry).strip())
+                    for entry in console_res.get("data") or []
+                    if not any(noise in str(entry) for noise in _HARNESS_NOISE)
+                ][:8]
+
+        graph = (
+            self._get_graph()
+            if self.feedback in ("F3", "F4") and (failed > 0 or counterexamples)
+            else None
+        )
+        rendered, shown = render_test_feedback(
+            condition=self.feedback,
+            mode=mode,
+            total=total,
+            passed=passed,
+            failed=failed,
+            counterexamples=counterexamples,
+            console_entries=console_entries,
+            graph=graph,
+            top_k=self.localize_top_k,
+        )
+        if self.feedback in ("F3", "F4") and (failed > 0 or counterexamples):
+            self.localized_runs.append(
+                {
+                    "mode": mode,
+                    "condition": self.feedback,
+                    "failed": failed,
+                    "locations": shown,
+                }
+            )
+        section = self._checks(failed_items) if self.feedback in ("F3", "F4") else ""
+        note = self._run_notes(failed_items, failed, total)
+        if note:
+            # v5: right under the failures, above the checks and F4's list.
+            section = f"{note}\n{section}" if section else note
+        if section:
+            # Above F4's ranked list: the checks are exact where they fire, and F4's list
+            # is then labelled as the weaker evidence it is (it ranks by word overlap).
+            marker = rendered.find("\nLikely locations")
+            if marker < 0:
+                rendered = f"{rendered.rstrip()}\n{section}"
+            else:
+                rest = rendered[marker:]
+                if section != note:
+                    rest = rest.replace(_F4_HEADER, _F4_HEADER_AFTER_CHECKS, 1)
+                rendered = f"{rendered[:marker]}\n{section}{rest}"
+            self._clip_extra = len(section) + 1
+        return rendered
+
+    def _run_notes(self, failed_items: list[dict[str, Any]], failed: int, total: int) -> str:
+        """v5: the new-failure note (unity.new_failure_note) and the all-pass note
+        (unity.pass_note), for a run of the whole mode; "" otherwise."""
+        if not self._full_run:
+            return ""
+        notes = []
+        if self.changes is not None:
+            try:
+                note = self.changes.after_run(
+                    [
+                        (
+                            str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1],
+                            str(item.get("message") or ""),
+                        )
+                        for item in failed_items
+                    ]
+                )
+            except Exception:  # noqa: BLE001 - a hint must never break the episode
+                note = ""
+            if note:
+                notes.append(note)
+        passing = total > 0 and failed == 0 and not failed_items
+        if not passing:
+            self._changes_at_failure = self._changes_total
+        elif (
+            self.pass_note
+            and self._changes_at_failure is not None
+            and self._changes_total > self._changes_at_failure
+        ):
+            self.pass_notes += 1
+            notes.append(edit_guidance.PASS_NOTE.format(total=total))
+        return "\n".join(notes)
 
     def _no_match(self, mode: str, names: list[str]) -> str:
         """A test_names filter that selected nothing: say so, and how names look."""
@@ -309,7 +610,19 @@ class UnityToolbox:
             project = Path(self.session.workspace)
             if self._guids is None:
                 self._guids = GuidIndex(project)
-            return describe_object(project, path, target, self._guids)
+            described = describe_object(
+                project, path, target, self._guids, repair=self.tool_repair
+            )
+            if self.tool_repair and REPAIR_MARK in described:
+                kind = (
+                    "component_as_target"
+                    if described.startswith(REPAIR_MARK)
+                    else "missing_prefab"
+                    if described.startswith("ERROR")
+                    else "object_list"
+                )
+                self.repairs[kind] = self.repairs.get(kind, 0) + 1
+            return described
         request: dict[str, Any] = {"action": action, "prefab_path": path}
         if action == "modify_contents":
             for key in (
@@ -325,7 +638,55 @@ class UnityToolbox:
                     "ERROR: modify_contents needs components_to_add, "
                     "components_to_remove or component_properties"
                 )
-        return self._observe(self._call("manage_prefabs", request))
+            self._invalidate_graph()
+        observation = self._observe(self._call("manage_prefabs", request))
+        if self.tool_repair and observation.startswith("ERROR"):
+            observation += self._prefab_error_hint(path, arguments, observation)
+        return observation + self._error_hint("manage_prefabs", arguments, observation)
+
+    def _error_hint(self, tool: str, arguments: dict[str, Any], observation: str) -> str:
+        """v4 P2: a hint for a failed manage_* call that tool_repair left without one."""
+        if not self.error_hints or REPAIR_MARK in observation:
+            return ""
+        if not (observation.startswith("ERROR") or error_hints.VALIDATION.search(observation)):
+            return ""
+        project = Path(self.session.workspace)
+        if self._objects is None:
+            self._objects = error_hints.ObjectIndex(project)
+        if self._guids is None:
+            self._guids = GuidIndex(project)
+        try:
+            kind, hint = error_hints.hint_for(
+                tool, arguments, observation, project, self._objects, self._guids, self.open_scene
+            )
+        except Exception:  # noqa: BLE001 - a hint must never replace the tool's answer
+            return ""
+        if hint:
+            self.hints[kind] = self.hints.get(kind, 0) + 1
+        return hint
+
+    def _prefab_error_hint(
+        self, path: str, arguments: dict[str, Any], observation: str
+    ) -> str:
+        """v3 M2: what to use instead, for a missing prefab or an unknown property."""
+        project = Path(self.session.workspace)
+        hint = ""
+        if "No prefab asset found" in observation:
+            hint = similar_prefabs(project, path)
+            kind = "missing_prefab"
+        else:
+            match = re.search(
+                r"(\w+)\.(\w+): SerializedProperty '(\w+)' not found on component '(\w+)'",
+                observation,
+            )
+            if match:
+                hint = serialized_field_hint(
+                    project, path, match.group(4), match.group(3), self._guids
+                )
+            kind = "unknown_property"
+        if hint:
+            self.repairs[kind] = self.repairs.get(kind, 0) + 1
+        return hint
 
     def _manage_components(self, arguments: dict[str, Any]) -> str:
         arguments = self._asset_paths(arguments)
@@ -351,6 +712,7 @@ class UnityToolbox:
             else:
                 return "ERROR: set_property needs property and value, or properties"
         result = self._call("manage_components", request)
+        self._invalidate_graph()
         observation = self._observe(result)
         if _ok(result):
             saved = self._call("manage_scene", {"action": "save"})
@@ -369,7 +731,7 @@ class UnityToolbox:
             saved = self._call("manage_scene", {"action": "save"})
             if not _ok(saved):
                 observation += f"\nWARNING: scene not saved: {_error(saved)}"
-        return observation
+        return observation + self._error_hint("manage_components", arguments, observation)
 
     def _scene_has_unsaved_changes(self) -> bool:
         active = self._call("manage_scene", {"action": "get_active"})
@@ -666,10 +1028,7 @@ def _bounded(value: Any, *, default: int, top: int) -> int:
     return min(max(number, 1), top)
 
 
-def _clip(text: str) -> str:
-    if len(text) <= _MAX_OBSERVATION:
+def _clip(text: str, limit: int = _MAX_OBSERVATION) -> str:
+    if len(text) <= limit:
         return text
-    return (
-        text[:_MAX_OBSERVATION]
-        + f"\n... ({len(text) - _MAX_OBSERVATION} more characters)"
-    )
+    return text[:limit] + f"\n... ({len(text) - limit} more characters)"

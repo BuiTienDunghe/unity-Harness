@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import shlex
+import time
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
+from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
@@ -42,6 +44,8 @@ class LeafExtension:
         self.client: ExtendedChatClient | None = None
         self.env: ExtendedLeafEnvironment | None = None
         self._tests_before: str | None = None
+        # The run_tests call made before the first turn (unity.pretest).
+        self.pretest: dict[str, Any] | None = None
         if config.unity.enabled:
             from frognano.unity.session import UnitySession
 
@@ -90,15 +94,37 @@ class LeafExtension:
                 open_scene=unity.open_scene,
                 tool_timeout_sec=unity.tool_timeout_sec,
                 test_timeout_sec=unity.test_timeout_sec,
+                feedback=unity.feedback,
+                localize_top_k=unity.localize_top_k,
+                tool_repair=getattr(unity, "tool_repair", False),
+                error_hints=getattr(unity, "error_hints", False),
+                consistency=getattr(unity, "consistency", False),
+                finding_fixes=getattr(unity, "finding_fixes", False),
+                strict_checks=getattr(unity, "strict_checks", False),
+                new_failure_note=getattr(unity, "new_failure_note", False),
+                pass_note=getattr(unity, "pass_note", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
+            # The bug report only (its first paragraph): the rest of the instruction is the
+            # same boilerplate for every task.
+            self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
             self._tests_before = tests_digest(self.session.workspace)
+            if unity.pretest:
+                instruction, self.pretest = with_pretest(instruction, self.toolbox)
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
             budget=self.budget,
             instruction=instruction,
+            edit_feedback=self.config.unity.edit_feedback,
+            edit_reindent=self.config.unity.edit_reindent,
+            value_notes=getattr(self.config.unity, "value_notes", False),
+            fixation_note=getattr(self.config.unity, "fixation_note", False),
+            read_outline=getattr(self.config.unity, "read_outline", False),
+            test_reminder=getattr(self.config.unity, "test_reminder", False),
+            read_annotations=getattr(self.config.unity, "read_annotations", False),
+            yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
         )
         return self.env
 
@@ -107,6 +133,7 @@ class LeafExtension:
             agent.client,
             extra_tools=UNITY_TOOLS if self.toolbox is not None else [],
             budget=self.budget,
+            loop=LoopController.from_config(self.config.loop),
         )
         agent.client = self.client
 
@@ -121,7 +148,75 @@ class LeafExtension:
             # Turns asked again with thinking off (model.retry_thinking_cutoff);
             # the cut answers are not in the messages.
             "thinking_cutoffs": self.client.thinking_cutoffs if self.client else [],
+            # Every model request: turn, seconds at the server, tokens
+            # (OllamaChatClient.requests; empty for other clients).
+            "model_requests": self.client.model_requests if self.client else [],
         }
+        if self.client is not None and self.client.loop is not None:
+            # What loop control decided per turn, and the turns it stopped and
+            # asked again to act (frognano/harness/leaf_unity/loop_control.py).
+            trajectory["leaf_extension"]["loop_control"] = {
+                "turns": list(self.client.loop.log),
+                "commits": self.client.commits,
+            }
+        if self.toolbox is not None and self.toolbox.feedback is not None:
+            trajectory["leaf_extension"]["feedback"] = self.toolbox.feedback
+            trajectory["leaf_extension"]["localized_runs"] = list(
+                self.toolbox.localized_runs
+            )
+        if self.env is not None and self.env.edit_feedback:
+            # Edits that showed their lines, and failed edits that showed where
+            # the file is closest (frognano/harness/leaf_unity/edit_feedback.py).
+            trajectory["leaf_extension"]["edit_feedback"] = dict(self.env.edit_notes)
+        if self.env is not None and getattr(self.env, "edit_reindent", False):
+            # Edits applied after shifting the indentation (edit_reindent.py).
+            trajectory["leaf_extension"]["edit_reindent"] = self.env.reindented_edits
+        if self.env is not None and getattr(self.env, "value_notes", None) is not None:
+            # Serialized-value notes shown (value_notes.py).
+            trajectory["leaf_extension"]["value_notes"] = dict(self.env.value_notes.counts)
+        if self.env is not None and getattr(self.env, "read_outline", False):
+            # Whole-file Reads of large Unity YAML answered with an outline (read_outline.py).
+            trajectory["leaf_extension"]["read_outlines"] = self.env.read_outlines
+        if self.env is not None and getattr(self.env, "test_reminder", None) is not None:
+            # Reminders after three untested changes (fixation.py, UntestedChangeReminder).
+            trajectory["leaf_extension"]["test_reminders"] = self.env.test_reminder.reminded
+        if self.toolbox is not None and getattr(self.toolbox, "tool_repair", False):
+            # manage_prefabs calls repaired or annotated, by kind (prefab_fields.py).
+            trajectory["leaf_extension"]["tool_repairs"] = dict(self.toolbox.repairs)
+        if self.toolbox is not None and getattr(self.toolbox, "error_hints", False):
+            # Failed manage_* calls that got a v4 hint, by kind (error_hints.py).
+            trajectory["leaf_extension"]["error_hints"] = dict(self.toolbox.hints)
+        if self.toolbox is not None and getattr(self.toolbox, "consistency", False):
+            # Test runs that showed the v4 checks, and the findings shown by kind
+            # (consistency.py).
+            trajectory["leaf_extension"]["consistency"] = {
+                "runs": self.toolbox.check_runs,
+                "findings": dict(self.toolbox.checks),
+                "edit_ref_notes": getattr(self.env, "ref_checks", 0) if self.env is not None else 0,
+            }
+        if self.env is not None and getattr(self.env, "read_annotations", False):
+            # Read observations annotated, and lines annotated (consistency.annotate_read).
+            trajectory["leaf_extension"]["read_annotations"] = dict(self.env.read_notes)
+        if self.env is not None and getattr(self.env, "yaml_guard", None) is not None:
+            # v5: Edits of prefabs and scenes answered by the guard (edit_guidance.py).
+            trajectory["leaf_extension"]["yaml_edit_guard"] = dict(self.env.yaml_guard.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "finding_fixes", False):
+            # v5: ready Edits shown in the checks' findings.
+            trajectory["leaf_extension"]["finding_fixes"] = self.toolbox.fixes_shown
+        if self.toolbox is not None and getattr(self.toolbox, "changes", None) is not None:
+            # v5: test runs that noted a failure first seen after the agent's changes.
+            trajectory["leaf_extension"]["new_failure_notes"] = self.toolbox.changes.notes
+        if self.toolbox is not None and getattr(self.toolbox, "pass_note", False):
+            # v5: test runs with every visible test passing that asked to finish.
+            trajectory["leaf_extension"]["pass_notes"] = self.toolbox.pass_notes
+        if self.env is not None and getattr(self.env, "fixation", None) is not None:
+            # Fixation notes shown and their targets (fixation.py).
+            trajectory["leaf_extension"]["fixation_notes"] = sorted(self.env.fixation.fired_for)
+        pretest = getattr(self, "pretest", None)
+        if pretest is not None:
+            # The run_tests call before the first turn; it is also counted in
+            # unity_tool_calls, so subtract it there for the agent's own calls.
+            trajectory["leaf_extension"]["pretest"] = dict(pretest)
         if self.session is not None:
             # Attempts to change the tests: Write/Edit calls refused, and
             # whether the folder differs at the end (a change made via Bash).
@@ -150,6 +245,11 @@ class LeafExtension:
             trajectory["leaf_extension"]["final_assets"] = name
 
     def close(self) -> None:
+        if self.toolbox is not None:
+            try:
+                self.toolbox.close()
+            except Exception:  # noqa: BLE001
+                logger.exception("Unity toolbox did not close cleanly")
         if self.session is None:
             return
         try:
@@ -160,6 +260,42 @@ class LeafExtension:
             # episode that has already been graded and leave the container
             # running, so a failed clean-up is logged and nothing more.
             logger.exception("Unity session did not close cleanly")
+
+
+PRETEST_HEADER = (
+    "Before your first turn, run_tests was called once on the project as given "
+    "(mode PlayMode). Its result:"
+)
+
+
+def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
+    """The instruction with one run_tests result under it (unity.pretest, R1).
+
+    The result is exactly what the agent's own run_tests call would return at
+    this point, rendered by the toolbox in the episode's feedback condition (F0
+    shows only PASS or FAIL), so every condition gets one run of its own kind.
+    Projects without PlayMode tests run EditMode instead. A failed call leaves
+    the instruction as it was."""
+    started = time.monotonic()
+    mode = "PlayMode"
+    try:
+        result = toolbox.execute("run_tests", {"mode": mode})
+        if result.strip() == "This project has no PlayMode tests.":
+            mode = "EditMode"
+            result = toolbox.execute("run_tests", {"mode": mode})
+    except Exception:  # noqa: BLE001 - the episode must still start
+        logger.exception("run_tests before the first turn failed")
+        result = ""
+    record = {
+        "mode": mode,
+        "sec": round(time.monotonic() - started, 1),
+        "chars": len(result),
+        "shown": bool(result.strip()) and not result.startswith("ERROR"),
+    }
+    if not record["shown"]:
+        return instruction, record
+    header = PRETEST_HEADER.replace("PlayMode", mode)
+    return f"{instruction.rstrip()}\n\n{header}\n{result.rstrip()}\n", record
 
 
 def unity_instruction(task: dict[str, Any]) -> str:

@@ -435,6 +435,10 @@ def _create_agent(config: EvalConfig, leaf_config: LeafConfig) -> LeafAgent:
                 rest_every_min=config.model.rest_every_min,
                 rest_min=config.model.rest_min,
                 retry_thinking_cutoff=config.model.retry_thinking_cutoff,
+                max_thinking_cutoffs=config.model.max_thinking_cutoffs,
+                abort_thinking_loop=config.model.abort_thinking_loop,
+                thinking_budget_chars=config.model.thinking_budget_chars,
+                repeat_abort_as_cut=config.model.repeat_abort_as_cut,
             ),
         )
     return LeafAgent(leaf_config)
