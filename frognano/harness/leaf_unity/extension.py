@@ -97,9 +97,14 @@ class LeafExtension:
                 feedback=unity.feedback,
                 localize_top_k=unity.localize_top_k,
                 tool_repair=getattr(unity, "tool_repair", False),
+                error_hints=getattr(unity, "error_hints", False),
+                consistency=getattr(unity, "consistency", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
+            # The bug report only (its first paragraph): the rest of the instruction is the
+            # same boilerplate for every task.
+            self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
             self._tests_before = tests_digest(self.session.workspace)
             if unity.pretest:
                 instruction, self.pretest = with_pretest(instruction, self.toolbox)
@@ -114,6 +119,7 @@ class LeafExtension:
             fixation_note=getattr(self.config.unity, "fixation_note", False),
             read_outline=getattr(self.config.unity, "read_outline", False),
             test_reminder=getattr(self.config.unity, "test_reminder", False),
+            read_annotations=getattr(self.config.unity, "read_annotations", False),
         )
         return self.env
 
@@ -172,6 +178,20 @@ class LeafExtension:
         if self.toolbox is not None and getattr(self.toolbox, "tool_repair", False):
             # manage_prefabs calls repaired or annotated, by kind (prefab_fields.py).
             trajectory["leaf_extension"]["tool_repairs"] = dict(self.toolbox.repairs)
+        if self.toolbox is not None and getattr(self.toolbox, "error_hints", False):
+            # Failed manage_* calls that got a v4 hint, by kind (error_hints.py).
+            trajectory["leaf_extension"]["error_hints"] = dict(self.toolbox.hints)
+        if self.toolbox is not None and getattr(self.toolbox, "consistency", False):
+            # Test runs that showed the v4 checks, and the findings shown by kind
+            # (consistency.py).
+            trajectory["leaf_extension"]["consistency"] = {
+                "runs": self.toolbox.check_runs,
+                "findings": dict(self.toolbox.checks),
+                "edit_ref_notes": getattr(self.env, "ref_checks", 0) if self.env is not None else 0,
+            }
+        if self.env is not None and getattr(self.env, "read_annotations", False):
+            # Read observations annotated, and lines annotated (consistency.annotate_read).
+            trajectory["leaf_extension"]["read_annotations"] = dict(self.env.read_notes)
         if self.env is not None and getattr(self.env, "fixation", None) is not None:
             # Fixation notes shown and their targets (fixation.py).
             trajectory["leaf_extension"]["fixation_notes"] = sorted(self.env.fixation.fired_for)

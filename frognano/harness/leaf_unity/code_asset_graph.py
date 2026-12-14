@@ -502,8 +502,13 @@ class CodeAssetGraph:
         *,
         open_scene: str | None = None,
         sqlite_path: Path | str = ":memory:",
+        shared_anomalies: bool = False,
     ) -> None:
         self.project = Path(project)
+        # v4 P1 (unity.consistency): an "anomaly" that most objects of the same name stem
+        # share is the project's norm, not a fault; its score is dropped.
+        self.shared_anomalies = bool(shared_anomalies)
+        self._stem_counts: Counter[str] = Counter()
         self.open_scene = (
             open_scene.replace("\\", "/").lstrip("/") if open_scene else None
         )
@@ -641,6 +646,8 @@ class CodeAssetGraph:
                 self._add_edge(src_fid, dst_id, "REFERENCES_ASSET", 0.9)
 
         self._compute_cohort_anomalies()
+        if self.shared_anomalies:
+            self._discount_shared_anomalies()
         self._compute_idf()
         self._flush_sqlite()
 
@@ -1020,6 +1027,7 @@ class CodeAssetGraph:
                 m_name = re.search(r"(?m)^  m_Name: (.*)$", doc.text)
                 go_names[doc.file_id] = m_name.group(1).strip() if m_name else ""
                 go_components[doc.file_id] = _COMPONENT_REF_RE.findall(doc.text)
+                self._stem_counts[_name_stem(go_names[doc.file_id])] += 1
 
         # Pre-scan collider trigger states and component counts per GameObject
         go_collider_triggers: dict[str, list[str]] = defaultdict(list)
@@ -1525,6 +1533,31 @@ class CodeAssetGraph:
                         f"{node.anomaly_why}; {note}" if node.anomaly_why else note
                     )
 
+    def _discount_shared_anomalies(self) -> None:
+        """v4 P1: drop the anomaly score of a value most peers share. Peers are the
+        objects of the same name stem ("Chest Big", "Chest Big (2)", ...); a flagged
+        (component, field, value) or GameObject reason found on at least 3 of them and on
+        at least half is their norm (every big chest has m_RandomForceYMinimum equal to
+        m_RandomForceYMaximum)."""
+        groups: dict[tuple[str, str, str, str], list[_Node]] = defaultdict(list)
+        for node in self.nodes.values():
+            if node.kind != "asset" or node.anomaly <= 0 or not node.object_name:
+                continue
+            if node.subkind == "game_object":
+                signature = node.anomaly_why
+            elif node.subkind in ("asset_field", "component", "scene_override"):
+                signature = node.value or ""
+            else:
+                continue
+            key = (_name_stem(node.object_name), node.component or "", node.field or "", signature)
+            groups[key].append(node)
+        for (stem, _component, _field, _signature), members in groups.items():
+            peers = self._stem_counts.get(stem, 0)
+            if len(members) >= 3 and peers and len(members) >= 0.5 * peers:
+                for node in members:
+                    node.anomaly = 0.0
+                    node.anomaly_why = ""
+
     def _compute_idf(self) -> None:
         df: Counter[str] = Counter()
         total = max(len(self.nodes), 1)
@@ -1976,6 +2009,11 @@ def _select_top_k(
         if top_code is not None:
             selected = [*selected[: k - 1], top_code]
     return selected
+
+
+def _name_stem(name: str) -> str:
+    """"Water (18)" -> "Water": Unity's suffix for duplicated objects removed."""
+    return re.sub(r"\s*\(\d+\)$", "", name or "").strip()
 
 
 def _strip_cs_comments(source: str) -> str:

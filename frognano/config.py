@@ -357,6 +357,23 @@ class UnityConfig:
     # v3 M3b: after three project changes in a row without run_tests, say so
     # (fixation.py, UntestedChangeReminder).
     test_reminder: bool = False
+    # v4 P2 (2026-12-14): repair hints for the manage_* errors the exam saw most,
+    # which tool_repair does not match: a reference value Unity cannot convert,
+    # an object manage_components cannot find in the open scene (it lives in a
+    # prefab), a component or object path given as a type, a component missing
+    # on the target, a call that fails argument validation (error_hints.py).
+    # Separate from tool_repair so that the exam's A2 settings keep their meaning.
+    error_hints: bool = False
+    # v4 P1/P3/P4 (2026-12-14): under a failing test run, checks of the project
+    # against itself (consistency.py): the exception's first project frame and the
+    # empty fields on that line, the objects a failure names compared with their
+    # peers, a named asset left out of its siblings' list, layer and tag names the
+    # TagManager does not define, events nothing raises, dangling fileIDs. The
+    # Unity-format frame also seeds F4.
+    consistency: bool = False
+    # v4 P4: Reads of Unity YAML show each GUID's asset file and each m_Layer's
+    # name; Reads of C# flag a layer or tag name the TagManager does not define.
+    read_annotations: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -399,6 +416,9 @@ class UnityConfig:
             tool_repair=bool(value.get("tool_repair", False)),
             read_outline=bool(value.get("read_outline", False)),
             test_reminder=bool(value.get("test_reminder", False)),
+            error_hints=bool(value.get("error_hints", False)),
+            consistency=bool(value.get("consistency", False)),
+            read_annotations=bool(value.get("read_annotations", False)),
         )
         for name in (
             "start_timeout_sec",

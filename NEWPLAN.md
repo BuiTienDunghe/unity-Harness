@@ -273,3 +273,95 @@ không chạy thêm Unity được.
   - ví dụ trajectory;
   - giới hạn.
 - Dữ liệu: trajectory, kết quả chấm, các script phân tích.
+
+## 10. v4 (từ 14/12): phát triển tiếp sau kỳ thi
+
+Chủ dự án (14/12): "tôi muốn phát triển, đừng quan tâm đến ngày, báo cáo là việc của tôi". Nhánh `BTD-v4`, worktree
+`unity-Harness-v4`, tách từ `BTD` ở `769c056`. Danh sách cải tiến P1–P8 và bằng chứng: `docs/reports/exam-analysis-2026-12-14.md`.
+
+**Luật của v4:**
+- Mỗi cải tiến là một tuỳ chọn mới trong `unity.*`, mặc định tắt. Không đổi ý nghĩa của các tuỳ chọn cũ (`tool_repair`, …),
+  để cấu hình A2 của kỳ thi vẫn chạy lại đúng như cũ (seed 2, so sánh).
+- 30 task test và 5 task giữ riêng đã "dùng rồi": các cải tiến lấy từ lỗi trên chúng, nên không được dùng chúng để đo v4.
+  Cần (a) task dev mới có đúng các dạng lỗi P1–P7 nhắm tới (tham chiếu, thiếu component, object nằm trong prefab, tên
+  layer, danh sách GUID), và (b) một bộ giữ riêng mới, kiểm bằng gate và khoá mã băm **trước** lần chạy model đầu tiên của v4.
+  Sinh task và chạy model chỉ khi chủ dự án đồng ý.
+- Kiểm offline trước (phát lại log kỳ thi, unit test), rồi kiểm cơ chế trong Unity thật bằng lời gọi tool có kịch bản
+  (không model), rồi mới chạy model.
+
+**Thứ tự:** P2 (gợi ý khi tool lỗi) → P4 (GUID ra đường dẫn, tên layer/tag) → P3 (frame đầu của exception) → P6 (bế tắc)
+→ P1 (thứ hạng F4) → P5 (tự chạy test, so sánh test trượt) → P7 (hàm gọi ngầm).
+
+**Chỉ số cho P2:** tỉ lệ lời gọi `manage_*` lỗi mà lời gọi `manage_*` kế tiếp thành công. Mốc từ log kỳ thi: Qwen A2 19/49
+(39 %), Frog A2 8/16 (50 %), A1 8/12 ở cả hai model (67 %, ít lỗi hơn vì ít dùng `manage_*`).
+
+### 10.1 Một lượt cải tiến rồi chạy 1 seed (14/12)
+
+Chủ dự án (14/12): "hãy phân tích về hướng cải tiến tốt nhất rồi chạy 1 seed thôi. cải tiến 1 lượt rồi chạy, ta có nhiều
+thời gian để cải tiến nhưng ít thời gian để chạy".
+
+**Hướng chọn.** 19/19 episode A2 trượt đều chết vì không tới được chỗ lỗi (F4 trúng top 5 ở 13/30 task, offline), trong khi
+chính project chứa đủ dữ liệu để chỉ ra chỗ đó. Bài học từ pretest: thông tin đặt sẵn ở bước 0, ngay trong kết quả tool,
+thì model dùng; lời nhắc thì model bỏ qua. Vì vậy v4 dồn vào **kiểm project với chính nó**, hiện ngay dưới kết quả
+`run_tests` (pretest cũng vậy), thay vì thêm lời nhắc. P6, P7 (lời nhắc) và P5 (tốn 25–60 s Unity mỗi lần) hoãn.
+
+**Đã làm** (`frognano/harness/leaf_unity/consistency.py`; cờ mới, mặc định tắt; cấu hình `configs/v4-full.yaml`):
+
+| Cờ | Nội dung | Nhắm vào |
+|---|---|---|
+| `error_hints` (P2) | Gợi ý cho lời gọi `manage_*` lỗi mà `tool_repair` bỏ qua | 94/95 lời gọi lỗi trong kỳ thi có gợi ý (trước: 4/95) |
+| `consistency` (P1, P3, P4) | Mục "Checks of the project against itself" trên danh sách F4 khi có test trượt: frame đầu của exception (định dạng Unity `(at Assets/...:N)`, v1 không đọc được) cùng trường rỗng trên dòng đó; object được nêu tên trong lỗi so với các object cùng tên gốc và cùng script (cờ, tag, layer, component, tham chiếu khác ≥80 % đồng loại, ≥3 đồng loại); asset được nêu tên bị thiếu khỏi danh sách nơi các asset anh em có mặt (kèm dòng cần thêm); tên layer/tag trong C# và YAML mà TagManager không định nghĩa; tên tham số/state Animator không controller nào có; event có người nghe mà không ai phát; method của lớp con thiếu lời gọi mà các lớp anh em đều có (chỉ hiện khi khớp từ của báo lỗi); fileID treo. Thêm: frame Unity làm seed cho F4; F4 bỏ điểm "bất thường" mà phần lớn object cùng tên gốc đều có; sau Edit/Write một file YAML, báo tham chiếu mới trỏ vào hư không | 9/10 task Qwen A2 trượt |
+| `read_annotations` (P4) | Read file YAML: tên file của mỗi GUID, tên của mỗi `m_Layer`; Read file C#: chú thích dòng dùng tên layer/tag không tồn tại | `a4-generation-list`, `m-list-saw`, `cc-ground-layer` |
+
+**Kiểm offline** (`phase0/runs/v4-consistency-2026-12-14/`; *trong mẫu*: luật được viết khi đã xem lỗi của 30 task này):
+
+| | 30 task test | 12 task dev | project sạch |
+|---|---|---|---|
+| Mục kiểm đặt chỗ lỗi ở dòng 1 | **22** (asset 17/18, code 5/12) | 0 (lỗi giá trị A2/A3, ngoài phạm vi) | không có dòng nào |
+| F4 v1: fine_hit@1 / @5 | 8 / 13 | 7 / 9 | |
+| F4 v4: fine_hit@1 / @5 | 10 / 13 | 7 / 9 (không lùi) | |
+| Mục kiểm dòng 1 **hoặc** F4 v4 top 5 | 25 | | |
+| Dòng sai hướng (cũng hiện trên project sạch) | 0 | 0 (không dòng nào) | |
+
+Probe Unity có kịch bản, không model (`phase0/runs/v4-probe-consistency-2026-12-14/`): pretest thật hiện frame và mục kiểm
+trên danh sách F4; Read `GroundCheck.cs` và `Generation Settings.asset` có chú thích; Edit chèn fileID sai bị báo ngay.
+Read có chú thích ở 32 % lần Read của kỳ thi, thêm khoảng 100 ký tự mỗi lần. Unit test: `tests/test_consistency.py`
+(18), `tests/test_error_hints.py` (9); bộ test đầy đủ không có lỗi mới (71 lỗi môi trường Windows có sẵn ở `BTD`).
+
+**Chỉ số cơ chế cho lần chạy** (đặt trước khi chạy):
+- Kết quả: số task giải được (reward và lời giải sạch) so với A2 của kỳ thi trên cùng task, McNemar chính xác.
+- Định vị: `fine_hit@5` của chỗ agent sửa; số episode có mục kiểm ở pretest (`leaf_extension.consistency.runs > 0`) và
+  trong đó số episode agent sửa đúng chỗ mục kiểm nêu.
+- Chuyển hoá: trong các task mục kiểm trúng ở dòng 1, tỉ lệ giải được (đo việc model dùng thông tin, tách khỏi việc tìm ra nó).
+- P2: tỉ lệ lời gọi `manage_*` lỗi mà lời gọi kế tiếp thành công (mốc Qwen A2 39 %).
+- Chi phí: số lượt trung bình, ngữ cảnh đỉnh, thời gian mỗi episode (mục kiểm tốn 1–2 s mỗi lần chạy test).
+
+**Lần chạy (14/12).** Theo lời chủ dự án ("chạy 1 seed thôi", ít thời gian chạy): một seed, Qwen3.5-4B, `configs/v4-full.yaml`,
+F4, nhánh vòng lặp rescue, trên **30 task test của kỳ thi**, so với seed A2 của kỳ thi (`ex/q-a2`). Đây là đo **trong mẫu**:
+luật v4 được viết sau khi đọc lỗi trên chính 30 task này, nên kết quả cho biết model có dùng được thông tin mới hay không
+(chuyển hoá), chứ không cho biết v4 tổng quát hoá. Bộ task mới và FrogNano để sau, nếu chủ dự án muốn. Script:
+`phase0/runs/v4-run-2026-12-14/run-v4.sh` (smoke 2 task trước, rồi 30 task; harness chưa commit nên diff và file mới được
+lưu cạnh log trước khi chạy; không sửa worktree khi đang chạy). Ngưỡng GPU 80 °C như kỳ thi.
+
+**Kết quả (14/12, 10:47–12:29, `ex/q-v4`; bảng đầy đủ `phase0/runs/v4-run-2026-12-14/compare-v4.md`).** Trong mẫu.
+
+| Qwen3.5-4B, 30 task test, 1 seed | A1 | A2 (kỳ thi) | **V4** |
+|---|---|---|---|
+| Giải (reward 1) | 14 | 20 | **26** |
+| Lời giải sạch | 14 | 19 | **24** |
+| Số lượt trung bình / đến khi giải (trung vị) | 32,5 / 18 | 30,5 / 19 | **23,8 / 13** |
+| Ngữ cảnh đỉnh (trung vị) | 47,6k | 27,2k | **21,1k** |
+| Agent sửa đúng chỗ (fine_hit@5) | 10 | 17 | **21** |
+| `manage_*` lỗi rồi gọi kế tiếp thành công (P2) | | 19/49 (39 %) | **11/18 (61 %)** |
+
+- V4 so với A2, McNemar chính xác: theo giải 6/0, p = 0,031; theo lời giải sạch 6/1, p = 0,125. V4 so với A1: 12/0.
+- Sáu task chuyển sang giải: `a4-generation-list`, `cc-ground-layer`, `m-list-saw` (ba task trong kỳ thi không nhánh nào giải), `a5-ground-tag` (kỳ thi: chỉ Frog A2 giải), `c3-reset-event` (có hồi quy; kỳ thi: A1 của Qwen giải, báo cáo kỳ thi xếp là nhiễu lấy mẫu), `c3-score-event` (mục kiểm offline không trúng task này: chưa giải thích được, coi như may). Không task nào A2 giải mà V4 trượt; `c3-terrain-reset` vẫn giải nhưng thêm hồi quy (model chỉ sửa `TerrainGenerator.cs`, đúng file mục kiểm nêu; hồi quy do bản sửa của nó).
+- Phần quy được cho v4: trong 22 task mục kiểm (offline) đặt chỗ lỗi ở dòng 1, A2 giải 13, V4 giải 18; 8 task còn lại: 7 và 8.
+- Lần sửa đầu tiên nằm trong file mà dòng đầu của mục kiểm nêu: 18/22 episode có mục kiểm ở pretest; 4 episode còn lại (đều giải được) sửa lần đầu bằng `manage_components` theo tên object, không có đường dẫn file để so.
+- Thời gian mỗi episode: trung vị 344 s (A2 kỳ thi 444 s), trung bình 415 s (542 s). Không episode nào chạy lại lần 2 (A2 kỳ thi: 1, `a1-groundcheck-ref`).
+- Bốn task còn trượt:
+  - `a4-water-trigger`, `m-chest-water`, `m-start-water-coin`: model tới đúng object nhưng **không sửa được đúng chỗ**: Edit `m_IsTrigger: 0` khớp 14–99 chỗ nên model dùng `replace_all` và làm hỏng file; hoặc không đặt được tham chiếu tới component trong cùng prefab (fileID cục bộ).
+  - `a1-groundcheck-ref`: model không đụng tới prefab; nó chỉ thêm kiểm tra null trong `RedCharacter.cs` (đúng kiểu "near miss" của task). Mục kiểm nêu trường đang rỗng nhưng không nêu giá trị nên đặt (object `Ground Check` trong cùng prefab).
+  - Hướng của lượt sau: đưa lời gọi sửa đúng một object (và ứng viên cho trường tham chiếu rỗng), chặn `replace_all` hàng loạt trên YAML.
+- Nhiễu đã thấy: dòng `EndScreen.Start ... does not call Find()` hiện ở `c3-reset-event` (thông báo lỗi sau khi sửa có "end screen"). Model không sửa file UI nào (chỉ `GameManager.cs`); 3 hồi quy `Terrain_StaysAhead` đến từ bản sửa `GameManager.cs` của nó.
+- 30/30 pretest hiện đủ, không episode nào lỗi hạ tầng. Baseline: A2 kỳ thi chạy ở `1735579`; v4 tách từ `769c056`, chỉ khác ở phần sửa bộ chấm (`evaluator.py`, `grading.py`, `run_matrix.py`) cộng các cờ v4. Không có chạy FrogNano và không có bộ task mới: kết quả này chưa nói gì về tổng quát hoá.

@@ -36,6 +36,7 @@ from frognano.harness.leaf_unity.edit_feedback import edit_note
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.consistency import annotate_read, edit_check, strip_annotations
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.value_notes import (
@@ -56,6 +57,10 @@ TESTS_READ_ONLY = (
     f"ERROR: {TESTS_FOLDER} is read-only in this task: the tests must not be "
     "modified. Change the game instead."
 )
+
+
+# Edit and Write arguments that may hold text copied from a Read (unity.read_annotations).
+_COPIED_KEYS = ("old_string", "new_string", "content")
 
 
 def under_tests(path: Any, repo_path: str) -> bool:
@@ -209,6 +214,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         fixation_note: bool = False,
         read_outline: bool = False,
         test_reminder: bool = False,
+        read_annotations: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
@@ -228,6 +234,11 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.read_outlines = 0
         # v3 M3b: a reminder after three changes in a row without a test run.
         self.test_reminder = UntestedChangeReminder() if test_reminder else None
+        # v4 P4: Reads annotated with asset paths, layer names, undefined names.
+        self.read_annotations = bool(read_annotations) and toolbox is not None
+        self.read_notes = {"reads": 0, "lines": 0}
+        # v4: Edits of prefabs, scenes and assets that left a dangling reference.
+        self.ref_checks = 0
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -252,8 +263,19 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                     observation, "prefab", lambda: self._prefab_note(arguments)
                 )
         else:
+            if self.read_annotations and name in ("Edit", "Write") and isinstance(arguments, dict):
+                # Text copied from an annotated Read: the notes are not in the file.
+                cleaned = {
+                    key: strip_annotations(value) if key in _COPIED_KEYS and isinstance(value, str) else value
+                    for key, value in arguments.items()
+                }
+                if cleaned != arguments:
+                    self.read_notes["stripped"] = self.read_notes.get("stripped", 0) + 1
+                    arguments = cleaned
             target = self._edit_target(name, arguments)
             before = _read_text(target)
+            ref_target = self._ref_check_target(name, arguments)
+            ref_before = _read_text(ref_target)
             code_file = self._code_file(name, arguments)
             code_before = _read_text(code_file)
             reindent = self._reindent(name, arguments)
@@ -274,8 +296,15 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 observation = self._with_edit_note(
                     observation, before, _read_text(target), arguments
                 )
+            outlined = False
             if name == "Read" and self.read_outline:
+                shown = observation
                 observation = self._outlined(arguments, observation)
+                outlined = observation is not shown
+            if name == "Read" and self.read_annotations and not outlined:
+                observation = self._annotated(observation)
+            if ref_target is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
+                observation = self._with_ref_check(observation, ref_target, ref_before or "")
             if code_file is not None and observation.lstrip().startswith(
                 ("Edited ", "Wrote ")
             ):
@@ -342,6 +371,43 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             return observation
         self.read_outlines += 1
         return outline
+
+    def _annotated(self, observation: str) -> str:
+        """v4 P4: a Read with GUIDs, layers and undefined layer/tag names explained."""
+        if self.toolbox is None or not hasattr(self.toolbox, "project_model"):
+            return observation
+        try:
+            annotated, lines = annotate_read(self.toolbox.project_model(), observation)
+        except Exception:  # an adjustment must never break the episode
+            return observation
+        if lines:
+            self.read_notes["reads"] += 1
+            self.read_notes["lines"] += lines
+        return annotated
+
+    def _ref_check_target(self, name: str, arguments: Any) -> Path | None:
+        """v4 (unity.consistency): the prefab, scene or asset an Edit or Write changes."""
+        if name not in ("Edit", "Write") or not isinstance(arguments, dict):
+            return None
+        if not getattr(self.toolbox, "consistency", False):
+            return None
+        host = self._host_file(arguments)
+        if host is None or host.suffix not in (".prefab", ".unity", ".asset"):
+            return None
+        return host
+
+    def _with_ref_check(self, observation: str, host: Path, before: str) -> str:
+        """A note when the edit left a reference pointing at nothing (consistency.edit_check)."""
+        try:
+            project = self._project()
+            rel = host.resolve().relative_to(project.resolve()).as_posix()
+            note = edit_check(self.toolbox.project_model(), rel, before, _read_text(host) or "")
+        except Exception:  # a hint must never break the episode
+            return observation
+        if not note:
+            return observation
+        self.ref_checks += 1
+        return f"{observation.rstrip()}\n{note}"
 
     def _code_file(self, name: str, arguments: Any) -> Path | None:
         """The host C# file an Edit or Write changes, when value notes are on."""

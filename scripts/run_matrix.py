@@ -402,7 +402,7 @@ def main() -> None:
                 "output_dir": str(cell.output_dir),
             }
             # v2 options only when on, so plan files (and resumes) of earlier runs match.
-            for name in ("edit_reindent", "pretest", "value_notes", "fixation_note", "tool_repair", "read_outline", "test_reminder"):
+            for name in ("edit_reindent", "pretest", "value_notes", "fixation_note", "tool_repair", "read_outline", "test_reminder", "error_hints", "consistency", "read_annotations"):
                 if getattr(cell.unity, name):
                     entry[name] = True
             if cell.model.repeat_abort_as_cut:

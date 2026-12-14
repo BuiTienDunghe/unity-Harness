@@ -1433,3 +1433,31 @@ def test_thinking_cutoffs_reach_the_trajectory(tmp_path, monkeypatch):
     extension.annotate(trajectory)
     extension.close()
     assert trajectory["leaf_extension"]["thinking_cutoffs"] == [record]
+
+
+def test_read_notes_are_stripped_from_edits_copied_from_a_read(monkeypatch):
+    toolbox, _ = _toolbox()
+    seen = []
+    monkeypatch.setattr(leaf_environment.LeafEnvironment, "_provision", lambda self: 0)
+    monkeypatch.setattr(
+        leaf_environment.LeafEnvironment,
+        "_execute",
+        lambda self, name, arguments: (seen.append(dict(arguments)) or "ran", 0),
+    )
+    runtime = SimpleNamespace(
+        task={"repo_path": "/app"},
+        logger=SimpleNamespace(warning=lambda *a, **k: None),
+        get_task_instruction=lambda: "Fix it.\n",
+    )
+    environment = ExtendedLeafEnvironment(runtime, toolbox=toolbox, read_annotations=True)
+    copied = '  const string L = "Grounds";  // [harness] no layer named "Grounds"'
+    environment.execute(
+        "Edit",
+        {"file_path": "/app/Assets/A.cs", "old_string": copied, "new_string": copied.replace("Grounds\";", "Ground\";")},
+    )
+    assert seen[-1]["old_string"] == '  const string L = "Grounds";'
+    assert seen[-1]["new_string"] == '  const string L = "Ground";'
+    assert environment.read_notes["stripped"] == 1
+    off = ExtendedLeafEnvironment(runtime, toolbox=toolbox)
+    off.execute("Edit", {"file_path": "/app/Assets/A.cs", "old_string": copied, "new_string": "x"})
+    assert seen[-1]["old_string"] == copied

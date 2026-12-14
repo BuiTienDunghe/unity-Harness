@@ -783,6 +783,9 @@ RUN_SETTING_KEYS = (
     "unity.tool_repair",
     "unity.read_outline",
     "unity.test_reminder",
+    "unity.error_hints",
+    "unity.consistency",
+    "unity.read_annotations",
     "model.repeat_abort_as_cut",
 )
 
