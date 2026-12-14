@@ -374,7 +374,7 @@ lưu cạnh log trước khi chạy; không sửa worktree khi đang chạy). Ng
 
 ### 10.3 Chạy v5, cả hai model (14/12 tối)
 
-- `configs/v5-full.yaml`, 1 seed mỗi model, 30 task test, trong mẫu; mức tạm dừng GPU 75 °C (80 °C để GPU nằm ở 83–85 °C, lượt đầu bị dừng lúc 17:20 và chạy lại). Kết quả: `phase0/runs/v5-round2-2026-12-14/v5-results.md`.
+- `configs/v5-full.yaml`, 1 seed mỗi model, 30 task test, trong mẫu; mức tạm dừng GPU 75 °C (80 °C để GPU nằm ở 83–85 °C, lượt đầu bị dừng lúc 17:20 và chạy lại). Kết quả: `phase0/runs/v5-round2-2026-12-14/v5-results.md`; bản trong repo, kèm bảng mọi phiên bản từ Leaf gốc: `docs/reports/harness-v4-v5-results-2026-12-14.md`.
 - Qwen: A2 20/19 → v4 26/24 → **v5 27/27**; bước TB 30,5 → 23,8 → 15,0; thời gian/episode (trung vị) 442 → 344 → 275 s. Frog: 21/20 → 28/27 → **29/28**; bước TB 35,8 → 28,5 → 18,7; 538 → 516 → 363 s. v5 vs v4 (giải): Qwen 4/3, Frog 2/1 (nhiễu 1 seed); v5 vs A2: p = 0,039 (Qwen), 0,021 (Frog).
 - Cả 6 task trượt ở v4 (Qwen 4, Frog 2) đều giải; 5 nhờ lệnh sửa trong mục kiểm, `a5-chest-event` của Frog do lấy mẫu. Mất: `c3-coin-collider` ở cả hai model (mồi F4 "duplicate BoxCollider2D" trên `Coin Rigidbody2D.prefab`, không do v5), Qwen `a4-generation-list` (chép nhầm fileID) và `a5-ground-tag` (vòng đọc 50 lượt, không sửa), Frog `a1-coin-extra-collider` có hồi quy.
 - Hướng lượt sau: mồi F4 component trùng mà script dùng cả hai; ghi chú sau Edit nêu fileID đúng; block_scan kèm Fix và ngắt vòng đọc; bộ task mới để đo tổng quát hoá.
