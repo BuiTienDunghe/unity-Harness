@@ -119,7 +119,12 @@ Số liệu lấy từ kỳ thi gọn ngày 13–14/12: 1 seed cho mỗi task, h
 | Task "dễ" (9) | 4 | 3 | 3 | 6 | 4 |
 
 - **Lỗi asset là nơi harness tạo khác biệt.** Leaf gốc không nhìn thấy dữ liệu Unity nên giải được 0/18. Thêm tool Unity, A1 lên 6–9. Thêm lớp agent, A2 lên 11–12.
-- **Nhãn độ khó không phản ánh độ khó với model.** Task "dễ" lại có tỉ lệ giải thấp nhất. Nhãn được đặt theo cách tiêm lỗi; một lỗi tiêm đơn giản vẫn có thể rất khó *định vị*. Khi sinh task lần sau, nên gán nhãn theo tỉ lệ giải thực tế.
+- **Nhãn độ khó không phản ánh độ khó với model.**
+  - Task "khó" lại được giải nhiều nhất: 19/20 ở A2 khi gộp hai model.
+  - "Dễ" và "trung bình" ngang nhau: 10/18 và 12/22. Riêng Qwen thì "dễ" thấp nhất (4/9); riêng FrogNano thì "trung bình" thấp nhất (5/11).
+  - Lý do: nhãn được đặt theo cách tiêm lỗi; một lỗi tiêm đơn giản vẫn có thể rất khó *định vị*. Khi sinh task lần sau, nên gán nhãn theo tỉ lệ giải thực tế.
+
+  *(Sửa ngày 14/12: bản trước viết rằng task "dễ" có tỉ lệ giải thấp nhất, nhưng điều đó chỉ đúng với Qwen.)*
 
 ### 3.2 Ma trận theo task
 
