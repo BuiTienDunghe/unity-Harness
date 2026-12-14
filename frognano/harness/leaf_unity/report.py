@@ -786,6 +786,11 @@ RUN_SETTING_KEYS = (
     "unity.error_hints",
     "unity.consistency",
     "unity.read_annotations",
+    "unity.yaml_edit_guard",
+    "unity.finding_fixes",
+    "unity.strict_checks",
+    "unity.new_failure_note",
+    "unity.pass_note",
     "model.repeat_abort_as_cut",
 )
 

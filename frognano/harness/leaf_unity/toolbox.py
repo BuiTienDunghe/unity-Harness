@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
-from frognano.harness.leaf_unity import consistency, error_hints
+from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
 from frognano.harness.leaf_unity.feedback import (
     FEEDBACK_CONDITIONS,
@@ -62,6 +62,8 @@ _READ_ONLY = frozenset(
     {"read_console", "find_gameobjects", "unity_reflect", "validate_script"}
 )
 _READ_ONLY_ACTIONS = frozenset({"get_info", "get_hierarchy", "list_groups"})
+# v5 (unity.new_failure_note): manage_* actions that change the project.
+_MUTATING_ACTIONS = frozenset({"modify_contents", "add", "remove", "set_property"})
 _COMPILE_ERROR = re.compile(r"error CS\d+")
 # Console lines that say nothing about the project: every batchmode Editor
 # started with -nographics logs the first; MCP for Unity prefixes all of its own
@@ -97,6 +99,10 @@ class UnityToolbox:
         tool_repair: bool = False,
         error_hints: bool = False,
         consistency: bool = False,
+        finding_fixes: bool = False,
+        strict_checks: bool = False,
+        new_failure_note: bool = False,
+        pass_note: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -122,6 +128,21 @@ class UnityToolbox:
         self.check_runs = 0
         self._model: consistency.ProjectModel | None = None
         self._clip_extra = 0
+        # v5 (edit_guidance.py): fixes in the checks' findings and the stricter checks
+        # (both need consistency); the agent's changes between full test runs and the
+        # failures that first appear after them; a note when every visible test passes.
+        self.finding_fixes = bool(finding_fixes) and self.consistency
+        self.strict_checks = bool(strict_checks) and self.consistency
+        self.fixes_shown = 0
+        self.changes = edit_guidance.ChangeLog() if new_failure_note else None
+        self.pass_note = bool(pass_note)
+        self.pass_notes = 0
+        self._full_run = False
+        # The agent's changes so far, and their number at the last full run that failed: the
+        # pass note needs a change after a failing run (never the pretest, never a run the
+        # agent's edits had nothing to do with).
+        self._changes_total = 0
+        self._changes_at_failure: int | None = None
         # The task's bug report, set by the extension: it decides which code-peer
         # findings are relevant.
         self.context = ""
@@ -134,6 +155,16 @@ class UnityToolbox:
         self._guids: GuidIndex | None = None
         self._graph: CodeAssetGraph | None = None
         self.localized_runs: list[dict[str, Any]] = []
+
+    @property
+    def tracks_changes(self) -> bool:
+        return self.changes is not None or self.pass_note
+
+    def note_change(self, description: str) -> None:
+        """v5: one change by the agent (Edit/Write from the environment, manage_* here)."""
+        self._changes_total += 1
+        if self.changes is not None:
+            self.changes.record(description)
 
     # --- lifecycle -------------------------------------------------------
 
@@ -199,6 +230,14 @@ class UnityToolbox:
         except Exception as exc:  # noqa: BLE001 - see the module docstring
             logger.warning("Unity tool %s failed", name, exc_info=True)
             observation = f"ERROR: Unity tool failed: {type(exc).__name__}: {exc}"
+        if (
+            self.tracks_changes
+            and name in ("manage_prefabs", "manage_components")
+            and isinstance(arguments, dict)
+            and str(arguments.get("action") or "") in _MUTATING_ACTIONS
+            and not observation.lstrip().startswith("ERROR")
+        ):
+            self.note_change(edit_guidance.describe_tool_change(name, arguments))
         # The checks' section (unity.consistency) comes on top of the usual budget, so
         # that it never pushes the failures or F4's list out.
         return _clip(self._localize(observation), _MAX_OBSERVATION + self._clip_extra)
@@ -223,7 +262,10 @@ class UnityToolbox:
                 )
                 for item in failed_items
             ]
-            findings = consistency.check(self.project_model(), failures, self.context)
+            findings = consistency.check(
+                self.project_model(), failures, self.context,
+                fixes=self.finding_fixes, strict=self.strict_checks,
+            )
             section = consistency.render(findings)
         except Exception:  # noqa: BLE001 - a hint must never break the episode
             logger.warning("consistency checks failed", exc_info=True)
@@ -233,6 +275,7 @@ class UnityToolbox:
             shown = section.count("\n- ")
             for finding in findings[:shown]:
                 self.checks[finding.kind] = self.checks.get(finding.kind, 0) + 1
+            self.fixes_shown += section.count(" Fix (")
         return section
 
     # --- tools -----------------------------------------------------------
@@ -254,6 +297,8 @@ class UnityToolbox:
         # cannot probe individual test names to reconstruct which test failed.
         if self.feedback != "F0" and isinstance(names, list) and names:
             request["test_names"] = [str(item) for item in names]
+        # v5 notes (new failures, all passing) look at runs of the whole mode only.
+        self._full_run = "test_names" not in request
         if mode == "PlayMode":
             request["init_timeout"] = 120000
         started = self._call("run_tests", request)
@@ -379,6 +424,10 @@ class UnityToolbox:
                 }
             )
         section = self._checks(failed_items) if self.feedback in ("F3", "F4") else ""
+        note = self._run_notes(failed_items, failed, total)
+        if note:
+            # v5: right under the failures, above the checks and F4's list.
+            section = f"{note}\n{section}" if section else note
         if section:
             # Above F4's ranked list: the checks are exact where they fire, and F4's list
             # is then labelled as the weaker evidence it is (it ranks by word overlap).
@@ -386,10 +435,45 @@ class UnityToolbox:
             if marker < 0:
                 rendered = f"{rendered.rstrip()}\n{section}"
             else:
-                rest = rendered[marker:].replace(_F4_HEADER, _F4_HEADER_AFTER_CHECKS, 1)
+                rest = rendered[marker:]
+                if section != note:
+                    rest = rest.replace(_F4_HEADER, _F4_HEADER_AFTER_CHECKS, 1)
                 rendered = f"{rendered[:marker]}\n{section}{rest}"
             self._clip_extra = len(section) + 1
         return rendered
+
+    def _run_notes(self, failed_items: list[dict[str, Any]], failed: int, total: int) -> str:
+        """v5: the new-failure note (unity.new_failure_note) and the all-pass note
+        (unity.pass_note), for a run of the whole mode; "" otherwise."""
+        if not self._full_run:
+            return ""
+        notes = []
+        if self.changes is not None:
+            try:
+                note = self.changes.after_run(
+                    [
+                        (
+                            str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1],
+                            str(item.get("message") or ""),
+                        )
+                        for item in failed_items
+                    ]
+                )
+            except Exception:  # noqa: BLE001 - a hint must never break the episode
+                note = ""
+            if note:
+                notes.append(note)
+        passing = total > 0 and failed == 0 and not failed_items
+        if not passing:
+            self._changes_at_failure = self._changes_total
+        elif (
+            self.pass_note
+            and self._changes_at_failure is not None
+            and self._changes_total > self._changes_at_failure
+        ):
+            self.pass_notes += 1
+            notes.append(edit_guidance.PASS_NOTE.format(total=total))
+        return "\n".join(notes)
 
     def _no_match(self, mode: str, names: list[str]) -> str:
         """A test_names filter that selected nothing: say so, and how names look."""

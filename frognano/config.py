@@ -374,6 +374,24 @@ class UnityConfig:
     # v4 P4: Reads of Unity YAML show each GUID's asset file and each m_Layer's
     # name; Reads of C# flag a layer or tag name the TagManager does not define.
     read_annotations: bool = False
+    # v5 (2026-12-14, after the v4 runs of both models; edit_guidance.py), each off by default:
+    # an Edit of a prefab or scene whose old_string occurs in several places is answered with
+    # what each place is (owner, component, whether it differs from its peers) and a ready Edit
+    # for one place; a replace_all that would mostly change places agreeing with their peers is
+    # refused once (sent again, it runs).
+    yaml_edit_guard: bool = False
+    # v5: a check finding about one field also gives the value to write (the peers' value, or
+    # the only object of the field's C# type in the same file) as a ready Edit. Needs consistency.
+    finding_fixes: bool = False
+    # v5: the checks show an object's further differences only at 95 % agreement, skip a
+    # prefab's own root when copies of the named object exist, and keep a code-peer finding
+    # only when its class shares a word with the bug report. Needs consistency.
+    strict_checks: bool = False
+    # v5: a full test run that shows a failure not seen in earlier runs (the pretest included)
+    # lists the agent's changes since the previous run.
+    new_failure_note: bool = False
+    # v5: a full test run where every visible test passes says so and asks to finish.
+    pass_note: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -419,6 +437,11 @@ class UnityConfig:
             error_hints=bool(value.get("error_hints", False)),
             consistency=bool(value.get("consistency", False)),
             read_annotations=bool(value.get("read_annotations", False)),
+            yaml_edit_guard=bool(value.get("yaml_edit_guard", False)),
+            finding_fixes=bool(value.get("finding_fixes", False)),
+            strict_checks=bool(value.get("strict_checks", False)),
+            new_failure_note=bool(value.get("new_failure_note", False)),
+            pass_note=bool(value.get("pass_note", False)),
         )
         for name in (
             "start_timeout_sec",

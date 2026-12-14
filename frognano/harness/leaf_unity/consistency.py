@@ -565,10 +565,18 @@ def named_entities(
 # --- checks ---------------------------------------------------------------------------
 
 
-def check(model: ProjectModel, failures: list[Failure], context: str = "") -> list[Finding]:
+def check(
+    model: ProjectModel, failures: list[Failure], context: str = "", *, fixes: bool = False, strict: bool = False
+) -> list[Finding]:
     """The findings for these failures, most specific first. `context` is the bug report:
     a code-peer finding (a method or subscriber unlike its siblings) is kept only when its
-    class, method or call shares a word with the report or the failures."""
+    class, method or call shares a word with the report or the failures.
+
+    v5 (both off by default): `fixes` (unity.finding_fixes) adds to a field finding the value
+    to write and a ready Edit (edit_guidance.fix_for); `strict` (unity.strict_checks) shows an
+    object's further differences only at 95 % agreement, leaves out a prefab's own root when
+    copies of the named object exist elsewhere, and keeps a code-peer finding only when its
+    class shares a word with the bug report itself."""
     findings: list[Finding] = []
     peers: Peers | None = None
 
@@ -579,8 +587,8 @@ def check(model: ProjectModel, failures: list[Failure], context: str = "") -> li
         return peers
 
     for run in (
-        lambda: _exception_frames(model, failures, get_peers),
-        lambda: _named_objects(model, failures, get_peers),
+        lambda: _exception_frames(model, failures, get_peers, fixes=fixes),
+        lambda: _named_objects(model, failures, get_peers, fixes=fixes, strict=strict),
         lambda: _name_tables(model),
         lambda: _events(model),
         lambda: _override_peers(model),
@@ -603,6 +611,14 @@ def check(model: ProjectModel, failures: list[Failure], context: str = "") -> li
         )
     )
     findings = [f for f in findings if _relevant(f.subject, words)]
+    if strict:
+        # "EndScreen.Start does not call Find()" under a failure that mentions the end screen:
+        # the class must be one the bug report itself is about.
+        report = set(tokenize_identifier(context))
+        findings = [
+            f for f in findings
+            if not f.subject or set(tokenize_identifier(f.subject.split("|", 1)[0])) & report
+        ]
     unique: list[Finding] = []
     for item in sorted(findings, key=lambda f: f.priority):
         if all(item.text != other.text for other in unique):
@@ -630,7 +646,9 @@ def render(findings: list[Finding]) -> str:
     return "\n".join(lines)
 
 
-def _exception_frames(model: ProjectModel, failures: list[Failure], get_peers: Any) -> list[Finding]:
+def _exception_frames(
+    model: ProjectModel, failures: list[Failure], get_peers: Any, *, fixes: bool = False
+) -> list[Finding]:
     out: list[Finding] = []
     seen: set[tuple[str, int]] = set()
     for failure in failures:
@@ -655,6 +673,7 @@ def _exception_frames(model: ProjectModel, failures: list[Failure], get_peers: A
             text += f": `{code[:160]}`"
         cls = Path(rel).stem
         empty = []
+        fix = ""
         if code:
             used = set(re.findall(r"\b([A-Za-z_]\w*)\b", code))
             for obj, comp in get_peers().by_class.get(cls, []):
@@ -665,13 +684,42 @@ def _exception_frames(model: ProjectModel, failures: list[Failure], get_peers: A
                             f"{name} is {_shown(value[0], model.guids)} on {cls} of "
                             f"'{obj.path}' in {obj.file}:{value[2]}"
                         )
+                        if fixes and not fix:
+                            fix = _fix(model, get_peers(), obj, comp, name)
         if empty:
             text += ". On that line " + "; ".join(empty[:3])
-        out.append(Finding("exception_frame", 0, text + "."))
+        text += "."
+        if fix and len(empty) == 1:
+            text += f" {fix}"
+        out.append(Finding("exception_frame", 0, text))
     return out
 
 
-def _named_objects(model: ProjectModel, failures: list[Failure], get_peers: Any) -> list[Finding]:
+def _fix(model: ProjectModel, peers: Peers, obj: Obj, comp: Comp | None, field_name: str) -> str:
+    """v5 (unity.finding_fixes): the value to write and a ready Edit, or ""."""
+    from frognano.harness.leaf_unity import edit_guidance  # it imports this module
+
+    try:
+        return edit_guidance.fix_for(model, peers, obj, comp, field_name) or ""
+    except Exception:  # noqa: BLE001 - a hint must never break the episode
+        return ""
+
+
+def _diff_part(obj: Obj, diff: Diff) -> tuple[Comp | None, str] | None:
+    """The component (None for a GameObject flag) and field a Diff is about; None for a
+    component count."""
+    if diff.what.endswith(" count"):
+        return None
+    if diff.what in obj.attrs:
+        return None, diff.what
+    ctype, _, name = diff.what.partition(".")
+    comp = next((c for c in obj.comps if c.type == ctype and c.fields.get(name, ("", "", -1))[2] == diff.line), None)
+    return (comp, name) if comp is not None else None
+
+
+def _named_objects(
+    model: ProjectModel, failures: list[Failure], get_peers: Any, *, fixes: bool = False, strict: bool = False
+) -> list[Finding]:
     objects, blocks, missing = named_entities(failures)
     out: list[Finding] = []
     if not (objects or blocks or missing):
@@ -689,9 +737,17 @@ def _named_objects(model: ProjectModel, failures: list[Failure], get_peers: Any)
             if in_block:
                 candidates = in_block
                 named_blocks.add(block)
+        if strict:
+            # The root of the object's own prefab (Water.prefab's 'Water') is the template, not
+            # the copy a failing level uses, when copies exist elsewhere.
+            copies = [o for o in candidates if not (Path(o.file).stem == o.name and "/" not in o.path)]
+            if copies:
+                candidates = copies
         scored = []
         for obj in candidates[:40]:
             diffs = peers.diffs(obj, model.guids)
+            if strict and len(diffs) > 1:
+                diffs = diffs[:1] + [d for d in diffs[1:] if d.agree >= 0.95 * d.total]
             scored.append((-len(diffs), obj.file, obj, diffs))
         scored.sort(key=lambda item: (item[0], item[1]))
         shown_any = False
@@ -703,7 +759,14 @@ def _named_objects(model: ProjectModel, failures: list[Failure], get_peers: Any)
                 f"'{obj.path}' ({obj.file}:{obj.line}) differs from its peers: "
                 + "; ".join(_diff_text(d, model.guids) for d in diffs[:3])
             )
-            out.append(Finding("named_object", 1, text + "."))
+            text += "."
+            if fixes:
+                for diff in diffs[:1]:
+                    part = _diff_part(obj, diff)
+                    fix = _fix(model, peers, obj, part[0], part[1]) if part else ""
+                    if fix:
+                        text += f" {fix}"
+            out.append(Finding("named_object", 1, text))
         # A named object like its peers gets no line: "matches its peers" would read as "this
         # object is fine", which is wrong for a value its peers legitimately vary in.
         del shown_any
@@ -850,10 +913,13 @@ def _entry_like_siblings(
     return f"`- {{fileID: {ids[0]}, guid: {guid}, type: {type_ids.pop()}}}` (its {kind.split(':')[-1]})."
 
 
-def edit_check(model: ProjectModel, rel: str, before: str, after: str) -> str:
+def edit_check(model: ProjectModel, rel: str, before: str, after: str, *, fixes: bool = False) -> str:
     """References an Edit or Write of a prefab, scene or .asset left pointing at nothing:
     a local fileID the file does not have, a GUID no asset has, or a fileID the referenced
-    prefab or asset does not contain. Only what the edit added; "" when nothing."""
+    prefab or asset does not contain. Only what the edit added; "" when nothing.
+
+    v5 (`fixes`, unity.finding_fixes): a local fileID that is an object of another prefab or
+    asset is named, with the reference written the way another file is referred to."""
     if Path(rel).suffix not in _TEXT_ASSETS:
         return ""
     old = set(_broken(model, before))
@@ -861,9 +927,28 @@ def edit_check(model: ProjectModel, rel: str, before: str, after: str) -> str:
     if not new:
         return ""
     rows = []
-    for _key, number, reason in new[:3]:
+    for key, number, reason in new[:3]:
+        if fixes and key[0] == "local":
+            reason += _elsewhere(model, key[1], rel)
         rows.append(f"line {number}: {reason}")
     return f"{MARK} After this edit {rel} has a reference that points at nothing: " + "; ".join(rows) + "."
+
+
+def _elsewhere(model: ProjectModel, fid: str, rel: str) -> str:
+    """v5: ", but it is the X in other.prefab: ... `{fileID, guid, type}`" or ""."""
+    from frognano.harness.leaf_unity import edit_guidance  # it imports this module
+
+    try:
+        found = edit_guidance.cross_file_reference(model, fid, rel)
+    except Exception:  # noqa: BLE001 - a hint must never break the episode
+        return ""
+    if found is None:
+        return ""
+    path, kind, value = found
+    return (
+        f", but it is the {kind} in {path}: a reference to an object of another file needs that "
+        f"file's guid, `{value}`"
+    )
 
 
 def _broken(model: ProjectModel, text: str) -> list[tuple[tuple[str, ...], int, str]]:

@@ -33,6 +33,7 @@ from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
 from frognano.harness.leaf.ollama_client import ensure_usage
 from frognano.harness.leaf.tool_runner import _truthy
 from frognano.harness.leaf_unity.edit_feedback import edit_note
+from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_edit
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
@@ -215,6 +216,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         read_outline: bool = False,
         test_reminder: bool = False,
         read_annotations: bool = False,
+        yaml_edit_guard: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
@@ -239,6 +241,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.read_notes = {"reads": 0, "lines": 0}
         # v4: Edits of prefabs, scenes and assets that left a dangling reference.
         self.ref_checks = 0
+        # v5: Edits of prefabs and scenes whose old_string occurs in several places
+        # (edit_guidance.YamlEditGuard); needs the host project.
+        self.yaml_guard = YamlEditGuard() if yaml_edit_guard and toolbox is not None else None
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -262,6 +267,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 observation = self._with_note(
                     observation, "prefab", lambda: self._prefab_note(arguments)
                 )
+        elif (guarded := self._guard_answer(name, arguments)) is not None:
+            # v5 (unity.yaml_edit_guard): not run; what each matching place is instead.
+            observation = guarded
         else:
             if self.read_annotations and name in ("Edit", "Write") and isinstance(arguments, dict):
                 # Text copied from an annotated Read: the notes are not in the file.
@@ -285,7 +293,13 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                     "old_string": reindent[0],
                     "new_string": reindent[1],
                 }
+            guard_note = self._guard_note(name, arguments)
+            change_before = self._change_before(name, arguments)
             observation = super().execute(name, arguments)
+            if guard_note and observation.lstrip().startswith("Edited "):
+                observation = f"{observation.rstrip()}\n{guard_note}"
+            if change_before is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
+                self._record_change(name, arguments, change_before)
             if self.toolbox is not None and name in _MUTATING_TOOLS:
                 self.toolbox.mark_dirty()
             if reindent is not None and observation.lstrip().startswith("Edited "):
@@ -385,6 +399,76 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             self.read_notes["lines"] += lines
         return annotated
 
+    def _guard_target(self, name: str, arguments: Any) -> tuple[str, str] | None:
+        """(project-relative path, text) of the prefab or scene an Edit changes, when the
+        guard is on; None otherwise."""
+        if self.yaml_guard is None or name != "Edit" or not isinstance(arguments, dict):
+            return None
+        host, project = self._host_file(arguments), self._project()
+        if host is None or project is None or host.suffix not in (".prefab", ".unity"):
+            return None
+        text = _read_text(host)
+        if text is None:
+            return None
+        rel = host.resolve().relative_to(project.resolve()).as_posix()
+        return rel, text.replace("\r\n", "\n")
+
+    def _guard_arguments(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        if not self.read_annotations:
+            return arguments
+        return {
+            key: strip_annotations(value) if key in _COPIED_KEYS and isinstance(value, str) else value
+            for key, value in arguments.items()
+        }
+
+    def _guard_answer(self, name: str, arguments: Any) -> str | None:
+        """v5: the guard's answer instead of running an Edit of a prefab or scene, or None."""
+        try:
+            target = self._guard_target(name, arguments)
+            if target is None:
+                return None
+            return self.yaml_guard.check(
+                self.toolbox.project_model(), target[0], target[1], self._guard_arguments(arguments)
+            )
+        except Exception:  # an adjustment must never break the episode
+            return None
+
+    def _guard_note(self, name: str, arguments: Any) -> str:
+        """v5: for a replace_all the guard let through, the places it changes that agreed
+        with their peers (worked out before the edit)."""
+        try:
+            target = self._guard_target(name, arguments)
+            if target is None:
+                return ""
+            return self.yaml_guard.before_allowed(self.toolbox.project_model(), target[0], target[1], arguments)
+        except Exception:  # a hint must never break the episode
+            return ""
+
+    def _change_before(self, name: str, arguments: Any) -> str | None:
+        """v5 (unity.new_failure_note, unity.pass_note): the file's text before an Edit or
+        Write, to describe the change; None when changes are not recorded."""
+        if not getattr(self.toolbox, "tracks_changes", False) or name not in ("Edit", "Write"):
+            return None
+        if not isinstance(arguments, dict):
+            return None
+        return _read_text(self._host_file(arguments)) or ""
+
+    def _record_change(self, name: str, arguments: dict[str, Any], before: str) -> None:
+        try:
+            path = str(arguments.get("file_path") or arguments.get("path") or "")
+            if name == "Write":
+                description = f"{Path(path).name}: whole file written"
+            else:
+                description = describe_edit(
+                    path, before, str(arguments.get("old_string") or ""), str(arguments.get("new_string") or "")
+                )
+                if _truthy(arguments.get("replace_all")):
+                    places = before.count(str(arguments.get("old_string") or "")) if arguments.get("old_string") else 0
+                    description += f" (replace_all, {places} places)"
+            self.toolbox.note_change(description)
+        except Exception:  # a hint must never break the episode
+            return
+
     def _ref_check_target(self, name: str, arguments: Any) -> Path | None:
         """v4 (unity.consistency): the prefab, scene or asset an Edit or Write changes."""
         if name not in ("Edit", "Write") or not isinstance(arguments, dict):
@@ -401,7 +485,10 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         try:
             project = self._project()
             rel = host.resolve().relative_to(project.resolve()).as_posix()
-            note = edit_check(self.toolbox.project_model(), rel, before, _read_text(host) or "")
+            note = edit_check(
+                self.toolbox.project_model(), rel, before, _read_text(host) or "",
+                fixes=getattr(self.toolbox, "finding_fixes", False),
+            )
         except Exception:  # a hint must never break the episode
             return observation
         if not note:

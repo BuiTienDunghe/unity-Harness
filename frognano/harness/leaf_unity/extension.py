@@ -99,6 +99,10 @@ class LeafExtension:
                 tool_repair=getattr(unity, "tool_repair", False),
                 error_hints=getattr(unity, "error_hints", False),
                 consistency=getattr(unity, "consistency", False),
+                finding_fixes=getattr(unity, "finding_fixes", False),
+                strict_checks=getattr(unity, "strict_checks", False),
+                new_failure_note=getattr(unity, "new_failure_note", False),
+                pass_note=getattr(unity, "pass_note", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -120,6 +124,7 @@ class LeafExtension:
             read_outline=getattr(self.config.unity, "read_outline", False),
             test_reminder=getattr(self.config.unity, "test_reminder", False),
             read_annotations=getattr(self.config.unity, "read_annotations", False),
+            yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
         )
         return self.env
 
@@ -192,6 +197,18 @@ class LeafExtension:
         if self.env is not None and getattr(self.env, "read_annotations", False):
             # Read observations annotated, and lines annotated (consistency.annotate_read).
             trajectory["leaf_extension"]["read_annotations"] = dict(self.env.read_notes)
+        if self.env is not None and getattr(self.env, "yaml_guard", None) is not None:
+            # v5: Edits of prefabs and scenes answered by the guard (edit_guidance.py).
+            trajectory["leaf_extension"]["yaml_edit_guard"] = dict(self.env.yaml_guard.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "finding_fixes", False):
+            # v5: ready Edits shown in the checks' findings.
+            trajectory["leaf_extension"]["finding_fixes"] = self.toolbox.fixes_shown
+        if self.toolbox is not None and getattr(self.toolbox, "changes", None) is not None:
+            # v5: test runs that noted a failure first seen after the agent's changes.
+            trajectory["leaf_extension"]["new_failure_notes"] = self.toolbox.changes.notes
+        if self.toolbox is not None and getattr(self.toolbox, "pass_note", False):
+            # v5: test runs with every visible test passing that asked to finish.
+            trajectory["leaf_extension"]["pass_notes"] = self.toolbox.pass_notes
         if self.env is not None and getattr(self.env, "fixation", None) is not None:
             # Fixation notes shown and their targets (fixation.py).
             trajectory["leaf_extension"]["fixation_notes"] = sorted(self.env.fixation.fired_for)
