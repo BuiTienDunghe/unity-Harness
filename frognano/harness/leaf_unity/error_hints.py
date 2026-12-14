@@ -63,26 +63,55 @@ _SUBTYPES = {
     "Transform": ("Transform", "RectTransform"),
 }
 
-NOT_IN_SCENE = re.compile(r"Target GameObject \('([^']+)'\) not found using method '(by_\w+)'")
+NOT_IN_SCENE = re.compile(
+    r"Target GameObject \('([^']+)'\) not found using method '(by_\w+)'"
+)
 CONVERT = re.compile(
     r"(?:(?:([\w.]+)\.)?(\w+): )?Failed to convert value for serialized field '(\w+)' to type '(\w+)'"
 )
 REF_SHAPE = re.compile(r"([\w.]+)\.(\w+): Object reference must contain")
 TYPE_NOT_FOUND = re.compile(r"Type '([^']+)' not found in loaded runtime assemblies")
-COMPONENT_MISSING = re.compile(r"(?:no changes saved\): )?([\w.]+): not found on '([^']+)'")
+COMPONENT_MISSING = re.compile(
+    r"(?:no changes saved\): )?([\w.]+): not found on '([^']+)'"
+)
 TARGET_MISSING = re.compile(r"Target '([^']+)' not found in prefab '([^']+)'")
 VALIDATION = re.compile(r"\d+ validation errors? for call\[(\w+)\]")
-MISSING_FILE = re.compile(r"(?:No prefab asset found at path '([^']+)'|^ERROR: no file (\S+))")
+MISSING_FILE = re.compile(
+    r"(?:No prefab asset found at path '([^']+)'|^ERROR: no file (\S+))"
+)
 PROPERTY_VALUE = re.compile(r"Failed to set property '(\w+)'")
-NUMBER_FORMAT = re.compile(r"Could not convert string to (?:double|float|int|integer|boolean|bool)")
+NUMBER_FORMAT = re.compile(
+    r"Could not convert string to (?:double|float|int|integer|boolean|bool)"
+)
 # Unity component types (and bases) that a reference field may name; anything else that is
 # not a script on some object is taken to be an asset type (ScriptableObject, Sprite, ...).
 _COMPONENT_TYPES = frozenset(
     {
-        "Component", "Behaviour", "MonoBehaviour", "Transform", "RectTransform", "Rigidbody2D",
-        "Rigidbody", "Collider2D", "Collider", "Joint2D", "SpriteRenderer", "Renderer",
-        "Animator", "Animation", "AudioSource", "ParticleSystem", "Camera", "Light",
-        "Canvas", "CanvasRenderer", "Image", "Text", "Button", "LineRenderer", "TrailRenderer",
+        "Component",
+        "Behaviour",
+        "MonoBehaviour",
+        "Transform",
+        "RectTransform",
+        "Rigidbody2D",
+        "Rigidbody",
+        "Collider2D",
+        "Collider",
+        "Joint2D",
+        "SpriteRenderer",
+        "Renderer",
+        "Animator",
+        "Animation",
+        "AudioSource",
+        "ParticleSystem",
+        "Camera",
+        "Light",
+        "Canvas",
+        "CanvasRenderer",
+        "Image",
+        "Text",
+        "Button",
+        "LineRenderer",
+        "TrailRenderer",
         *(name for names in _SUBTYPES.values() for name in names),
     }
 )
@@ -118,7 +147,8 @@ class ObjectIndex:
                 if place.path.split("/")[-1] != name:
                     continue
                 if "/" in wanted and not (
-                    place.path == wanted or place.path.endswith("/" + wanted)
+                    place.path == wanted
+                    or place.path.endswith("/" + wanted)
                     # the model often prefixes the prefab's root, as it is shown
                     or wanted.endswith("/" + place.path.split("/", 1)[-1])
                 ):
@@ -129,26 +159,40 @@ class ObjectIndex:
     def holders(self, component: str) -> list[Place]:
         """Objects with a component whose type or script class is `component`."""
         name = component.strip().split(".")[-1]
-        return [place for places in self._all() for place in places if name in place.components]
+        return [
+            place
+            for places in self._all()
+            for place in places
+            if name in place.components
+        ]
 
     def loose(self, wanted: str) -> list[Place]:
         """Objects whose name equals `wanted` ignoring case, spaces and underscores
         ("TerrainGenerator" finds "Terrain Generator")."""
         key = _loose(wanted.split("/")[-1])
-        return [p for places in self._all() for p in places if key and _loose(p.path.split("/")[-1]) == key]
+        return [
+            p
+            for places in self._all()
+            for p in places
+            if key and _loose(p.path.split("/")[-1]) == key
+        ]
 
     def holders_loose(self, component: str) -> list[Place]:
         """Objects with a script whose class name contains `component` ("TerrainGenerator"
         finds DefaultTerrainGenerator)."""
         key = _loose(component.split(".")[-1])
         return [
-            p for places in self._all() for p in places
+            p
+            for places in self._all()
+            for p in places
             if key and any(key in _loose(c) for c in p.components)
         ]
 
     def similar(self, wanted: str, n: int = 5) -> list[str]:
         name = wanted.strip().strip("/").split("/")[-1].lower()
-        names = {place.path.split("/")[-1] for places in self._all() for place in places}
+        names = {
+            place.path.split("/")[-1] for places in self._all() for place in places
+        }
         lowered = {item.lower(): item for item in names}
         close = difflib.get_close_matches(name, list(lowered), n=n, cutoff=0.6)
         return [lowered[item] for item in close]
@@ -212,46 +256,78 @@ def hint_for(
     target = str(arguments.get("target") or "")
     match = CONVERT.search(observation)
     if match:
-        component = match.group(1) or match.group(2) or str(arguments.get("component_type") or "")
+        component = (
+            match.group(1)
+            or match.group(2)
+            or str(arguments.get("component_type") or "")
+        )
         field, wanted_type = match.group(3), match.group(4)
         if not _is_component_type(wanted_type, index):
-            return "asset_reference", asset_reference(project, field, wanted_type, guids)
+            return "asset_reference", asset_reference(
+                project, field, wanted_type, guids
+            )
         if prefab:
-            return "reference_value", reference_value(project, prefab, target, component, field, wanted_type, guids)
+            return "reference_value", reference_value(
+                project, prefab, target, component, field, wanted_type, guids
+            )
         return "reference_value", (
             f"\n{REPAIR_MARK} {field} holds a reference to a {wanted_type}. For an object of the open "
-            'scene pass {"name": "<object>", "component": "' + wanted_type + '"}; a fileID number '
+            'scene pass {"name": "<object>", "component": "'
+            + wanted_type
+            + '"}; a fileID number '
             "is not converted."
         )
     match = NUMBER_FORMAT.search(observation)
     if match:
         return "value_format", (
             f"\n{REPAIR_MARK} Values are JSON: write a number as 5 or 0.5 (no 'f' suffix), a "
-            "boolean as true/false or 1/0, a vector as {\"x\": 0, \"y\": 1}."
+            'boolean as true/false or 1/0, a vector as {"x": 0, "y": 1}.'
         )
     match = REF_SHAPE.search(observation)
     if match and prefab:
-        return "reference_value", reference_value(project, prefab, target, match.group(1), match.group(2), None, guids)
+        return "reference_value", reference_value(
+            project, prefab, target, match.group(1), match.group(2), None, guids
+        )
     match = TYPE_NOT_FOUND.search(observation)
     if match and prefab:
-        return "type_name", type_name(project, prefab, target, match.group(1), guids, arguments)
+        return "type_name", type_name(
+            project, prefab, target, match.group(1), guids, arguments
+        )
     match = TARGET_MISSING.search(observation)
     if match:
-        return "target_missing", target_missing(project, match.group(2), match.group(1), guids)
+        return "target_missing", target_missing(
+            project, match.group(2), match.group(1), guids
+        )
     match = COMPONENT_MISSING.search(observation)
     if match and prefab:
-        return "component_missing", component_missing(project, prefab, match.group(1), match.group(2), guids)
+        return "component_missing", component_missing(
+            project, prefab, match.group(1), match.group(2), guids
+        )
     match = MISSING_FILE.search(observation)
     if match:
-        return "missing_file", missing_file(project, match.group(1) or match.group(2), index)
+        return "missing_file", missing_file(
+            project, match.group(1) or match.group(2), index
+        )
     match = PROPERTY_VALUE.search(observation)
     if match:
         component = str(arguments.get("component_type") or "")
         if not component:
             owner = re.search(r"([\w.]+)\.\w+: Failed to set property", observation)
             component = owner.group(1) if owner else ""
-        return "property_value", property_value(project, prefab, target, component, match.group(1), observation, index, guids)
-    if tool == "manage_components" and "action must be add, remove or set_property" in observation:
+        return "property_value", property_value(
+            project,
+            prefab,
+            target,
+            component,
+            match.group(1),
+            observation,
+            index,
+            guids,
+        )
+    if (
+        tool == "manage_components"
+        and "action must be add, remove or set_property" in observation
+    ):
         return "arguments", (
             f"\n{REPAIR_MARK} manage_components only changes components of objects in the open scene. "
             "To read an object's components and field values use manage_prefabs action=get_info with "
@@ -308,7 +384,11 @@ def _objects(docs: dict[str, ye.Doc], target: str) -> list[ye.Doc]:
         if doc.type != "GameObject":
             continue
         path = _object_path(doc, docs)
-        if wanted in (_name(doc), path) or path.endswith("/" + wanted) or wanted.endswith("/" + path.split("/", 1)[-1]):
+        if (
+            wanted in (_name(doc), path)
+            or path.endswith("/" + wanted)
+            or wanted.endswith("/" + path.split("/", 1)[-1])
+        ):
             out.append(doc)
     return out
 
@@ -370,7 +450,9 @@ def reference_value(
             if not _accepts(kind, wanted_type):
                 continue
             owner = _owner(doc, docs)
-            (mine if owner in owners else others).append((lines.get(doc.file_id, 0), doc, owner, kind))
+            (mine if owner in owners else others).append(
+                (lines.get(doc.file_id, 0), doc, owner, kind)
+            )
         mine.sort(key=lambda item: item[0])
         others.sort(key=lambda item: item[0])
     rows = [
@@ -381,10 +463,17 @@ def reference_value(
     if field_rows:
         rows.append(f"The field in {prefab}: " + "; ".join(field_rows[:_MAX_PLACES]))
     if wanted_type:
-        on = ", ".join(_object_path(doc, docs) for doc in owners[:2]) or target or "the target"
+        on = (
+            ", ".join(_object_path(doc, docs) for doc in owners[:2])
+            or target
+            or "the target"
+        )
         if mine:
             rows.append(f"{wanted_type} components on {on}:")
-            rows += [f"- fileID {doc.file_id}: {kind} (line {line})" for line, doc, _, kind in mine[:_MAX_CANDIDATES]]
+            rows += [
+                f"- fileID {doc.file_id}: {kind} (line {line})"
+                for line, doc, _, kind in mine[:_MAX_CANDIDATES]
+            ]
         else:
             rows.append(
                 f"{on} has no {wanted_type} component, so the field has nothing to point to. Add one "
@@ -420,7 +509,9 @@ def _points_to(value: str, docs: dict[str, ye.Doc], guids: GuidIndex) -> str:
 
 def _components(doc: ye.Doc, docs: dict[str, ye.Doc], guids: GuidIndex) -> list[str]:
     out = []
-    for component_id in re.findall(r"(?m)^  - (?:component|\d+): \{fileID: (-?\d+)\}", doc.text):
+    for component_id in re.findall(
+        r"(?m)^  - (?:component|\d+): \{fileID: (-?\d+)\}", doc.text
+    ):
         comp = docs.get(component_id)
         if comp is None:
             continue
@@ -430,7 +521,12 @@ def _components(doc: ye.Doc, docs: dict[str, ye.Doc], guids: GuidIndex) -> list[
 
 
 def type_name(
-    project: Path, prefab: str, target: str, key: str, guids: GuidIndex, arguments: dict | None = None
+    project: Path,
+    prefab: str,
+    target: str,
+    key: str,
+    guids: GuidIndex,
+    arguments: dict | None = None,
 ) -> str:
     loaded = _load(project, prefab)
     if loaded is None:
@@ -447,18 +543,27 @@ def type_name(
     owners = _objects(docs, target) or _objects(docs, key)
     for doc in owners[:2]:
         names = _components(doc, docs, guids)
-        rows.append(f"Components of {_object_path(doc, docs)}: {', '.join(names[:_MAX_COMPONENTS])}")
+        rows.append(
+            f"Components of {_object_path(doc, docs)}: {', '.join(names[:_MAX_COMPONENTS])}"
+        )
     asked = str((arguments or {}).get("component_properties") or "")
-    if re.search(r"activeSelf|m_IsActive|SetActive|\bactive\b", asked) is not None and owners:
+    if (
+        re.search(r"activeSelf|m_IsActive|SetActive|\bactive\b", asked) is not None
+        and owners
+    ):
         rows.append(
             "An object's active flag is m_IsActive on its GameObject entry (not a component): "
-            + ", ".join(f"line {_line_numbers(text).get(d.file_id, '?')}" for d in owners[:2])
+            + ", ".join(
+                f"line {_line_numbers(text).get(d.file_id, '?')}" for d in owners[:2]
+            )
             + "; Edit it there."
         )
     return "\n".join(rows)
 
 
-def component_missing(project: Path, prefab: str, component: str, where: str, guids: GuidIndex) -> str:
+def component_missing(
+    project: Path, prefab: str, component: str, where: str, guids: GuidIndex
+) -> str:
     loaded = _load(project, prefab)
     if loaded is None:
         return ""
@@ -470,7 +575,11 @@ def component_missing(project: Path, prefab: str, component: str, where: str, gu
     return (
         f"\n{REPAIR_MARK} {component} is not on {where!r}. Objects in {prefab} with a {component}: "
         + ", ".join(paths[:_MAX_CANDIDATES])
-        + (f", ... {len(paths) - _MAX_CANDIDATES} more" if len(paths) > _MAX_CANDIDATES else "")
+        + (
+            f", ... {len(paths) - _MAX_CANDIDATES} more"
+            if len(paths) > _MAX_CANDIDATES
+            else ""
+        )
         + ". Give one of them as target."
     )
 
@@ -488,10 +597,13 @@ def target_missing(project: Path, prefab: str, wanted: str, guids: GuidIndex) ->
             + ", ".join(paths[:_MAX_CANDIDATES])
             + ". Give the object as target and the component in component_properties."
         )
-    names = sorted({_object_path(doc, docs) for doc in docs.values() if doc.type == "GameObject"})
-    close = difflib.get_close_matches(wanted, names, n=5, cutoff=0.5) or [
-        name for name in names if wanted.lower() in name.lower()
-    ][:5]
+    names = sorted(
+        {_object_path(doc, docs) for doc in docs.values() if doc.type == "GameObject"}
+    )
+    close = (
+        difflib.get_close_matches(wanted, names, n=5, cutoff=0.5)
+        or [name for name in names if wanted.lower() in name.lower()][:5]
+    )
     if not close:
         close = names[:8]
     return f"\n{REPAIR_MARK} Objects in {prefab}: " + ", ".join(close)
@@ -521,17 +633,23 @@ def missing_file(project: Path, path: str, index: ObjectIndex) -> str:
     close = similar_prefabs(project, path).strip()
     if close:
         rows.append(close)
-    places = [place for place in index.find(stem) if place.file != path] or index.loose(stem)
+    places = [place for place in index.find(stem) if place.file != path] or index.loose(
+        stem
+    )
     if places:
         rows.append(
             f"{REPAIR_MARK} An object named {stem!r} is saved in: "
-            + ", ".join(f"{p.file} ({p.path}, line {p.line})" for p in places[:_MAX_PLACES])
+            + ", ".join(
+                f"{p.file} ({p.path}, line {p.line})" for p in places[:_MAX_PLACES]
+            )
         )
     holders = index.holders(stem) or index.holders_loose(stem)
     if holders:
         rows.append(
             f"{REPAIR_MARK} {stem!r} is a script; objects with it: "
-            + ", ".join(f"{p.path} in {p.file} (line {p.line})" for p in holders[:_MAX_PLACES])
+            + ", ".join(
+                f"{p.path} in {p.file} (line {p.line})" for p in holders[:_MAX_PLACES]
+            )
         )
     return ("\n" + "\n".join(rows)) if rows else ""
 
@@ -578,9 +696,12 @@ def _is_component_type(name: str, index: ObjectIndex) -> bool:
     return short in _COMPONENT_TYPES or bool(index.holders(short))
 
 
-def asset_reference(project: Path, field: str, wanted_type: str, guids: GuidIndex) -> str:
+def asset_reference(
+    project: Path, field: str, wanted_type: str, guids: GuidIndex
+) -> str:
     """A reference to an asset (a ScriptableObject such as TerrainGenerationSettings, a sprite,
-    a prefab): the tool takes {"path": "Assets/..."}; lists the .asset files of that script."""
+    a prefab): the tool takes {"path": "Assets/..."}; lists the .asset files of that script.
+    """
     # Probe of 2026-12-14: manage_prefabs set an AudioClip field from "Assets/....wav" and
     # from {"path": "Assets/....wav"}; an empty string or a fileID number is not converted.
     rows = [
@@ -601,7 +722,10 @@ def _assets_of_script(project: Path, script: str, guids: GuidIndex) -> list[str]
     for file in scripts:
         meta = file.with_name(file.name + ".meta")
         try:
-            match = re.search(r"guid: ([0-9a-f]{32})", meta.read_text(encoding="utf-8", errors="replace")[:300])
+            match = re.search(
+                r"guid: ([0-9a-f]{32})",
+                meta.read_text(encoding="utf-8", errors="replace")[:300],
+            )
         except OSError:
             continue
         if match:

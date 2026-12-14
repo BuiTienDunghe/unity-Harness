@@ -256,15 +256,20 @@ class UnityToolbox:
         try:
             failures = [
                 consistency.Failure(
-                    str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1],
+                    str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[
+                        -1
+                    ],
                     str(item.get("message") or ""),
                     str(item.get("stackTrace") or ""),
                 )
                 for item in failed_items
             ]
             findings = consistency.check(
-                self.project_model(), failures, self.context,
-                fixes=self.finding_fixes, strict=self.strict_checks,
+                self.project_model(),
+                failures,
+                self.context,
+                fixes=self.finding_fixes,
+                strict=self.strict_checks,
             )
             section = consistency.render(findings)
         except Exception:  # noqa: BLE001 - a hint must never break the episode
@@ -442,7 +447,9 @@ class UnityToolbox:
             self._clip_extra = len(section) + 1
         return rendered
 
-    def _run_notes(self, failed_items: list[dict[str, Any]], failed: int, total: int) -> str:
+    def _run_notes(
+        self, failed_items: list[dict[str, Any]], failed: int, total: int
+    ) -> str:
         """v5: the new-failure note (unity.new_failure_note) and the all-pass note
         (unity.pass_note), for a run of the whole mode; "" otherwise."""
         if not self._full_run:
@@ -453,7 +460,9 @@ class UnityToolbox:
                 note = self.changes.after_run(
                     [
                         (
-                            str(item.get("fullName") or item.get("name") or "?").rsplit(".", 1)[-1],
+                            str(item.get("fullName") or item.get("name") or "?").rsplit(
+                                ".", 1
+                            )[-1],
                             str(item.get("message") or ""),
                         )
                         for item in failed_items
@@ -617,9 +626,11 @@ class UnityToolbox:
                 kind = (
                     "component_as_target"
                     if described.startswith(REPAIR_MARK)
-                    else "missing_prefab"
-                    if described.startswith("ERROR")
-                    else "object_list"
+                    else (
+                        "missing_prefab"
+                        if described.startswith("ERROR")
+                        else "object_list"
+                    )
                 )
                 self.repairs[kind] = self.repairs.get(kind, 0) + 1
             return described
@@ -644,11 +655,16 @@ class UnityToolbox:
             observation += self._prefab_error_hint(path, arguments, observation)
         return observation + self._error_hint("manage_prefabs", arguments, observation)
 
-    def _error_hint(self, tool: str, arguments: dict[str, Any], observation: str) -> str:
+    def _error_hint(
+        self, tool: str, arguments: dict[str, Any], observation: str
+    ) -> str:
         """v4 P2: a hint for a failed manage_* call that tool_repair left without one."""
         if not self.error_hints or REPAIR_MARK in observation:
             return ""
-        if not (observation.startswith("ERROR") or error_hints.VALIDATION.search(observation)):
+        if not (
+            observation.startswith("ERROR")
+            or error_hints.VALIDATION.search(observation)
+        ):
             return ""
         project = Path(self.session.workspace)
         if self._objects is None:
@@ -657,7 +673,13 @@ class UnityToolbox:
             self._guids = GuidIndex(project)
         try:
             kind, hint = error_hints.hint_for(
-                tool, arguments, observation, project, self._objects, self._guids, self.open_scene
+                tool,
+                arguments,
+                observation,
+                project,
+                self._objects,
+                self._guids,
+                self.open_scene,
             )
         except Exception:  # noqa: BLE001 - a hint must never replace the tool's answer
             return ""
@@ -731,7 +753,9 @@ class UnityToolbox:
             saved = self._call("manage_scene", {"action": "save"})
             if not _ok(saved):
                 observation += f"\nWARNING: scene not saved: {_error(saved)}"
-        return observation + self._error_hint("manage_components", arguments, observation)
+        return observation + self._error_hint(
+            "manage_components", arguments, observation
+        )
 
     def _scene_has_unsaved_changes(self) -> bool:
         active = self._call("manage_scene", {"action": "get_active"})

@@ -1549,7 +1549,12 @@ class CodeAssetGraph:
                 signature = node.value or ""
             else:
                 continue
-            key = (_name_stem(node.object_name), node.component or "", node.field or "", signature)
+            key = (
+                _name_stem(node.object_name),
+                node.component or "",
+                node.field or "",
+                signature,
+            )
             groups[key].append(node)
         for (stem, _component, _field, _signature), members in groups.items():
             peers = self._stem_counts.get(stem, 0)
@@ -2012,7 +2017,7 @@ def _select_top_k(
 
 
 def _name_stem(name: str) -> str:
-    """"Water (18)" -> "Water": Unity's suffix for duplicated objects removed."""
+    """ "Water (18)" -> "Water": Unity's suffix for duplicated objects removed."""
     return re.sub(r"\s*\(\d+\)$", "", name or "").strip()
 
 

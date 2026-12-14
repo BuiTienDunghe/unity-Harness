@@ -44,7 +44,13 @@ _YAML = (".prefab", ".unity")
 _FIX_AGREEMENT = 0.95
 # A C# field type and the built-in component types that can fill it.
 _BUILTIN_FAMILIES = {
-    "Collider2D": ("BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "CapsuleCollider2D", "EdgeCollider2D"),
+    "Collider2D": (
+        "BoxCollider2D",
+        "CircleCollider2D",
+        "PolygonCollider2D",
+        "CapsuleCollider2D",
+        "EdgeCollider2D",
+    ),
     "Collider": ("BoxCollider", "SphereCollider", "CapsuleCollider", "MeshCollider"),
     "Renderer": ("SpriteRenderer", "MeshRenderer", "LineRenderer", "TrailRenderer"),
 }
@@ -70,7 +76,11 @@ class Place:
     def label(self) -> str:
         if self.owner is None:
             return f"line {self.line}"
-        what = f"{self.comp.type}.{self.field}" if self.comp is not None else str(self.field)
+        what = (
+            f"{self.comp.type}.{self.field}"
+            if self.comp is not None
+            else str(self.field)
+        )
         return f"line {self.line}: {what} of '{self.owner.path}'"
 
 
@@ -85,16 +95,24 @@ def _line_map(objects: list[cs.Obj]) -> dict[int, tuple[cs.Obj, cs.Comp | None, 
     return out
 
 
-def peer_value(peers: cs.Peers, obj: cs.Obj, comp: cs.Comp | None, field: str) -> tuple[str | None, str | None, str | None, int, int, str]:
+def peer_value(
+    peers: cs.Peers, obj: cs.Obj, comp: cs.Comp | None, field: str
+) -> tuple[str | None, str | None, str | None, int, int, str]:
     """(this object's value, the peers' usual value, its raw text, agree, total, peer label),
     by the same rules as consistency.Peers.diffs."""
-    named = [o for o in peers.by_stem.get(obj.stem, []) if o is not obj and peers.alike(o, obj)]
+    named = [
+        o
+        for o in peers.by_stem.get(obj.stem, [])
+        if o is not obj and peers.alike(o, obj)
+    ]
     label = f"objects named '{obj.stem}...'"
     if comp is None:
         mine = obj.attrs.get(field)
         if mine is None or len(named) < cs._MIN_PEERS:
             return (mine[0] if mine else None), None, None, 0, 0, label
-        usual, agree, total = cs._majority(o.attrs.get(field, (None, 0))[0] for o in named)
+        usual, agree, total = cs._majority(
+            o.attrs.get(field, (None, 0))[0] for o in named
+        )
         return mine[0], usual, usual, agree, total, label
     if field.split(".")[0] in cs._SKIP_FIELDS or comp.type in cs._NO_FIELD_COMPARE:
         return None, None, None, 0, 0, label
@@ -106,12 +124,23 @@ def peer_value(peers: cs.Peers, obj: cs.Obj, comp: cs.Comp | None, field: str) -
         others = [c for o in named for c in [o.first(comp.type)] if c is not None]
     if mine is None or len(others) < cs._MIN_PEERS:
         return (mine[0] if mine else None), None, None, 0, 0, label
-    usual, agree, total = cs._majority(c.fields[field][0] if field in c.fields else None for c in others)
-    raw = next((c.fields[field][1] for c in others if field in c.fields and c.fields[field][0] == usual), None)
+    usual, agree, total = cs._majority(
+        c.fields[field][0] if field in c.fields else None for c in others
+    )
+    raw = next(
+        (
+            c.fields[field][1]
+            for c in others
+            if field in c.fields and c.fields[field][0] == usual
+        ),
+        None,
+    )
     return mine[0], usual, raw, agree, total, label
 
 
-def places(model: cs.ProjectModel, rel: str, text: str, old: str, peers: cs.Peers) -> list[Place]:
+def places(
+    model: cs.ProjectModel, rel: str, text: str, old: str, peers: cs.Peers
+) -> list[Place]:
     """Each place `old` occurs in `text` (a prefab or scene of the project), with its owner and
     how its value compares with the owner's peers."""
     parsed = model._parsed(rel)
@@ -140,7 +169,21 @@ def places(model: cs.ProjectModel, rel: str, text: str, old: str, peers: cs.Peer
                 status = "matches"
             else:
                 status = "unknown"
-            out.append(Place(line, obj, comp, field, status, mine, usual, raw, agree, total, label))
+            out.append(
+                Place(
+                    line,
+                    obj,
+                    comp,
+                    field,
+                    status,
+                    mine,
+                    usual,
+                    raw,
+                    agree,
+                    total,
+                    label,
+                )
+            )
         start = index + max(len(old), 1)
     return out
 
@@ -148,9 +191,12 @@ def places(model: cs.ProjectModel, rel: str, text: str, old: str, peers: cs.Peer
 # --- a unique old_string around one line -------------------------------------------------
 
 
-def unique_window(text: str, line: int, *, max_lines: int = _MAX_WINDOW) -> tuple[str, int] | None:
+def unique_window(
+    text: str, line: int, *, max_lines: int = _MAX_WINDOW
+) -> tuple[str, int] | None:
     """The shortest run of whole lines around `line` (1-based) that occurs once in `text`, and
-    the index of `line` within it; None when none of up to `max_lines` lines is unique."""
+    the index of `line` within it; None when none of up to `max_lines` lines is unique.
+    """
     rows = text.split("\n")
     if not 0 < line <= len(rows):
         return None
@@ -170,7 +216,9 @@ def unique_window(text: str, line: int, *, max_lines: int = _MAX_WINDOW) -> tupl
 
 
 def _call(rel: str, old: str, new: str) -> str:
-    return "Edit " + json.dumps({"file_path": rel, "old_string": old, "new_string": new}, ensure_ascii=False)
+    return "Edit " + json.dumps(
+        {"file_path": rel, "old_string": old, "new_string": new}, ensure_ascii=False
+    )
 
 
 def fix_call(text: str, rel: str, line: int, new_line: str) -> str | None:
@@ -197,9 +245,16 @@ class YamlEditGuard:
 
     def __init__(self) -> None:
         self.refused: set[str] = set()
-        self.stats = {"multi_match": 0, "replace_all_refused": 0, "replace_all_repeated": 0, "replace_all_allowed": 0}
+        self.stats = {
+            "multi_match": 0,
+            "replace_all_refused": 0,
+            "replace_all_repeated": 0,
+            "replace_all_allowed": 0,
+        }
 
-    def check(self, model: cs.ProjectModel, rel: str, text: str, arguments: dict[str, Any]) -> str | None:
+    def check(
+        self, model: cs.ProjectModel, rel: str, text: str, arguments: dict[str, Any]
+    ) -> str | None:
         """The observation to return instead of running the Edit, or None to run it."""
         if Path(rel).suffix not in _YAML:
             return None
@@ -234,16 +289,38 @@ class YamlEditGuard:
         else:
             self.stats["multi_match"] += 1
             head = f"ERROR: old_string matched {count} places in {rel}; nothing was changed. {MARK} What each place is:"
-        listing = self._listing(text, rel, old, new, found, differs, matches, replace_all, count, model.guids)
+        listing = self._listing(
+            text,
+            rel,
+            old,
+            new,
+            found,
+            differs,
+            matches,
+            replace_all,
+            count,
+            model.guids,
+        )
         return "\n".join([head, *listing])
 
     def _listing(
-        self, text: str, rel: str, old: str, new: str, found: list[Place], differs: list[Place],
-        matches: list[Place], replace_all: bool, count: int, guids: Any,
+        self,
+        text: str,
+        rel: str,
+        old: str,
+        new: str,
+        found: list[Place],
+        differs: list[Place],
+        matches: list[Place],
+        replace_all: bool,
+        count: int,
+        guids: Any,
     ) -> list[str]:
         out: list[str] = []
         if differs:
-            out.append(f"- {len(differs)} place(s) differ from their peers (where a fault would be):")
+            out.append(
+                f"- {len(differs)} place(s) differ from their peers (where a fault would be):"
+            )
             for place in differs[:_MAX_LISTED]:
                 out.append(
                     f"  {place.label()} is {cs._shown(place.mine or '', guids)}; "
@@ -253,14 +330,22 @@ class YamlEditGuard:
                 if call:
                     out.append(f"    To change only this place: {call}")
             if len(differs) > _MAX_LISTED:
-                rest = ", ".join(str(p.line) for p in differs[_MAX_LISTED : _MAX_LISTED + 12])
-                out.append(f"  ... and {len(differs) - _MAX_LISTED} more at lines {rest}.")
+                rest = ", ".join(
+                    str(p.line) for p in differs[_MAX_LISTED : _MAX_LISTED + 12]
+                )
+                out.append(
+                    f"  ... and {len(differs) - _MAX_LISTED} more at lines {rest}."
+                )
         else:
             out.append("- None of the places differs from its peers.")
         if matches:
             names = []
             for place in matches:
-                name = f"'{place.owner.name}'" if place.owner is not None else f"line {place.line}"
+                name = (
+                    f"'{place.owner.name}'"
+                    if place.owner is not None
+                    else f"line {place.line}"
+                )
                 if name not in names:
                     names.append(name)
             more = f" and {len(names) - 6} more" if len(names) > 6 else ""
@@ -270,15 +355,25 @@ class YamlEditGuard:
             )
         unknown = [p for p in found if p.status == "unknown"]
         if unknown:
-            where = ", ".join(str(p.line) for p in unknown[:12]) + (" ..." if len(unknown) > 12 else "")
-            out.append(f"- {len(unknown)} place(s) have no peers to compare with (lines {where}).")
-        out.append("Edit the place you mean with an old_string that occurs once (include the lines around it).")
+            where = ", ".join(str(p.line) for p in unknown[:12]) + (
+                " ..." if len(unknown) > 12 else ""
+            )
+            out.append(
+                f"- {len(unknown)} place(s) have no peers to compare with (lines {where})."
+            )
+        out.append(
+            "Edit the place you mean with an old_string that occurs once (include the lines around it)."
+        )
         return out
 
-    def before_allowed(self, model: cs.ProjectModel, rel: str, text: str, arguments: dict[str, Any]) -> str:
+    def before_allowed(
+        self, model: cs.ProjectModel, rel: str, text: str, arguments: dict[str, Any]
+    ) -> str:
         """For a replace_all the guard let through: a note naming the places that agreed with
         their peers (computed on the text before the edit), or ""."""
-        if Path(rel).suffix not in _YAML or str(arguments.get("replace_all")).lower() not in ("true", "1"):
+        if Path(rel).suffix not in _YAML or str(
+            arguments.get("replace_all")
+        ).lower() not in ("true", "1"):
             return ""
         old = str(arguments.get("old_string") or "")
         if not old.strip() or text.count(old) < 3:
@@ -289,7 +384,11 @@ class YamlEditGuard:
             return ""
         names = []
         for place in matches:
-            name = f"'{place.owner.name}' line {place.line}" if place.owner is not None else f"line {place.line}"
+            name = (
+                f"'{place.owner.name}' line {place.line}"
+                if place.owner is not None
+                else f"line {place.line}"
+            )
             if name not in names:
                 names.append(name)
         more = f" and {len(names) - 6} more" if len(names) > 6 else ""
@@ -323,7 +422,9 @@ def field_type(model: cs.ProjectModel, cls: str, field: str) -> str | None:
     seen: set[str] = set()
     while cls and cls not in seen:
         seen.add(cls)
-        source = next((text for rel, text in scripts.items() if Path(rel).stem == cls), None)
+        source = next(
+            (text for rel, text in scripts.items() if Path(rel).stem == cls), None
+        )
         if source is None:
             return None
         source = cs.strip_comments(source)
@@ -335,7 +436,9 @@ def field_type(model: cs.ProjectModel, cls: str, field: str) -> str | None:
     return None
 
 
-def local_candidates(model: cs.ProjectModel, obj: cs.Obj, comp: cs.Comp, field: str) -> list[tuple[cs.Obj, cs.Comp | None, str]]:
+def local_candidates(
+    model: cs.ProjectModel, obj: cs.Obj, comp: cs.Comp, field: str
+) -> list[tuple[cs.Obj, cs.Comp | None, str]]:
     """Objects or components in the same file that fit the C# type of `field`:
     (owner, component or None for a GameObject, fileID)."""
     ftype = field_type(model, comp.type, field)
@@ -350,7 +453,11 @@ def local_candidates(model: cs.ProjectModel, obj: cs.Obj, comp: cs.Comp, field: 
 
 
 def suggested_value(
-    model: cs.ProjectModel, peers: cs.Peers, obj: cs.Obj, comp: cs.Comp | None, field: str
+    model: cs.ProjectModel,
+    peers: cs.Peers,
+    obj: cs.Obj,
+    comp: cs.Comp | None,
+    field: str,
 ) -> tuple[str, str] | None:
     """(raw value to write, why) for a field of `obj` that differs from its peers or is empty."""
     mine, usual, raw, agree, total, label = peer_value(peers, obj, comp, field)
@@ -359,8 +466,12 @@ def suggested_value(
     # A ready value only where the peers are close to unanimous (the checks show a difference
     # from 80 %; a value to copy needs more).
     if (
-        usual is not None and raw and mine != usual and cs._strong(agree, total)
-        and agree >= _FIX_AGREEMENT * total and usual not in ("local", "missing")
+        usual is not None
+        and raw
+        and mine != usual
+        and cs._strong(agree, total)
+        and agree >= _FIX_AGREEMENT * total
+        and usual not in ("local", "missing")
     ):
         return raw, f"the value {agree} of {total} {label} have"
     if comp is not None and mine in ("none", "missing"):
@@ -370,12 +481,22 @@ def suggested_value(
         if pick:
             owner, part, file_id = pick[0]
             what = part.type if part is not None else "GameObject"
-            where = "on the same object" if owner is obj else f"on '{owner.path}', the only one in {obj.file}"
+            where = (
+                "on the same object"
+                if owner is obj
+                else f"on '{owner.path}', the only one in {obj.file}"
+            )
             return "{fileID: " + file_id + "}", f"the {what} {where}"
     return None
 
 
-def fix_for(model: cs.ProjectModel, peers: cs.Peers, obj: cs.Obj, comp: cs.Comp | None, field: str) -> str | None:
+def fix_for(
+    model: cs.ProjectModel,
+    peers: cs.Peers,
+    obj: cs.Obj,
+    comp: cs.Comp | None,
+    field: str,
+) -> str | None:
     """'Fix: Edit {...} (why)' for one field, or None."""
     value = suggested_value(model, peers, obj, comp, field)
     if value is None:
@@ -393,7 +514,9 @@ def fix_for(model: cs.ProjectModel, peers: cs.Peers, obj: cs.Obj, comp: cs.Comp 
     return f"Fix ({why}): {call}" if call else None
 
 
-def cross_file_reference(model: cs.ProjectModel, fid: str, rel: str) -> tuple[str, str, str] | None:
+def cross_file_reference(
+    model: cs.ProjectModel, fid: str, rel: str
+) -> tuple[str, str, str] | None:
     """For a local {fileID: fid} that `rel` does not contain: the one other prefab or asset
     that has an object with that fileID, the object's kind, and the reference written with
     that file's guid; None when no single file has it."""
@@ -423,8 +546,14 @@ def cross_file_reference(model: cs.ProjectModel, fid: str, rel: str) -> tuple[st
     # native assets); 3 when nothing refers to it yet.
     kinds = Counter()
     for referrer in model.referrers(guid, skip=other)[:20]:
-        kinds.update(re.findall(rf"guid: {guid}, type: (-?\d+)", model.text(referrer) or ""))
-    type_id = kinds.most_common(1)[0][0] if kinds else ("3" if other.endswith(".prefab") else "2")
+        kinds.update(
+            re.findall(rf"guid: {guid}, type: (-?\d+)", model.text(referrer) or "")
+        )
+    type_id = (
+        kinds.most_common(1)[0][0]
+        if kinds
+        else ("3" if other.endswith(".prefab") else "2")
+    )
     return other, kind, f"{{fileID: {fid}, guid: {guid}, type: {type_id}}}"
 
 
@@ -447,7 +576,8 @@ def _headline(message: str) -> str:
 
 def failure_signature(test: str, message: str) -> str:
     """The test and what its failure says, without numbers; for a keypoint failure only its
-    "violated" text, so the same check failing on another object is not a new failure."""
+    "violated" text, so the same check failing on another object is not a new failure.
+    """
     return f"{test} | {_DIGITS.sub('#', _headline(message))}"
 
 
@@ -465,9 +595,17 @@ def describe_edit(rel: str, before: str | None, old: str, new: str) -> str:
             added.append(row[2:].strip())
     parts = []
     if removed:
-        parts.append("removed " + "; ".join(f"`{r[:70]}`" for r in removed[:2]) + (" ..." if len(removed) > 2 else ""))
+        parts.append(
+            "removed "
+            + "; ".join(f"`{r[:70]}`" for r in removed[:2])
+            + (" ..." if len(removed) > 2 else "")
+        )
     if added:
-        parts.append("added " + "; ".join(f"`{a[:70]}`" for a in added[:2]) + (" ..." if len(added) > 2 else ""))
+        parts.append(
+            "added "
+            + "; ".join(f"`{a[:70]}`" for a in added[:2])
+            + (" ..." if len(added) > 2 else "")
+        )
     return f"{name}{where}: " + (", ".join(parts) if parts else "edited")
 
 

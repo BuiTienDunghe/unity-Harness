@@ -32,12 +32,16 @@ from typing import Any, TypeVar
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
 from frognano.harness.leaf.ollama_client import ensure_usage
 from frognano.harness.leaf.tool_runner import _truthy
+from frognano.harness.leaf_unity.consistency import (
+    annotate_read,
+    edit_check,
+    strip_annotations,
+)
 from frognano.harness.leaf_unity.edit_feedback import edit_note
 from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_edit
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
-from frognano.harness.leaf_unity.consistency import annotate_read, edit_check, strip_annotations
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.value_notes import (
@@ -243,7 +247,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.ref_checks = 0
         # v5: Edits of prefabs and scenes whose old_string occurs in several places
         # (edit_guidance.YamlEditGuard); needs the host project.
-        self.yaml_guard = YamlEditGuard() if yaml_edit_guard and toolbox is not None else None
+        self.yaml_guard = (
+            YamlEditGuard() if yaml_edit_guard and toolbox is not None else None
+        )
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -271,10 +277,18 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             # v5 (unity.yaml_edit_guard): not run; what each matching place is instead.
             observation = guarded
         else:
-            if self.read_annotations and name in ("Edit", "Write") and isinstance(arguments, dict):
+            if (
+                self.read_annotations
+                and name in ("Edit", "Write")
+                and isinstance(arguments, dict)
+            ):
                 # Text copied from an annotated Read: the notes are not in the file.
                 cleaned = {
-                    key: strip_annotations(value) if key in _COPIED_KEYS and isinstance(value, str) else value
+                    key: (
+                        strip_annotations(value)
+                        if key in _COPIED_KEYS and isinstance(value, str)
+                        else value
+                    )
                     for key, value in arguments.items()
                 }
                 if cleaned != arguments:
@@ -298,7 +312,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             observation = super().execute(name, arguments)
             if guard_note and observation.lstrip().startswith("Edited "):
                 observation = f"{observation.rstrip()}\n{guard_note}"
-            if change_before is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
+            if change_before is not None and observation.lstrip().startswith(
+                ("Edited ", "Wrote ")
+            ):
                 self._record_change(name, arguments, change_before)
             if self.toolbox is not None and name in _MUTATING_TOOLS:
                 self.toolbox.mark_dirty()
@@ -317,15 +333,21 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 outlined = observation is not shown
             if name == "Read" and self.read_annotations and not outlined:
                 observation = self._annotated(observation)
-            if ref_target is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
-                observation = self._with_ref_check(observation, ref_target, ref_before or "")
+            if ref_target is not None and observation.lstrip().startswith(
+                ("Edited ", "Wrote ")
+            ):
+                observation = self._with_ref_check(
+                    observation, ref_target, ref_before or ""
+                )
             if code_file is not None and observation.lstrip().startswith(
                 ("Edited ", "Wrote ")
             ):
                 observation = self._with_note(
                     observation,
                     "code",
-                    lambda: self._code_note(code_file, code_before or "", _read_text(code_file) or ""),
+                    lambda: self._code_note(
+                        code_file, code_before or "", _read_text(code_file) or ""
+                    ),
                 )
         if self.fixation is not None:
             try:
@@ -417,7 +439,11 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         if not self.read_annotations:
             return arguments
         return {
-            key: strip_annotations(value) if key in _COPIED_KEYS and isinstance(value, str) else value
+            key: (
+                strip_annotations(value)
+                if key in _COPIED_KEYS and isinstance(value, str)
+                else value
+            )
             for key, value in arguments.items()
         }
 
@@ -428,7 +454,10 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             if target is None:
                 return None
             return self.yaml_guard.check(
-                self.toolbox.project_model(), target[0], target[1], self._guard_arguments(arguments)
+                self.toolbox.project_model(),
+                target[0],
+                target[1],
+                self._guard_arguments(arguments),
             )
         except Exception:  # an adjustment must never break the episode
             return None
@@ -440,14 +469,19 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             target = self._guard_target(name, arguments)
             if target is None:
                 return ""
-            return self.yaml_guard.before_allowed(self.toolbox.project_model(), target[0], target[1], arguments)
+            return self.yaml_guard.before_allowed(
+                self.toolbox.project_model(), target[0], target[1], arguments
+            )
         except Exception:  # a hint must never break the episode
             return ""
 
     def _change_before(self, name: str, arguments: Any) -> str | None:
         """v5 (unity.new_failure_note, unity.pass_note): the file's text before an Edit or
         Write, to describe the change; None when changes are not recorded."""
-        if not getattr(self.toolbox, "tracks_changes", False) or name not in ("Edit", "Write"):
+        if not getattr(self.toolbox, "tracks_changes", False) or name not in (
+            "Edit",
+            "Write",
+        ):
             return None
         if not isinstance(arguments, dict):
             return None
@@ -460,10 +494,17 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 description = f"{Path(path).name}: whole file written"
             else:
                 description = describe_edit(
-                    path, before, str(arguments.get("old_string") or ""), str(arguments.get("new_string") or "")
+                    path,
+                    before,
+                    str(arguments.get("old_string") or ""),
+                    str(arguments.get("new_string") or ""),
                 )
                 if _truthy(arguments.get("replace_all")):
-                    places = before.count(str(arguments.get("old_string") or "")) if arguments.get("old_string") else 0
+                    places = (
+                        before.count(str(arguments.get("old_string") or ""))
+                        if arguments.get("old_string")
+                        else 0
+                    )
                     description += f" (replace_all, {places} places)"
             self.toolbox.note_change(description)
         except Exception:  # a hint must never break the episode
@@ -486,7 +527,10 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             project = self._project()
             rel = host.resolve().relative_to(project.resolve()).as_posix()
             note = edit_check(
-                self.toolbox.project_model(), rel, before, _read_text(host) or "",
+                self.toolbox.project_model(),
+                rel,
+                before,
+                _read_text(host) or "",
                 fixes=getattr(self.toolbox, "finding_fixes", False),
             )
         except Exception:  # a hint must never break the episode

@@ -173,13 +173,20 @@ class LeafExtension:
             trajectory["leaf_extension"]["edit_reindent"] = self.env.reindented_edits
         if self.env is not None and getattr(self.env, "value_notes", None) is not None:
             # Serialized-value notes shown (value_notes.py).
-            trajectory["leaf_extension"]["value_notes"] = dict(self.env.value_notes.counts)
+            trajectory["leaf_extension"]["value_notes"] = dict(
+                self.env.value_notes.counts
+            )
         if self.env is not None and getattr(self.env, "read_outline", False):
             # Whole-file Reads of large Unity YAML answered with an outline (read_outline.py).
             trajectory["leaf_extension"]["read_outlines"] = self.env.read_outlines
-        if self.env is not None and getattr(self.env, "test_reminder", None) is not None:
+        if (
+            self.env is not None
+            and getattr(self.env, "test_reminder", None) is not None
+        ):
             # Reminders after three untested changes (fixation.py, UntestedChangeReminder).
-            trajectory["leaf_extension"]["test_reminders"] = self.env.test_reminder.reminded
+            trajectory["leaf_extension"][
+                "test_reminders"
+            ] = self.env.test_reminder.reminded
         if self.toolbox is not None and getattr(self.toolbox, "tool_repair", False):
             # manage_prefabs calls repaired or annotated, by kind (prefab_fields.py).
             trajectory["leaf_extension"]["tool_repairs"] = dict(self.toolbox.repairs)
@@ -192,26 +199,37 @@ class LeafExtension:
             trajectory["leaf_extension"]["consistency"] = {
                 "runs": self.toolbox.check_runs,
                 "findings": dict(self.toolbox.checks),
-                "edit_ref_notes": getattr(self.env, "ref_checks", 0) if self.env is not None else 0,
+                "edit_ref_notes": (
+                    getattr(self.env, "ref_checks", 0) if self.env is not None else 0
+                ),
             }
         if self.env is not None and getattr(self.env, "read_annotations", False):
             # Read observations annotated, and lines annotated (consistency.annotate_read).
             trajectory["leaf_extension"]["read_annotations"] = dict(self.env.read_notes)
         if self.env is not None and getattr(self.env, "yaml_guard", None) is not None:
             # v5: Edits of prefabs and scenes answered by the guard (edit_guidance.py).
-            trajectory["leaf_extension"]["yaml_edit_guard"] = dict(self.env.yaml_guard.stats)
+            trajectory["leaf_extension"]["yaml_edit_guard"] = dict(
+                self.env.yaml_guard.stats
+            )
         if self.toolbox is not None and getattr(self.toolbox, "finding_fixes", False):
             # v5: ready Edits shown in the checks' findings.
             trajectory["leaf_extension"]["finding_fixes"] = self.toolbox.fixes_shown
-        if self.toolbox is not None and getattr(self.toolbox, "changes", None) is not None:
+        if (
+            self.toolbox is not None
+            and getattr(self.toolbox, "changes", None) is not None
+        ):
             # v5: test runs that noted a failure first seen after the agent's changes.
-            trajectory["leaf_extension"]["new_failure_notes"] = self.toolbox.changes.notes
+            trajectory["leaf_extension"][
+                "new_failure_notes"
+            ] = self.toolbox.changes.notes
         if self.toolbox is not None and getattr(self.toolbox, "pass_note", False):
             # v5: test runs with every visible test passing that asked to finish.
             trajectory["leaf_extension"]["pass_notes"] = self.toolbox.pass_notes
         if self.env is not None and getattr(self.env, "fixation", None) is not None:
             # Fixation notes shown and their targets (fixation.py).
-            trajectory["leaf_extension"]["fixation_notes"] = sorted(self.env.fixation.fired_for)
+            trajectory["leaf_extension"]["fixation_notes"] = sorted(
+                self.env.fixation.fired_for
+            )
         pretest = getattr(self, "pretest", None)
         if pretest is not None:
             # The run_tests call before the first turn; it is also counted in

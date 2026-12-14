@@ -34,7 +34,10 @@ def project(tmp_path_factory):
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, out)
     (root / "ProjectSettings").mkdir()
-    shutil.copy2(BASE / "ProjectSettings/TagManager.asset", root / "ProjectSettings/TagManager.asset")
+    shutil.copy2(
+        BASE / "ProjectSettings/TagManager.asset",
+        root / "ProjectSettings/TagManager.asset",
+    )
     return root
 
 
@@ -69,7 +72,7 @@ def test_a_named_object_is_compared_with_its_peers(faulty):
     model = faulty("rr-test-a4-water-trigger")
     message = (
         'KEYPOINT_FAILED {"keypoint":"hazard_kills","expected":"dead after touching Water '
-        "'Water (18)' at (280.32, 0.64) in the block of Middle_9\",\"actual\":\"alive\"}"
+        '\'Water (18)\' at (280.32, 0.64) in the block of Middle_9","actual":"alive"}'
     )
     found = cs.check(model, [failure(message)])
     assert found and found[0].kind == "named_object"
@@ -87,17 +90,21 @@ def test_the_object_with_the_named_component_is_chosen_over_a_container(faulty):
 
 def test_an_undefined_layer_name_is_found_through_its_constant(faulty, project):
     model = faulty("rr-test-cc-ground-layer")
-    found = cs.check(model, [failure("character did not come to rest on the Start block")])
+    found = cs.check(
+        model, [failure("character did not come to rest on the Start block")]
+    )
     layer = [f for f in found if f.kind == "name_table"]
     assert layer and 'GROUND_LAYER_NAME = "Grounds"' in layer[0].text
     assert "9 Ground" in layer[0].text
     rel = "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs"
     rows = (project / rel).read_text(encoding="utf-8").split("\n")
-    observation = rel + "\n" + "\n".join(f"{i}. {row}" for i, row in enumerate(rows, start=1))
+    observation = (
+        rel + "\n" + "\n".join(f"{i}. {row}" for i, row in enumerate(rows, start=1))
+    )
     annotated, lines = cs.annotate_read(model, observation)
     assert lines >= 1
     const_row = next(r for r in annotated.split("\n") if '"Grounds"' in r)
-    assert "no layer named \"Grounds\"" in const_row
+    assert 'no layer named "Grounds"' in const_row
 
 
 def test_a_named_asset_left_out_of_its_siblings_list(faulty):
@@ -105,10 +112,16 @@ def test_a_named_asset_left_out_of_its_siblings_list(faulty):
     message = '{"keypoint":"terrain_variety","actual":"missing Middle_6","tick":300}'
     found = cs.check(model, [failure(message)])
     assert found[0].kind == "unlisted_asset"
-    assert "Middle_6.prefab is missing from Assets/Generation Settings.asset, m_MiddleBlocks" in found[0].text
+    assert (
+        "Middle_6.prefab is missing from Assets/Generation Settings.asset, m_MiddleBlocks"
+        in found[0].text
+    )
     # The entry points at the same kind of object as the siblings' entries (the block's root
     # component), read from Middle_6.prefab and its .meta, not from the clean project.
-    assert "`- {fileID: 114855586137282916, guid: 2d64712e7f51a2044b6538986806f5a7, type: 3}`" in found[0].text
+    assert (
+        "`- {fileID: 114855586137282916, guid: 2d64712e7f51a2044b6538986806f5a7, type: 3}`"
+        in found[0].text
+    )
 
 
 def test_an_edit_that_leaves_a_reference_pointing_at_nothing(project):
@@ -117,7 +130,9 @@ def test_an_edit_that_leaves_a_reference_pointing_at_nothing(project):
     before = (project / rel).read_text(encoding="utf-8")
     right = "  - {fileID: 114855586137282916, guid: 2d64712e7f51a2044b6538986806f5a7, type: 3}\n"
     wrong = right.replace("114855586137282916", "1234567")
-    assert cs.edit_check(model, rel, before, before.replace(right, wrong)).startswith(cs.MARK)
+    assert cs.edit_check(model, rel, before, before.replace(right, wrong)).startswith(
+        cs.MARK
+    )
     assert "Middle_6.prefab has no object with fileID 1234567" in cs.edit_check(
         model, rel, before, before.replace(right, wrong)
     )
@@ -162,18 +177,35 @@ def test_an_event_that_nothing_raises(faulty):
 
 def test_a_method_that_skips_what_its_siblings_call(faulty):
     model = faulty("rr-test-c3-water-die")
-    found = [f for f in cs.check(model, [], "Bug report: Water no longer kills the runner.") if f.kind == "code_peers"]
+    found = [
+        f
+        for f in cs.check(model, [], "Bug report: Water no longer kills the runner.")
+        if f.kind == "code_peers"
+    ]
     assert len(found) == 1
-    assert found[0].text.startswith("Water.Kill (Assets/Scripts/RedRunner/Enemies/Water.cs:")
-    assert "does not call Die()" in found[0].text and "3 of the 3 other Enemy subclasses" in found[0].text
+    assert found[0].text.startswith(
+        "Water.Kill (Assets/Scripts/RedRunner/Enemies/Water.cs:"
+    )
+    assert (
+        "does not call Die()" in found[0].text
+        and "3 of the 3 other Enemy subclasses" in found[0].text
+    )
 
 
 def test_code_peer_findings_need_words_of_the_report_or_failure(project):
     model = cs.ProjectModel(project)
     # The clean project has two UIScreen.Start methods unlike their siblings: shown only
     # when the report is about those screens.
-    assert [f for f in cs.check(model, [], "The runner cannot jump.") if f.kind == "code_peers"] == []
-    shown = [f for f in cs.check(model, [], "The end screen does not start.") if f.kind == "code_peers"]
+    assert [
+        f
+        for f in cs.check(model, [], "The runner cannot jump.")
+        if f.kind == "code_peers"
+    ] == []
+    shown = [
+        f
+        for f in cs.check(model, [], "The end screen does not start.")
+        if f.kind == "code_peers"
+    ]
     assert any("EndScreen.Start" in f.text for f in shown)
 
 
@@ -195,27 +227,47 @@ def test_a_subscriber_that_never_unsubscribes(tmp_path):
             encoding="utf-8",
         )
     model = cs.ProjectModel(tmp_path)
-    found = [f for f in cs.check(model, [], "The eye keeps old state after a reset.") if f.kind == "code_peers"]
+    found = [
+        f
+        for f in cs.check(model, [], "The eye keeps old state after a reset.")
+        if f.kind == "code_peers"
+    ]
     assert len(found) == 1 and found[0].text.startswith("Eye subscribes to OnReset")
     assert "4 of the 4 other subscribers do" in found[0].text
-    assert [f for f in cs.check(model, [], "Coins are not counted.") if f.kind == "code_peers"] == []
+    assert [
+        f
+        for f in cs.check(model, [], "Coins are not counted.")
+        if f.kind == "code_peers"
+    ] == []
 
 
 def test_an_animator_parameter_no_controller_defines(faulty):
     model = faulty("rr-test-cc-chest-param")
     found = [f for f in cs.check(model, []) if f.kind == "name_table"]
-    assert len(found) == 1 and 'SetBool("IsOpen")' in found[0].text and "Open" in found[0].text
+    assert (
+        len(found) == 1
+        and 'SetBool("IsOpen")' in found[0].text
+        and "Open" in found[0].text
+    )
 
 
 def test_a_dangling_reference_after_a_removed_component(faulty):
     model = faulty("rr-test-m-start-water-coin")
     found = [f for f in cs.check(model, []) if f.kind == "dangling_reference"]
-    assert found and "Start.prefab" in found[0].text and "61238218146003414" in found[0].text
+    assert (
+        found
+        and "Start.prefab" in found[0].text
+        and "61238218146003414" in found[0].text
+    )
 
 
 def test_guids_and_layers_are_annotated_in_yaml_reads(project):
     model = cs.ProjectModel(project)
-    rows = (project / "Assets/Generation Settings.asset").read_text(encoding="utf-8").split("\n")
+    rows = (
+        (project / "Assets/Generation Settings.asset")
+        .read_text(encoding="utf-8")
+        .split("\n")
+    )
     observation = "Assets/Generation Settings.asset\n" + "\n".join(
         f"{i}. {row}" for i, row in enumerate(rows, start=1)
     )
@@ -226,7 +278,9 @@ def test_guids_and_layers_are_annotated_in_yaml_reads(project):
     assert cs.strip_annotations(annotated.split("\n", 1)[1]).count("[harness]") == 0
     row = next(r for r in annotated.split("\n") if "Middle_6.prefab" in r)
     assert cs.strip_annotations(row).endswith("type: 3}")
-    same, none = cs.annotate_read(model, "notes.txt\n1. guid: 2d64712e7f51a2044b6538986806f5a7")
+    same, none = cs.annotate_read(
+        model, "notes.txt\n1. guid: 2d64712e7f51a2044b6538986806f5a7"
+    )
     assert none == 0 and same.endswith("2d64712e7f51a2044b6538986806f5a7")
 
 
@@ -241,7 +295,10 @@ def test_the_toolbox_shows_the_section_only_when_asked(monkeypatch, project):
     monkeypatch.setattr(
         toolbox_module,
         "render_test_feedback",
-        lambda **kw: ("PlayMode tests: 0/1 passed, 1 failed.\n- T: boom\nLikely locations across code and assets (most likely first):\n  1. x", []),
+        lambda **kw: (
+            "PlayMode tests: 0/1 passed, 1 failed.\n- T: boom\nLikely locations across code and assets (most likely first):\n  1. x",
+            [],
+        ),
     )
     data = {
         "status": "failed",
@@ -281,9 +338,13 @@ def test_f4_drops_an_anomaly_most_peers_share(project):
         ]
 
     v1 = CodeAssetGraph(project, open_scene="Assets/Scenes/Play.unity")
-    v4 = CodeAssetGraph(project, open_scene="Assets/Scenes/Play.unity", shared_anomalies=True)
+    v4 = CodeAssetGraph(
+        project, open_scene="Assets/Scenes/Play.unity", shared_anomalies=True
+    )
     try:
-        assert any(a > 0 for a in chest_range(v1))  # every big chest has minimum = maximum
+        assert any(
+            a > 0 for a in chest_range(v1)
+        )  # every big chest has minimum = maximum
         assert chest_range(v4) and all(a == 0 for a in chest_range(v4))
     finally:
         v1.close()

@@ -1449,15 +1449,24 @@ def test_read_notes_are_stripped_from_edits_copied_from_a_read(monkeypatch):
         logger=SimpleNamespace(warning=lambda *a, **k: None),
         get_task_instruction=lambda: "Fix it.\n",
     )
-    environment = ExtendedLeafEnvironment(runtime, toolbox=toolbox, read_annotations=True)
+    environment = ExtendedLeafEnvironment(
+        runtime, toolbox=toolbox, read_annotations=True
+    )
     copied = '  const string L = "Grounds";  // [harness] no layer named "Grounds"'
     environment.execute(
         "Edit",
-        {"file_path": "/app/Assets/A.cs", "old_string": copied, "new_string": copied.replace("Grounds\";", "Ground\";")},
+        {
+            "file_path": "/app/Assets/A.cs",
+            "old_string": copied,
+            "new_string": copied.replace('Grounds";', 'Ground";'),
+        },
     )
     assert seen[-1]["old_string"] == '  const string L = "Grounds";'
     assert seen[-1]["new_string"] == '  const string L = "Ground";'
     assert environment.read_notes["stripped"] == 1
     off = ExtendedLeafEnvironment(runtime, toolbox=toolbox)
-    off.execute("Edit", {"file_path": "/app/Assets/A.cs", "old_string": copied, "new_string": "x"})
+    off.execute(
+        "Edit",
+        {"file_path": "/app/Assets/A.cs", "old_string": copied, "new_string": "x"},
+    )
     assert seen[-1]["old_string"] == copied

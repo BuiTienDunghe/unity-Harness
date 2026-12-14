@@ -39,7 +39,12 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from frognano.harness.leaf_unity.code_asset_graph import tokenize_identifier
-from frognano.harness.leaf_unity.prefab_fields import GuidIndex, _line_numbers, _name, _object_path
+from frognano.harness.leaf_unity.prefab_fields import (
+    GuidIndex,
+    _line_numbers,
+    _name,
+    _object_path,
+)
 from frognano.unity import yaml_edits as ye
 
 MARK = "[harness]"
@@ -49,7 +54,15 @@ _MAX_CHARS = 2200
 _MIN_PEERS = 3
 _MAJORITY = 0.8
 _BUILTIN_TAGS = frozenset(
-    {"Untagged", "Respawn", "Finish", "EditorOnly", "MainCamera", "Player", "GameController"}
+    {
+        "Untagged",
+        "Respawn",
+        "Finish",
+        "EditorOnly",
+        "MainCamera",
+        "Player",
+        "GameController",
+    }
 )
 _SKIP_FIELDS = frozenset(
     {
@@ -83,7 +96,15 @@ _LOCAL_REF = re.compile(r"\{fileID: (-?\d+)\}")
 _SCRIPT = re.compile(r"m_Script: \{fileID: -?\d+, guid: ([0-9a-f]{32})")
 _STEM = re.compile(r"\s*\(\d+\)$")
 _GUID_LINE = re.compile(r"guid: ([0-9a-f]{32})")
-_TEXT_ASSETS = (".prefab", ".unity", ".asset", ".controller", ".anim", ".mat", ".overrideController")
+_TEXT_ASSETS = (
+    ".prefab",
+    ".unity",
+    ".asset",
+    ".controller",
+    ".anim",
+    ".mat",
+    ".overrideController",
+)
 
 
 @dataclass
@@ -91,7 +112,9 @@ class Comp:
     type: str  # the built-in type, or the script class of a MonoBehaviour
     file_id: str
     line: int
-    fields: dict[str, tuple[str, str, int]]  # name -> (normalised value, raw value, line)
+    fields: dict[
+        str, tuple[str, str, int]
+    ]  # name -> (normalised value, raw value, line)
 
 
 @dataclass
@@ -160,7 +183,9 @@ class ProjectModel:
         cached = self._texts.get(rel)
         if cached is None or cached[0] != mtime:
             try:
-                text = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+                text = path.read_text(encoding="utf-8", errors="replace").replace(
+                    "\r\n", "\n"
+                )
             except OSError:
                 return None
             cached = (mtime, text)
@@ -203,7 +228,9 @@ class ProjectModel:
         for rel in self._scene_files():
             parsed = self._parsed(rel)
             if parsed is not None:
-                out.extend((rel, line, owner, fid) for line, owner, fid in parsed.dangling)
+                out.extend(
+                    (rel, line, owner, fid) for line, owner, fid in parsed.dangling
+                )
         return out
 
     def scripts(self) -> dict[str, str]:
@@ -276,7 +303,9 @@ class ProjectModel:
         return match.group(1) if match else None
 
 
-def _parse_file(text: str, rel: str, guids: GuidIndex) -> tuple[list[Obj], list[tuple[int, str, str]]]:
+def _parse_file(
+    text: str, rel: str, guids: GuidIndex
+) -> tuple[list[Obj], list[tuple[int, str, str]]]:
     docs = ye.documents(text)
     by_id = {d.file_id: d for d in docs}
     lines = _line_numbers(text)
@@ -321,7 +350,9 @@ def _parse_file(text: str, rel: str, guids: GuidIndex) -> tuple[list[Obj], list[
             for fid in _LOCAL_REF.findall(line):
                 if fid != "0" and fid not in by_id:
                     owner_obj = None
-                    owner = re.search(r"(?m)^  m_GameObject: \{fileID: (-?\d+)\}", doc.text)
+                    owner = re.search(
+                        r"(?m)^  m_GameObject: \{fileID: (-?\d+)\}", doc.text
+                    )
                     if owner and owner.group(1) in objects:
                         owner_obj = objects[owner.group(1)]
                     elif doc.file_id in objects:
@@ -346,7 +377,11 @@ def _fields(text: str, start: int, ids: Any) -> dict[str, tuple[str, str, int]]:
         key, value = match.group(1), (match.group(2) or "").strip()
         j = i
         if value.startswith("{") and not value.endswith("}"):
-            while j + 1 < len(rows) and rows[j + 1].startswith("    ") and not value.endswith("}"):
+            while (
+                j + 1 < len(rows)
+                and rows[j + 1].startswith("    ")
+                and not value.endswith("}")
+            ):
                 j += 1
                 value = f"{value} {rows[j].strip()}"
         if value:
@@ -418,7 +453,9 @@ class Diff:
 
 
 class Peers:
-    def __init__(self, objects: list[Obj], scripts: frozenset[str] = frozenset()) -> None:
+    def __init__(
+        self, objects: list[Obj], scripts: frozenset[str] = frozenset()
+    ) -> None:
         self.scripts = scripts  # class names of the project's own scripts
         self.by_stem: dict[str, list[Obj]] = defaultdict(list)
         self.by_class: dict[str, list[tuple[Obj, Comp]]] = defaultdict(list)
@@ -446,32 +483,59 @@ class Peers:
 
     def diffs(self, obj: Obj, guids: GuidIndex) -> list[Diff]:
         out: list[Diff] = []
-        named = [o for o in self.by_stem.get(obj.stem, []) if o is not obj and self.alike(o, obj)]
+        named = [
+            o
+            for o in self.by_stem.get(obj.stem, [])
+            if o is not obj and self.alike(o, obj)
+        ]
         label = f"objects named '{obj.stem}...'"
         if len(named) >= _MIN_PEERS:
             for attr in ("m_IsActive", "m_TagString", "m_Layer"):
                 mine = obj.attrs.get(attr)
-                usual, agree, total = _majority(o.attrs.get(attr, (None, 0))[0] for o in named)
-                if mine and usual is not None and mine[0] != usual and _strong(agree, total):
+                usual, agree, total = _majority(
+                    o.attrs.get(attr, (None, 0))[0] for o in named
+                )
+                if (
+                    mine
+                    and usual is not None
+                    and mine[0] != usual
+                    and _strong(agree, total)
+                ):
                     out.append(Diff(attr, mine[0], usual, agree, total, mine[1], label))
-            types = {c.type for c in obj.comps} | {c.type for o in named for c in o.comps}
+            types = {c.type for c in obj.comps} | {
+                c.type for o in named for c in o.comps
+            }
             for ctype in sorted(types):
                 mine_n = sum(c.type == ctype for c in obj.comps)
                 usual, agree, total = _majority(
                     str(sum(c.type == ctype for c in o.comps)) for o in named
                 )
                 if usual is not None and str(mine_n) != usual and _strong(agree, total):
-                    out.append(Diff(f"{ctype} count", str(mine_n), usual, agree, total, obj.line, label))
+                    out.append(
+                        Diff(
+                            f"{ctype} count",
+                            str(mine_n),
+                            usual,
+                            agree,
+                            total,
+                            obj.line,
+                            label,
+                        )
+                    )
         seen: set[str] = set()
         for comp in obj.comps:
             if comp.type in seen or comp.type in _NO_FIELD_COMPARE:
                 continue
             seen.add(comp.type)
             if comp.type in self.scripts:
-                others = [c for o, c in self.by_class.get(comp.type, []) if o is not obj]
+                others = [
+                    c for o, c in self.by_class.get(comp.type, []) if o is not obj
+                ]
                 group = f"{comp.type} components"
             else:
-                others = [c for o in named for c in [o.first(comp.type)] if c is not None]
+                others = [
+                    c for o in named for c in [o.first(comp.type)] if c is not None
+                ]
                 group = label
             if len(others) < _MIN_PEERS:
                 continue
@@ -482,9 +546,18 @@ class Peers:
                     c.fields[name][0] if name in c.fields else None for c in others
                 )
                 if usual is not None and mine != usual and _strong(agree, total):
-                    out.append(Diff(f"{comp.type}.{name}", mine, usual, agree, total, line, group))
+                    out.append(
+                        Diff(
+                            f"{comp.type}.{name}",
+                            mine,
+                            usual,
+                            agree,
+                            total,
+                            line,
+                            group,
+                        )
+                    )
         return out
-
 
 
 def _peers(model: ProjectModel) -> Peers:
@@ -508,26 +581,36 @@ def _diff_text(diff: Diff, guids: GuidIndex) -> str:
 # --- message parsing ------------------------------------------------------------------
 
 _NAMED = re.compile(r"\b([A-Z]\w*) '([^'\[\]:]{1,80})'")
-_BLOCK = re.compile(r"\b(?:block of|in block|on block)\s+([A-Za-z_]\w*)|\bthe ([A-Z]\w*) block\b")
+_BLOCK = re.compile(
+    r"\b(?:block of|in block|on block)\s+([A-Za-z_]\w*)|\bthe ([A-Z]\w*) block\b"
+)
 _MISSING = re.compile(r"\bmissing ([A-Za-z_][\w]*(?:\s*,\s*[A-Za-z_]\w*)*)")
 _TEST_ARG = re.compile(r"\(\"([A-Za-z_]\w*)\"\)")
 _UNITY_FRAME = re.compile(
-    r"^\s*(?P<method>[^\s(]+)\s*\((?P<args>[^)]*)\)\s*\(at (?P<path>[^)]*?):(?P<line>\d+)\)", re.M
+    r"^\s*(?P<method>[^\s(]+)\s*\((?P<args>[^)]*)\)\s*\(at (?P<path>[^)]*?):(?P<line>\d+)\)",
+    re.M,
 )
-_MONO_FRAME = re.compile(r"at (?P<method>\S+) \((?P<args>[^)]*)\) \[0x[0-9a-f]+\] in (?P<path>.+?):(?P<line>\d+)")
+_MONO_FRAME = re.compile(
+    r"at (?P<method>\S+) \((?P<args>[^)]*)\) \[0x[0-9a-f]+\] in (?P<path>.+?):(?P<line>\d+)"
+)
 
 
 def project_frame(stack: str) -> tuple[str, str, int] | None:
     """(method, Assets/... path, line) of the innermost frame in the project's own code."""
     frames = []
-    for match in [*_UNITY_FRAME.finditer(stack or ""), *_MONO_FRAME.finditer(stack or "")]:
+    for match in [
+        *_UNITY_FRAME.finditer(stack or ""),
+        *_MONO_FRAME.finditer(stack or ""),
+    ]:
         path = match.group("path").replace("\\", "/")
         if "Assets/" not in path:
             continue
         rel = "Assets/" + path.split("Assets/", 1)[1]
         if rel.startswith("Assets/Tests/"):
             continue
-        frames.append((match.start(), match.group("method"), rel, int(match.group("line"))))
+        frames.append(
+            (match.start(), match.group("method"), rel, int(match.group("line")))
+        )
     if not frames:
         return None
     _, method, rel, line = min(frames)
@@ -544,7 +627,9 @@ def named_entities(
     missing: list[str] = []
     for failure in failures:
         text = failure.message
-        block_names = [a or b for a, b in _BLOCK.findall(text)] + _TEST_ARG.findall(failure.test)
+        block_names = [a or b for a, b in _BLOCK.findall(text)] + _TEST_ARG.findall(
+            failure.test
+        )
         block = block_names[0] if block_names else None
         for kind, name in _NAMED.findall(text):
             if kind.lower() in ("message", "exception"):
@@ -566,7 +651,12 @@ def named_entities(
 
 
 def check(
-    model: ProjectModel, failures: list[Failure], context: str = "", *, fixes: bool = False, strict: bool = False
+    model: ProjectModel,
+    failures: list[Failure],
+    context: str = "",
+    *,
+    fixes: bool = False,
+    strict: bool = False,
 ) -> list[Finding]:
     """The findings for these failures, most specific first. `context` is the bug report:
     a code-peer finding (a method or subscriber unlike its siblings) is kept only when its
@@ -606,7 +696,11 @@ def check(
     words = set(
         tokenize_identifier(
             " ".join(
-                [context, *(f.message for f in failures), *(frame[0] for frame in frames if frame)]
+                [
+                    context,
+                    *(f.message for f in failures),
+                    *(frame[0] for frame in frames if frame),
+                ]
             )
         )
     )
@@ -616,8 +710,10 @@ def check(
         # the class must be one the bug report itself is about.
         report = set(tokenize_identifier(context))
         findings = [
-            f for f in findings
-            if not f.subject or set(tokenize_identifier(f.subject.split("|", 1)[0])) & report
+            f
+            for f in findings
+            if not f.subject
+            or set(tokenize_identifier(f.subject.split("|", 1)[0])) & report
         ]
     unique: list[Finding] = []
     for item in sorted(findings, key=lambda f: f.priority):
@@ -695,7 +791,9 @@ def _exception_frames(
     return out
 
 
-def _fix(model: ProjectModel, peers: Peers, obj: Obj, comp: Comp | None, field_name: str) -> str:
+def _fix(
+    model: ProjectModel, peers: Peers, obj: Obj, comp: Comp | None, field_name: str
+) -> str:
     """v5 (unity.finding_fixes): the value to write and a ready Edit, or ""."""
     from frognano.harness.leaf_unity import edit_guidance  # it imports this module
 
@@ -713,12 +811,24 @@ def _diff_part(obj: Obj, diff: Diff) -> tuple[Comp | None, str] | None:
     if diff.what in obj.attrs:
         return None, diff.what
     ctype, _, name = diff.what.partition(".")
-    comp = next((c for c in obj.comps if c.type == ctype and c.fields.get(name, ("", "", -1))[2] == diff.line), None)
+    comp = next(
+        (
+            c
+            for c in obj.comps
+            if c.type == ctype and c.fields.get(name, ("", "", -1))[2] == diff.line
+        ),
+        None,
+    )
     return (comp, name) if comp is not None else None
 
 
 def _named_objects(
-    model: ProjectModel, failures: list[Failure], get_peers: Any, *, fixes: bool = False, strict: bool = False
+    model: ProjectModel,
+    failures: list[Failure],
+    get_peers: Any,
+    *,
+    fixes: bool = False,
+    strict: bool = False,
 ) -> list[Finding]:
     objects, blocks, missing = named_entities(failures)
     out: list[Finding] = []
@@ -733,14 +843,22 @@ def _named_objects(
         if typed:  # "Coin 'Coin'": the object with a Coin component, not the container
             candidates = typed
         if block:
-            in_block = [o for o in candidates if Path(o.file).stem == block or o.path.split("/")[0] == block]
+            in_block = [
+                o
+                for o in candidates
+                if Path(o.file).stem == block or o.path.split("/")[0] == block
+            ]
             if in_block:
                 candidates = in_block
                 named_blocks.add(block)
         if strict:
             # The root of the object's own prefab (Water.prefab's 'Water') is the template, not
             # the copy a failing level uses, when copies exist elsewhere.
-            copies = [o for o in candidates if not (Path(o.file).stem == o.name and "/" not in o.path)]
+            copies = [
+                o
+                for o in candidates
+                if not (Path(o.file).stem == o.name and "/" not in o.path)
+            ]
             if copies:
                 candidates = copies
         scored = []
@@ -772,7 +890,11 @@ def _named_objects(
         del shown_any
         if not candidates and kind in peers.by_class:
             out.append(
-                Finding("named_object_absent", 2, f"No prefab or scene under Assets/ has an object named '{name}'.")
+                Finding(
+                    "named_object_absent",
+                    2,
+                    f"No prefab or scene under Assets/ has an object named '{name}'.",
+                )
             )
     for block in blocks[:2]:
         if block in named_blocks:
@@ -788,7 +910,9 @@ def _block_scan(model: ProjectModel, peers: Peers, block: str) -> list[Finding]:
     if len(files) != 1:
         return []
     groups: dict[tuple[str, str, str], list[tuple[Obj, Diff]]] = defaultdict(list)
-    for obj in [o for group in peers.by_stem.values() for o in group if o.file == files[0]]:
+    for obj in [
+        o for group in peers.by_stem.values() for o in group if o.file == files[0]
+    ]:
         for diff in peers.diffs(obj, model.guids):
             # Only what decides how the game treats an object (its tag, layer, active flag):
             # without a named object the evidence is weak, and blocks hold many one-off
@@ -796,7 +920,9 @@ def _block_scan(model: ProjectModel, peers: Peers, block: str) -> list[Finding]:
             if diff.what.startswith(("m_TagString", "m_Layer", "m_IsActive")):
                 groups[(diff.what, diff.mine, diff.usual)].append((obj, diff))
     out = []
-    for (what, mine, usual), items in sorted(groups.items(), key=lambda kv: -len(kv[1]))[:2]:
+    for (what, mine, usual), items in sorted(
+        groups.items(), key=lambda kv: -len(kv[1])
+    )[:2]:
         names = ", ".join(f"'{o.name}' line {d.line}" for o, d in items[:4])
         more = f" and {len(items) - 4} more" if len(items) > 4 else ""
         if what.endswith(" count"):
@@ -821,7 +947,11 @@ def _unreferenced(model: ProjectModel, name: str) -> list[Finding]:
     """A named asset that is not in the list where its siblings (same name pattern, same
     folder) are listed, e.g. a block left out of the generator's list."""
     assets = model.project / "Assets"
-    files = [p for p in assets.rglob(f"{name}.*") if p.suffix in (".prefab", ".asset") and p.stem == name]
+    files = [
+        p
+        for p in assets.rglob(f"{name}.*")
+        if p.suffix in (".prefab", ".asset") and p.stem == name
+    ]
     if len(files) != 1:
         return []
     rel = model._rel(files[0])
@@ -830,8 +960,11 @@ def _unreferenced(model: ProjectModel, name: str) -> list[Finding]:
         return []
     pattern = re.sub(r"[_ ]?\d+$", "", name)
     siblings = [
-        p for p in files[0].parent.iterdir()
-        if p.suffix == files[0].suffix and p != files[0] and re.sub(r"[_ ]?\d+$", "", p.stem) == pattern
+        p
+        for p in files[0].parent.iterdir()
+        if p.suffix == files[0].suffix
+        and p != files[0]
+        and re.sub(r"[_ ]?\d+$", "", p.stem) == pattern
     ]
     sibling_guids = {model.guid_of(model._rel(p)): p.stem for p in siblings}
     sibling_guids.pop(None, None)
@@ -860,7 +993,11 @@ def _unreferenced(model: ProjectModel, name: str) -> list[Finding]:
                 break
     span = f" (lines {hits[0]}-{hits[-1]})" if hits else ""
     others = model.referrers(guid, skip=rel)
-    elsewhere = f"; it is referenced only by {', '.join(others[:3])}" if others else "; nothing refers to it"
+    elsewhere = (
+        f"; it is referenced only by {', '.join(others[:3])}"
+        if others
+        else "; nothing refers to it"
+    )
     text = (
         f"{rel} is missing from {where}{key}{span}, where {count} of the other "
         f"{len(sibling_guids)} '{pattern}...' {files[0].suffix} files are listed{elsewhere}."
@@ -887,7 +1024,12 @@ def _doc_kind(text: str, file_id: str, guids: GuidIndex) -> str | None:
 
 
 def _entry_like_siblings(
-    model: ProjectModel, rows: list[str], hits: list[int], sibling_guids: dict, rel: str, guid: str
+    model: ProjectModel,
+    rows: list[str],
+    hits: list[int],
+    sibling_guids: dict,
+    rel: str,
+    guid: str,
 ) -> str:
     """The list entry that points at the same kind of object in `rel` as the siblings' entries
     point at in theirs (e.g. each block's root Block component)."""
@@ -907,13 +1049,19 @@ def _entry_like_siblings(
         return ""
     kind = kinds.pop()
     target = model.text(rel) or ""
-    ids = [doc.file_id for doc in ye.documents(target) if _doc_kind(target, doc.file_id, model.guids) == kind]
+    ids = [
+        doc.file_id
+        for doc in ye.documents(target)
+        if _doc_kind(target, doc.file_id, model.guids) == kind
+    ]
     if len(ids) != 1:
         return ""
     return f"`- {{fileID: {ids[0]}, guid: {guid}, type: {type_ids.pop()}}}` (its {kind.split(':')[-1]})."
 
 
-def edit_check(model: ProjectModel, rel: str, before: str, after: str, *, fixes: bool = False) -> str:
+def edit_check(
+    model: ProjectModel, rel: str, before: str, after: str, *, fixes: bool = False
+) -> str:
     """References an Edit or Write of a prefab, scene or .asset left pointing at nothing:
     a local fileID the file does not have, a GUID no asset has, or a fileID the referenced
     prefab or asset does not contain. Only what the edit added; "" when nothing.
@@ -931,7 +1079,11 @@ def edit_check(model: ProjectModel, rel: str, before: str, after: str, *, fixes:
         if fixes and key[0] == "local":
             reason += _elsewhere(model, key[1], rel)
         rows.append(f"line {number}: {reason}")
-    return f"{MARK} After this edit {rel} has a reference that points at nothing: " + "; ".join(rows) + "."
+    return (
+        f"{MARK} After this edit {rel} has a reference that points at nothing: "
+        + "; ".join(rows)
+        + "."
+    )
 
 
 def _elsewhere(model: ProjectModel, fid: str, rel: str) -> str:
@@ -958,37 +1110,62 @@ def _broken(model: ProjectModel, text: str) -> list[tuple[tuple[str, ...], int, 
     for number, row in enumerate(text.replace("\r\n", "\n").split("\n"), start=1):
         for fid in _LOCAL_REF.findall(row):
             if fid != "0" and fid not in ids:
-                out.append((("local", fid, row.strip()), number, f"fileID {fid} is not in this file"))
+                out.append(
+                    (
+                        ("local", fid, row.strip()),
+                        number,
+                        f"fileID {fid} is not in this file",
+                    )
+                )
         for fid, guid, _type in _ENTRY.findall(row):
             if guid.startswith("0000000000000000"):
                 continue
             path = model.guids.path(guid)
             if path is None:
-                out.append((("guid", guid, row.strip()), number, f"no asset has guid {guid}"))
+                out.append(
+                    (("guid", guid, row.strip()), number, f"no asset has guid {guid}")
+                )
                 continue
             if Path(path).suffix not in (".prefab", ".asset", ".unity"):
                 continue
             if path not in texts:
                 target = model.text(path)
-                texts[path] = {d.file_id for d in ye.documents(target)} if target else None
+                texts[path] = (
+                    {d.file_id for d in ye.documents(target)} if target else None
+                )
             known = texts[path]
             if known is not None and fid not in known:
                 out.append(
-                    (("external", fid, guid, row.strip()), number, f"{path.split('/')[-1]} has no object with fileID {fid}")
+                    (
+                        ("external", fid, guid, row.strip()),
+                        number,
+                        f"{path.split('/')[-1]} has no object with fileID {fid}",
+                    )
                 )
     return out
 
 
-_CONST = re.compile(r"(?:\bconst\s+string|\bstatic\s+readonly\s+string)\s+(\w+)\s*=\s*\"([^\"]*)\"")
+_CONST = re.compile(
+    r"(?:\bconst\s+string|\bstatic\s+readonly\s+string)\s+(\w+)\s*=\s*\"([^\"]*)\""
+)
 _LAYER_USES = (
-    ("LayerMask.NameToLayer", re.compile(r"LayerMask\s*\.\s*NameToLayer\s*\(\s*([^()]+?)\s*\)")),
+    (
+        "LayerMask.NameToLayer",
+        re.compile(r"LayerMask\s*\.\s*NameToLayer\s*\(\s*([^()]+?)\s*\)"),
+    ),
     ("LayerMask.GetMask", re.compile(r"LayerMask\s*\.\s*GetMask\s*\(([^()]*)\)")),
 )
 _TAG_USES = (
     ("CompareTag", re.compile(r"CompareTag\s*\(\s*([^()]+?)\s*\)")),
     ("FindWithTag", re.compile(r"FindWithTag\s*\(\s*([^()]+?)\s*\)")),
-    ("FindGameObjectsWithTag", re.compile(r"FindGameObjectsWithTag\s*\(\s*([^()]+?)\s*\)")),
-    ("FindGameObjectWithTag", re.compile(r"FindGameObjectWithTag\s*\(\s*([^()]+?)\s*\)")),
+    (
+        "FindGameObjectsWithTag",
+        re.compile(r"FindGameObjectsWithTag\s*\(\s*([^()]+?)\s*\)"),
+    ),
+    (
+        "FindGameObjectWithTag",
+        re.compile(r"FindGameObjectWithTag\s*\(\s*([^()]+?)\s*\)"),
+    ),
     (".tag ==", re.compile(r"\.tag\s*[!=]=\s*(\"[^\"]*\"|[\w.]+)")),
 )
 
@@ -1021,14 +1198,18 @@ def strip_comments(source: str) -> str:
     return "".join(out)
 
 
-def name_uses(model: ProjectModel) -> list[tuple[str, str, str, int, str, str | None, int]]:
+def name_uses(
+    model: ProjectModel,
+) -> list[tuple[str, str, str, int, str, str | None, int]]:
     """(kind, value, use, line, file, constant, constant line) for each layer or tag name
     the C# code uses, with string constants resolved."""
     scripts = {rel: strip_comments(text) for rel, text in model.scripts().items()}
     consts: dict[str, list[tuple[str, str, int]]] = defaultdict(list)
     for rel, text in scripts.items():
         for match in _CONST.finditer(text):
-            consts[match.group(1)].append((match.group(2), rel, text.count("\n", 0, match.start()) + 1))
+            consts[match.group(1)].append(
+                (match.group(2), rel, text.count("\n", 0, match.start()) + 1)
+            )
     out = []
     for rel, text in scripts.items():
         for kind, uses in (("layer", _LAYER_USES), ("tag", _TAG_USES)):
@@ -1046,7 +1227,17 @@ def name_uses(model: ProjectModel) -> list[tuple[str, str, str, int, str, str | 
                         defs = consts[ident]
                         here = [d for d in defs if d[1] == rel]
                         value, crel, cline = (here or defs)[0]
-                        out.append((kind, value, use, line, rel, f"{crel}:{cline} {ident}", cline))
+                        out.append(
+                            (
+                                kind,
+                                value,
+                                use,
+                                line,
+                                rel,
+                                f"{crel}:{cline} {ident}",
+                                cline,
+                            )
+                        )
     return out
 
 
@@ -1069,9 +1260,9 @@ def _name_tables(model: ProjectModel) -> list[Finding]:
     for (kind, value, const, use_at), numbers in grouped.items():
         lines_text = ", ".join(str(n) for n in sorted(set(numbers)))
         where = (
-            f"{const} = \"{value}\", used by {use_at}:{lines_text}"
+            f'{const} = "{value}", used by {use_at}:{lines_text}'
             if const
-            else f"\"{value}\" used by {use_at}:{lines_text}"
+            else f'"{value}" used by {use_at}:{lines_text}'
         )
         if kind == "layer":
             known = f"Defined layers: {_layer_list(layers)}."
@@ -1081,7 +1272,7 @@ def _name_tables(model: ProjectModel) -> list[Finding]:
             Finding(
                 "name_table",
                 1,
-                f"{where}: ProjectSettings/TagManager.asset defines no {kind} named \"{value}\". {known}",
+                f'{where}: ProjectSettings/TagManager.asset defines no {kind} named "{value}". {known}',
             )
         )
     undefined: dict[str, list[Obj]] = defaultdict(list)
@@ -1090,12 +1281,14 @@ def _name_tables(model: ProjectModel) -> list[Finding]:
         if tag and tag[0] not in known_tags:
             undefined[tag[0]].append(obj)
     for tag, objs in undefined.items():
-        places = ", ".join(f"{o.file}:{o.attrs['m_TagString'][1]} '{o.name}'" for o in objs[:3])
+        places = ", ".join(
+            f"{o.file}:{o.attrs['m_TagString'][1]} '{o.name}'" for o in objs[:3]
+        )
         out.append(
             Finding(
                 "name_table",
                 1,
-                f"{len(objs)} object(s) have m_TagString \"{tag}\", which ProjectSettings/TagManager.asset "
+                f'{len(objs)} object(s) have m_TagString "{tag}", which ProjectSettings/TagManager.asset '
                 f"does not define ({places}). Defined tags: {', '.join(sorted(known_tags))}.",
             )
         )
@@ -1118,14 +1311,21 @@ def _events(model: ProjectModel) -> list[Finding]:
         subscribers = []
         for rel, text in scripts.items():
             for match in re.finditer(rf"\b{name}\s*\+=", text):
-                subscribers.append(f"{Path(rel).name}:{text.count(chr(10), 0, match.start()) + 1}")
+                subscribers.append(
+                    f"{Path(rel).name}:{text.count(chr(10), 0, match.start()) + 1}"
+                )
         if not subscribers:
             continue
         raised = False
         for rel, _line, _cls in decls:
             text = scripts[rel]
-            for match in re.finditer(rf"\b{name}\s*(?:\?\s*\.\s*Invoke\s*|\.\s*Invoke\s*)?\(", text):
-                row = text[text.rfind("\n", 0, match.start()) + 1 : text.find("\n", match.start())]
+            for match in re.finditer(
+                rf"\b{name}\s*(?:\?\s*\.\s*Invoke\s*|\.\s*Invoke\s*)?\(", text
+            ):
+                row = text[
+                    text.rfind("\n", 0, match.start())
+                    + 1 : text.find("\n", match.start())
+                ]
                 if "event" in row:
                     continue
                 raised = True
@@ -1149,7 +1349,9 @@ def _events(model: ProjectModel) -> list[Finding]:
     for text in scripts.values():
         event_types.update(_UNITY_EVENT_CLASS.findall(text))
     types = "|".join(sorted(re.escape(t) for t in event_types))
-    field_decl = re.compile(rf"(?m)^[ \t]*(?:\[[^\]]*\]\s*)*(?:public|protected|private|internal)?[ \t]*(?:{types})(?:<[^>]*>)?\s+(\w+)\s*(?:=[^;]*)?;")
+    field_decl = re.compile(
+        rf"(?m)^[ \t]*(?:\[[^\]]*\]\s*)*(?:public|protected|private|internal)?[ \t]*(?:{types})(?:<[^>]*>)?\s+(\w+)\s*(?:=[^;]*)?;"
+    )
     everything = "\n".join(scripts.values())
     for rel, text in scripts.items():
         for match in field_decl.finditer(text):
@@ -1160,7 +1362,9 @@ def _events(model: ProjectModel) -> list[Finding]:
             prop = re.search(rf"\breturn\s+{name}\s*;", text)
             if prop:
                 getter = re.findall(r"(\w+)\s*\{\s*get\s*\{\s*return\s+" + name, text)
-                if any(re.search(rf"\b{g}\s*\.\s*Invoke\s*\(", everything) for g in getter):
+                if any(
+                    re.search(rf"\b{g}\s*\.\s*Invoke\s*\(", everything) for g in getter
+                ):
                     continue
             line = text.count("\n", 0, match.start()) + 1
             out.append(
@@ -1181,8 +1385,26 @@ _METHOD = re.compile(
 )
 _CALL = re.compile(r"\b([A-Za-z_]\w*)\s*(?:<[^<>()]*>)?\s*\(")
 _NOT_CALLS = frozenset(
-    {"if", "for", "foreach", "while", "switch", "catch", "using", "return", "lock", "typeof",
-     "nameof", "sizeof", "default", "new", "base", "this", "fixed", "when"}
+    {
+        "if",
+        "for",
+        "foreach",
+        "while",
+        "switch",
+        "catch",
+        "using",
+        "return",
+        "lock",
+        "typeof",
+        "nameof",
+        "sizeof",
+        "default",
+        "new",
+        "base",
+        "this",
+        "fixed",
+        "when",
+    }
 )
 
 
@@ -1224,33 +1446,49 @@ def _methods(scripts: dict[str, str]) -> list[_Method]:
             end = _block_end(text, method.end() - 1)
             body = text[method.end() : end]
             calls = frozenset(c for c in _CALL.findall(body) if c not in _NOT_CALLS)
-            out.append(_Method(cls, base, name, rel, text.count("\n", 0, method.start()) + 1, calls))
+            out.append(
+                _Method(
+                    cls, base, name, rel, text.count("\n", 0, method.start()) + 1, calls
+                )
+            )
     return out
 
 
 def _override_peers(model: ProjectModel) -> list[Finding]:
     """A method of a subclass that does not call what the same method of most sibling
-    classes calls (Water.Kill without Die() while Saw, Spike and Mace's Kill call it)."""
+    classes calls (Water.Kill without Die() while Saw, Spike and Mace's Kill call it).
+    """
     scripts = {rel: strip_comments(text) for rel, text in model.scripts().items()}
     groups: dict[tuple[str, str], list[_Method]] = defaultdict(list)
     for method in _methods(scripts):
-        if method.base and method.base not in ("MonoBehaviour", "ScriptableObject", "Object"):
+        if method.base and method.base not in (
+            "MonoBehaviour",
+            "ScriptableObject",
+            "Object",
+        ):
             groups[(method.base, method.name)].append(method)
     out = []
     for (base, name), methods in groups.items():
-        if len(methods) < _MIN_PEERS + 1 or len({m.cls for m in methods}) != len(methods):
+        if len(methods) < _MIN_PEERS + 1 or len({m.cls for m in methods}) != len(
+            methods
+        ):
             continue
         for method in methods:
             others = [m for m in methods if m is not method]
             common = Counter(c for m in others for c in m.calls)
             missing = sorted(
-                c for c, n in common.items()
-                if c not in method.calls and n >= _MIN_PEERS and n >= _MAJORITY * len(others)
+                c
+                for c, n in common.items()
+                if c not in method.calls
+                and n >= _MIN_PEERS
+                and n >= _MAJORITY * len(others)
             )
             if not missing:
                 continue
             callers = [m for m in others if missing[0] in m.calls]
-            places = ", ".join(f"{m.cls} ({Path(m.file).name}:{m.line})" for m in callers[:3])
+            places = ", ".join(
+                f"{m.cls} ({Path(m.file).name}:{m.line})" for m in callers[:3]
+            )
             out.append(
                 Finding(
                     "code_peers",
@@ -1272,7 +1510,9 @@ def _unsubscribe_peers(model: ProjectModel) -> list[Finding]:
     unsubscribed: dict[str, set[str]] = defaultdict(set)
     for rel, text in scripts.items():
         for match in re.finditer(r"([\w.]*\b(\w+))\s*\+=\s*[\w.]+\s*;", text):
-            subscribed[match.group(2)].setdefault(rel, text.count("\n", 0, match.start()) + 1)
+            subscribed[match.group(2)].setdefault(
+                rel, text.count("\n", 0, match.start()) + 1
+            )
         for match in re.finditer(r"[\w.]*\b(\w+)\s*-=\s*[\w.]+\s*;", text):
             unsubscribed[match.group(1)].add(rel)
     declared = set()
@@ -1304,7 +1544,9 @@ def _unsubscribe_peers(model: ProjectModel) -> list[Finding]:
 _ANIMATOR_PARAM_USES = re.compile(
     r"\.\s*(SetBool|SetTrigger|ResetTrigger|SetFloat|SetInteger|GetBool|GetFloat|GetInteger)\s*\(\s*\"([^\"]+)\""
 )
-_ANIMATOR_STATE_USES = re.compile(r"\.\s*(Play|CrossFade|PlayInFixedTime|CrossFadeInFixedTime)\s*\(\s*\"([^\"]+)\"")
+_ANIMATOR_STATE_USES = re.compile(
+    r"\.\s*(Play|CrossFade|PlayInFixedTime|CrossFadeInFixedTime)\s*\(\s*\"([^\"]+)\""
+)
 
 
 def _animator_names(model: ProjectModel) -> list[Finding]:
@@ -1315,7 +1557,9 @@ def _animator_names(model: ProjectModel) -> list[Finding]:
     for path in assets.rglob("*.controller"):
         rel = model._rel(path)
         text = model.text(rel) or ""
-        block = re.search(r"(?ms)^  m_AnimatorParameters:\n(.*?)^  m_AnimatorLayers:", text)
+        block = re.search(
+            r"(?ms)^  m_AnimatorParameters:\n(.*?)^  m_AnimatorLayers:", text
+        )
         if block:
             for name in re.findall(r"(?m)^  - m_Name: (.+)$", block.group(1)):
                 params[name.strip()].add(rel)
@@ -1342,8 +1586,8 @@ def _animator_names(model: ProjectModel) -> list[Finding]:
                     Finding(
                         "name_table",
                         1,
-                        f"{rel}:{line} {match.group(1)}(\"{name}\"): no Animator Controller under "
-                        f"Assets/ has a {what} named \"{name}\".{hint}",
+                        f'{rel}:{line} {match.group(1)}("{name}"): no Animator Controller under '
+                        f'Assets/ has a {what} named "{name}".{hint}',
                     )
                 )
     return out
@@ -1397,7 +1641,7 @@ def annotate_read(model: ProjectModel, observation: str) -> tuple[str, int]:
             defined = value in layers.values() if kind == "layer" else value in tags
             if defined:
                 continue
-            note = f"// {MARK} no {kind} named \"{value}\" in ProjectSettings/TagManager.asset"
+            note = f'// {MARK} no {kind} named "{value}" in ProjectSettings/TagManager.asset'
             if kind == "layer":
                 note += f" (layers: {_layer_list(layers)})"
             if head.endswith(rel):  # the use is in this file
@@ -1420,7 +1664,11 @@ def annotate_read(model: ProjectModel, observation: str) -> tuple[str, int]:
             layer = _LAYER_ROW.match(body)
             if guid and not guid.group(1).startswith("0000000000000000"):
                 path = model.guids.path(guid.group(1))
-                note = f"# {MARK} {path.split('/')[-1]}" if path else f"# {MARK} no asset has this guid"
+                note = (
+                    f"# {MARK} {path.split('/')[-1]}"
+                    if path
+                    else f"# {MARK} no asset has this guid"
+                )
             elif layer and int(layer.group(1)) in layers:
                 note = f"# {MARK} layer '{layers[int(layer.group(1))]}'"
             elif layer:
