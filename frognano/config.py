@@ -392,6 +392,9 @@ class UnityConfig:
     new_failure_note: bool = False
     # v5: a full test run where every visible test passes says so and asks to finish.
     pass_note: bool = False
+    # Demo only (off by default): open the Unity Editor with a visible GUI window
+    # instead of -batchmode -nographics so a live or replayed episode can be watched.
+    gui: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -442,6 +445,7 @@ class UnityConfig:
             strict_checks=bool(value.get("strict_checks", False)),
             new_failure_note=bool(value.get("new_failure_note", False)),
             pass_note=bool(value.get("pass_note", False)),
+            gui=_flag(value.get("gui", False)),
         )
         for name in (
             "start_timeout_sec",

@@ -314,7 +314,10 @@ class UnityEditor:
     @property
     def env(self) -> dict[str, str]:
         """For the Editor and its MCP server: both read this status folder."""
-        return {**os.environ, **MCP_ENV, "UNITY_MCP_STATUS_DIR": str(self.status_dir)}
+        extra = dict(MCP_ENV)
+        if self.config.gui:
+            extra.pop("UNITY_MCP_DISABLE_FOCUS_NUDGE", None)
+        return {**os.environ, **extra, "UNITY_MCP_STATUS_DIR": str(self.status_dir)}
 
     def _port_file(self) -> Path:
         return (
@@ -340,22 +343,24 @@ class UnityEditor:
             ),
             encoding="utf-8",
         )
-        command = [
-            str(editor),
-            "-batchmode",
-            "-nographics",
-            # Scripts compiled with Release code optimization (the default)
-            # give stack traces with wrong line numbers: an exception thrown on
-            # line 33 was reported at line 76, the method's last line. Debug
-            # holds for this Editor process only; EditorPrefs are not changed.
-            "-debugCodeOptimization",
-            "-projectPath",
-            str(self.workspace),
-            "-executeMethod",
-            BOOT_METHOD,
-            "-logFile",
-            str(self.log_path),
-        ]
+        command = [str(editor)]
+        if not self.config.gui:
+            command.extend(["-batchmode", "-nographics"])
+        command.extend(
+            [
+                # Scripts compiled with Release code optimization (the default)
+                # give stack traces with wrong line numbers: an exception thrown on
+                # line 33 was reported at line 76, the method's last line. Debug
+                # holds for this Editor process only; EditorPrefs are not changed.
+                "-debugCodeOptimization",
+                "-projectPath",
+                str(self.workspace),
+                "-executeMethod",
+                BOOT_METHOD,
+                "-logFile",
+                str(self.log_path),
+            ]
+        )
         logger.info(
             "Starting Unity Editor on %s (bridge port %s)", self.workspace, self.port
         )

@@ -1,7 +1,35 @@
 > **Fork của nhóm: Unity-EvoHarness.** Repo này là fork của microsoft/FrogNano dùng cho đề tài harness
-> coding agent dưới 6B sửa lỗi game Unity. Kế hoạch và trạng thái: [PLAN.md](PLAN.md). Phần Leaf-Local
-> (Docker thay Kubernetes, adapter Ollama) nằm trong `frognano/runtimes/docker.py`, `frognano/harness/leaf/ollama_client.py`
-> và `frognano/datasets/local_harbor.py`; FrogNano gốc ở nhánh `upstream-main` (commit 880dc67). README gốc của upstream giữ nguyên bên dưới.
+> coding agent dưới 6B sửa lỗi game Unity (`RedRunner`). Kế hoạch và trạng thái: [PLAN.md](PLAN.md),
+> báo cáo kỳ thi ngoài mẫu: [docs/reports/exam-forensic-summary-2026-12-14.md](docs/reports/exam-forensic-summary-2026-12-14.md),
+> báo cáo tiến độ tổng hợp: [docs/reports/Unity-EvoHarness-Progress-Report.pdf](docs/reports/Unity-EvoHarness-Progress-Report.pdf).
+> Phần Leaf-Local (Docker thay Kubernetes, adapter Ollama) nằm trong `frognano/runtimes/docker.py`,
+> `frognano/harness/leaf/ollama_client.py` và `frognano/datasets/local_harbor.py`; FrogNano gốc ở nhánh
+> `upstream-main` (commit `880dc67`). README gốc của upstream giữ nguyên bên dưới.
+
+## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
+
+### Tóm tắt kết quả trên 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
+
+| Model (4B cục bộ) | A0 (Leaf gốc) | A1 (Unity + F4) | A2 (Kỳ thi v3 — *ngoài mẫu*) | v4 (*trong mẫu*) | v5 (*trong mẫu*) |
+|---|---:|---:|---:|---:|---:|
+| **Qwen3.5-4B** | 6/30 (20%) | 14/30 (47%) | **20/30 (67%)** | 26/30 (87%) | **27/30 (90%)** |
+| **FrogNano-4B** | — | 17/30 (57%) | **21/30 (70%)** | 28/30 (93%) | **29/30 (97%)** |
+
+- Riêng nhóm **18 lỗi dữ liệu Unity (`.prefab`, `.unity`, `.asset`, `.anim`)**: Leaf gốc giải **0/18**, còn `A2` ngoài mẫu đạt **11–12/18** (`p ≤ 0,001`).
+- Giữ nguyên cố định **7 công cụ** (`Read`, `Write`, `Edit`, `Glob`, `Bash` + 2 công cụ Unity MCP / `run_tests`), không fine-tune lại trọng số model.
+
+### Khởi chạy Real-Time Demo Studio (3 chế độ + Video TRƯỚC ↔ SAU)
+
+```powershell
+.\.venv\Scripts\python.exe scripts\demo\server.py --port 8765 --open
+```
+
+- **Chế độ 1 — Preview nhanh (`replay-dry`):** Xem lại toàn bộ Pipeline 7 chặng, Thinking nguyên văn, Code/Asset Diff 2 cột và bảng 14 PlayMode Tests trong ~5 giây (không cần mở Unity).
+- **Chế độ 1 — Mở Unity Editor GUI thật (`replay-gui`):** Áp dụng bản vá thật lên Unity Editor có cửa sổ, chạy PlayMode thật (Hồi 1 ĐỎ → Hồi 2 Sửa & Refresh → Hồi 3 XANH), tự quay **Video đa cảnh TRƯỚC ↔ SAU** trực tiếp từ `Camera.main` (RenderTexture trong GPU Unity, không chụp màn hình Windows) kèm nút **⬇ Tải video `.webm`**.
+- **Chế độ 2 — Chạy LIVE Model 4B + Unity GUI (`live-gui`):** Chạy trực tiếp **`Qwen3.5-4B`** hoặc **`FrogNano-4B`** trên Ollama cục bộ (giữ ngưỡng an toàn GPU ≤ 75 °C), lưu trajectory tại `ex/live/` và tự quay video TRƯỚC ↔ SAU.
+- **Chế độ 3 — Tab So sánh (`A0 / A1 / A2 / v4 / v5`):** Biểu đồ cột SVG, bảng tổng hợp 30 task và so sánh trajectory song song hai nhánh trên cùng 1 task.
+
+---
 
 # FrogNano
 

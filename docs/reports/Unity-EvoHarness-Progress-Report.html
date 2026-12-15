@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<title>Báo Cáo Tiến Độ &amp; Cải Tiến — Unity-EvoHarness (Leaf-Unity)</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1f2937;
+    font-size: 10pt;
+    line-height: 1.5;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 8px 16px;
+  }
+  h1 { font-size: 17pt; color: #0f172a; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-bottom: 8px; }
+  h2 { font-size: 13pt; color: #1e3a8a; margin-top: 20px; margin-bottom: 8px; border-left: 4px solid #2563eb; padding-left: 10px; page-break-after: avoid; }
+  h3 { font-size: 10.8pt; color: #1e40af; margin-top: 12px; margin-bottom: 6px; page-break-after: avoid; }
+  p { margin: 5px 0; }
+  ul, ol { margin: 5px 0 9px 20px; padding: 0; }
+  li { margin: 3px 0; }
+  hr { border: none; border-top: 1px solid #e5e7eb; margin: 12px 0; }
+  code { background: #f1f5f9; color: #0f172a; padding: 1px 4px; border-radius: 3px; font-family: Consolas, monospace; font-size: 9pt; }
+  .link { color: #1d4ed8; font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; font-size: 9pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #eff6ff; color: #1e3a8a; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  .callout { background: #eff6ff; border-left: 4px solid #2563eb; padding: 9px 13px; margin: 10px 0; border-radius: 4px; page-break-inside: avoid; }
+  .callout-title { font-weight: 700; color: #1e40af; font-size: 9.2pt; margin-bottom: 4px; letter-spacing: 0.4px; }
+  .flow { display: flex; align-items: stretch; justify-content: space-between; gap: 6px; margin: 10px 0 14px 0; page-break-inside: avoid; }
+  .node { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px; font-size: 8.5pt; text-align: center; }
+  .node strong { display: block; color: #0f172a; margin-bottom: 3px; font-size: 9pt; }
+  .node span { color: #475569; }
+  .node-hi { background: #eff6ff; border: 1.5px solid #2563eb; }
+  .node-hi strong { color: #1d4ed8; }
+  .arrow { display: flex; align-items: center; font-size: 14pt; color: #2563eb; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Báo Cáo Tổng Kết &amp; Cải Tiến Hệ Thống Unity-EvoHarness (Leaf-Unity)</h1>
+<p><strong>Mã nguồn:</strong> <code>unity-Harness</code> — Nhánh <code>BTD</code> (<code>origin/BTD</code>)</p>
+<p><strong>Ngày cập nhật:</strong> 15/12/2026 (Bản hoàn thiện sau kỳ thi ngoài mẫu 14/12, nâng cấp <code>v4/v5</code> &amp; Real-Time Demo Studio)</p>
+<hr/>
+<h2>Tóm tắt điều hành</h2>
+<p>Dự án <strong>Unity-EvoHarness (Leaf-Unity)</strong> xây dựng và tối ưu hóa coding-agent harness cho <strong>mô hình ngôn ngữ cục bộ cỡ nhỏ (<code>&lt; 6B</code> tham số)</strong> nhằm tự động sửa lỗi game Unity thực tế (cả mã nguồn <strong>C#</strong> lẫn <strong>serialized YAML assets</strong>: <code>.prefab</code>, <code>.unity</code> scene overrides, <code>.asset</code> ScriptableObject và <code>.anim</code> AnimationEvents).</p>
+<p>Báo cáo này tổng hợp đầy đủ 6 nội dung:</p>
+<ol>
+<li><strong>Cơ chế vận hành của 1 episode &amp; thang phản hồi <code>F0–F4</code></strong> (hệ thống chạy ở đâu, Unity tự chơi game thế nào, model nhìn thấy gì).</li>
+<li><strong>Base ban đầu khi chưa có Unity harness &amp; các bản harness trước đó</strong> (từ <code>microsoft/FrogNano</code> gốc → Pilot Coin Arena → Baseline Leaf gốc → Leaf-Unity P5 trên RedRunner).</li>
+<li><strong>Ta đã kế thừa và giữ lại những gì?</strong></li>
+<li><strong>Sau khi cải thiện trên nhánh <code>BTD</code>, ta đã làm được gì?</strong></li>
+<li><strong>Đã tối ưu được gì và tốt hơn ở điểm nào?</strong> (Đối chiếu Trước–Sau kèm số liệu thực đo).</li>
+<li><strong>Các lưu ý khoa học, giới hạn hiện tại &amp; lộ trình hoàn tất Step 11–12.</strong></li>
+</ol>
+<hr/>
+<h2>Phần 1: Cơ Chế Vận Hành Một Episode &amp; Thang Phản Hồi <code>F0–F4</code></h2>
+<h3>1.1. Hệ thống chạy ở đâu và Unity &quot;chơi game&quot; thế nào?</h3>
+<p>Trong mỗi episode, <strong>4 thành phần</strong> phối hợp song song:</p>
+<ol>
+<li><strong>Model Server (Ollama trên PC hoặc Colab L4 qua ngrok):</strong> Đóng vai <em>lập trình viên</em> — chỉ nhận lịch sử hội thoại (<code>messages</code>) và trả về suy luận (<code>thinking</code>) + lệnh gọi tool (<code>tool_calls</code>). Model <strong>không</strong> chạy game.</li>
+<li><strong>Unity 2022.3 LTS Editor Headless (<code>-batchmode -nographics</code>, chạy trên Windows):</strong> Là thành phần <strong>chạy game thật</strong>. Unity nạp màn <code>Assets/Scenes/Play.unity</code>, chạy toàn bộ động cơ vật lý (<code>FixedUpdate</code>, <code>Rigidbody2D</code>, <code>Collider2D</code>, <code>AnimationEvent</code>...) và thực thi các kịch bản <strong>PlayMode Test (<code>[UnityTest]</code>)</strong> viết sẵn bằng C# (mô phỏng người chơi bấm nhảy, chạy, ăn xu, mở rương, chạm gai...).</li>
+<li><strong>Docker Container (trên Windows):</strong> Chạy các công cụ đọc/sửa file và shell gốc của Leaf, dùng chung thư mục <code>Assets/</code> với Unity Editor qua bind-mount (mọi sửa đổi vào <code>Assets/Tests/</code> đều bị chặn).</li>
+<li><strong>Harness Runner (Python):</strong> Điều phối vòng lặp <code>LeafAgent</code> (tối đa <code>50</code> bước, <code>122,880</code> tokens), nhận kết quả test qua cầu nối <strong>MCP-for-Unity</strong>, định dạng phản hồi <code>F0–F4</code> và cuối cùng giao cho một <strong>Unity Editor chấm điểm độc lập</strong> chạy bộ <strong>hidden tests + regression tests</strong> mà model chưa từng thấy.</li>
+</ol>
+<h3>1.2. Thang phản hồi <code>F0–F4</code> là gì và tác dụng gì?</h3>
+<p><code>F0–F4</code> là <strong>5 cấp độ giàu thông tin</strong> của kết quả trả về mỗi khi model gọi <code>run_tests</code> (giữ nguyên mọi tham số khác để bóc tách đóng góp của từng thành phần):</p>
+<table><thead><tr><th>Mức</th><th>Nội dung trả về cho Model</th><th>Tác dụng trong nghiên cứu</th></tr></thead><tbody>
+<tr><td><strong><code>F0</code></strong></td><td>Chỉ <code>PASS</code> / <code>FAIL</code> (tắt lọc <code>test_names</code>, vẫn hiện lỗi biên dịch C#).</td><td>Mốc sàn tối thiểu.</td></tr>
+<tr><td><strong><code>F1</code></strong></td><td>Log lỗi thô <code>Expected ...; actual ...</code> + raw stack trace + console.</td><td>Baseline thực tế chưa cấu trúc hóa.</td></tr>
+<tr><td><strong><code>F2</code></strong></td><td>Counterexample gọn 3 trường (<code>Violated</code>, <code>Expected</code>, <code>Actual</code>, <code>Tick</code>) + tối đa 1 stack frame của project.</td><td>Giảm nhiễu token cho model <code>&lt; 6B</code>; kiểm chứng <strong><code>H0</code></strong> (<code>F2 &gt; F1 &gt; F0</code>).</td></tr>
+<tr><td><strong><code>F3</code></strong></td><td><code>F2</code> + Top-5 vị trí nghi phạm trên đồ thị <strong>thuần C#</strong> (<em>G</em><sub>code</sub>).</td><td>Đối chứng định vị kiểu truyền thống (mù lỗi asset).</td></tr>
+<tr><td><strong><code>F4</code></strong></td><td><code>F2</code> + Top-5 vị trí nghi phạm trên đồ thị <strong>Code + Asset</strong> (<em>G</em><sub>full</sub>) kèm giá trị hiệu lực trên scene/prefab.</td><td>Đóng góp cốt lõi: kiểm chứng <strong><code>H1</code></strong> (vượt <code>F3</code> trên lỗi asset), <strong><code>H2</code></strong> (không tụt trên lỗi code) và <strong><code>H3</code></strong> (tương tác theo quy mô model).</td></tr>
+</tbody></table>
+<hr/>
+<h2>Phần 2: Base Ban Đầu (Chưa Có Harness) &amp; Các Bản Harness Trước Đó</h2>
+
+<div class="flow">
+  <div class="node"><strong>Mốc 0: Base gốc</strong><span>microsoft/FrogNano<br/>Thuần Python/SWE-bench<br/>Chưa có Unity</span></div>
+  <div class="arrow">&rarr;</div>
+  <div class="node"><strong>Mốc 1 &amp; 2: Coin Arena</strong><span>Pilot Headless (3 prefab)<br/>&amp; Leaf gốc (0 Unity tools:<br/>Asset chỉ 0&ndash;1/9 ở 32k)</span></div>
+  <div class="arrow">&rarr;</div>
+  <div class="node"><strong>Mốc 3: Leaf-Unity P5</strong><span>RedRunner + Unity 2022.3<br/>7 tools, 128k, 42 tasks<br/>Asset 22.2%, 78% fail loop</span></div>
+  <div class="arrow">&rarr;</div>
+  <div class="node"><strong>Mốc 4: Kỳ thi A2 (14/12)</strong><span>Ngoài mẫu 30 test tasks<br/>Qwen 20%&rarr;47%&rarr;67%<br/>FrogNano 57%&rarr;70%</span></div>
+  <div class="arrow">&rarr;</div>
+  <div class="node node-hi"><strong>Mốc 5: v4/v5 &amp; Studio</strong><span>Consistency + Ready Fix<br/>Qwen 90% / Frog 97% (in-sample)<br/>+ Real-Time Video Demo</span></div>
+</div>
+
+<h3>2.1. Mốc 0 — Base gốc khi chưa có Unity harness (<code>microsoft/FrogNano</code> upstream, <code>12e5589..5163f3d</code>)</h3>
+<ul>
+<li>Harness mã nguồn mở của Microsoft dành cho <strong>Python / SWE-bench</strong> (<code>pytest</code>, <code>django</code>, <code>requests</code>), chạy trên Docker/Kubernetes với vòng lặp <code>Leaf</code> và công cụ bash/file cơ bản. Chưa có kết nối Unity Editor, chưa hiểu Unity YAML và chưa có <code>F0–F4</code>.</li>
+<li><strong>Phase 0c–0d (01–02/12/2026 — <span class="link">phase0c-report.md</span>, <span class="link">phase0d-report.md</span>):</strong> Chạy kiểm chuẩn trên 3 bài SWE-bench (<code>pytest-5809</code>, <code>django-11099</code>, <code>pytest-7432</code>) đạt <code>2/3</code> (Qwen) và <code>3/3</code> (Spark); sửa lỗi đếm token tool output bằng <code>bytes/4</code> (đếm thiếu <code>17–34%</code>) sang tokenizer Hugging Face khớp 100% vocabulary GGUF.</li>
+</ul>
+<h3>2.2. Mốc 1 — Bản harness thử nghiệm đầu tiên (Pilot Headless Coin Arena, 01/12/2026 — <span class="link">pilot-headless-report.md</span>)</h3>
+<ul>
+<li>Harness tự viết chạy <strong>headless bằng <code>dotnet + NUnit</code></strong> (chưa có Unity Editor thật) trên dự án mini <strong>Coin Arena</strong> (10 tasks, chỉ 3 prefab).</li>
+<li>Qwen3.5-4B (32k, 60 ep): <code>F2 = 93%</code>, <code>F4 = 90%</code>, <code>asset = 100%</code> ở cả hai mức, median <code>~31 s/ep</code>.</li>
+<li><strong>Hạn chế:</strong> Project quá nhỏ tạo <strong>hiệu ứng trần 90%+</strong>, chưa đo được sự khác biệt giữa <code>F0–F4</code> và chưa chạy PlayMode thật.</li>
+</ul>
+<h3>2.3. Mốc 2 — Baseline &quot;Leaf gốc không có Unity harness&quot; trên Coin Arena (02/12/2026 — <span class="link">coin-arena-baseline-report.md</span>)</h3>
+<table><thead><tr><th>Cấu hình Leaf gốc (0 Unity tools, 0 F0–F4)</th><th>Đạt sạch (không regression)</th><th>Asset (<code>n=9</code>)</th><th>Code (<code>n=15</code>)</th><th>Feature (<code>n=6</code>)</th><th>Nguyên nhân thất bại chính</th></tr></thead><tbody>
+<tr><td><strong>Qwen3.5-4B (32k, v2)</strong></td><td><code>20/30</code> (<code>66.7%</code>)</td><td><strong><code>1/9</code> (<code>11.1%</code>)</strong></td><td><code>13/15</code></td><td><code>6/6</code></td><td>Sửa tay YAML sai <code>fileID</code>, <code>guid</code>, <code>m_Component</code> làm hỏng prefab</td></tr>
+<tr><td><strong>Spark-X2.6-4B Q4 (32k, v2)</strong></td><td><code>16/30</code> (<code>53.3%</code>)</td><td><strong><code>0/9</code> (<code>0.0%</code>)</strong></td><td><code>12/15</code></td><td><code>5/6</code></td><td>Đọc rộng 8–28 file → cạn context 24.6k (<code>9/9</code> asset không sửa dòng nào)</td></tr>
+<tr><td><strong>Qwen3.5-4B (128k ablation)</strong></td><td><code>24/30</code> (<code>80.0%</code>)</td><td><code>4/9</code> (<code>44.4%</code>)</td><td><code>14/15</code></td><td><code>6/6</code></td><td>Vẫn có 6 ep chạm trần 8,192 token suy luận</td></tr>
+<tr><td><strong>Spark-X2.6-4B Q4 (128k ablation)</strong></td><td><code>28/30</code> (<code>93.3%</code>)</td><td><code>8/9</code> (<code>88.9%</code>)</td><td><code>14/15</code></td><td><code>6/6</code></td><td>Thoát nghẽn context trên project nhỏ 3 prefab</td></tr>
+</tbody></table>
+<h3>2.4. Mốc 3 — Leaf-Unity v1 trên game thật RedRunner (Pilot P5, 07–08/12/2026 — commit <code>7f23049</code>, <span class="link">p5-redrunner-pilot-report.md</span>)</h3>
+<p>Chuyển sang game thật <strong>RedRunner</strong> chạy <strong>Unity 2022.3 LTS PlayMode Headless</strong> (42 tasks: 12 <code>dev</code> + 30 <code>test</code> held-out; 72 prefab nhiễu không nằm trong scene), trang bị 7 Unity tools, cô lập multi-worker (<code>c6e6649</code>), chặn sửa <code>Assets/Tests</code> (<code>e3c80c3</code>), chạy 128k trên PC + Colab ngrok (<code>4a89ae1</code>) và retry thô khi bị cắt thinking (<code>78eea4c</code>).</p>
+<table><thead><tr><th>Chỉ số đo thực tế ở P5 (72 episodes trên 12 dev tasks)</th><th>Qwen3.5-4B (PC)</th><th>Spark-X2.6-4B (9 PC + 27 Colab T4)</th></tr></thead><tbody>
+<tr><td><strong>Tỷ lệ sửa sạch (Clean Pass)</strong></td><td><code>38.9%</code></td><td><code>33.3%</code></td></tr>
+<tr><td><strong>Lỗi thuần C# (Code Faults)</strong></td><td><code>55.6%</code></td><td><code>44.4%</code></td></tr>
+<tr><td><strong>Lỗi tài nguyên Unity (Asset Faults)</strong></td><td><strong><code>22.2%</code></strong></td><td><strong><code>22.2%</code></strong></td></tr>
+<tr><td><strong>Nhóm bài dễ (Easy Floor)</strong></td><td><code>83.3%</code></td><td><code>33.3%</code></td></tr>
+<tr><td><strong>Thời gian episode (<code>med</code> / <code>p90</code> / <code>max</code>)</strong></td><td><code>460s</code> / <code>730s</code> / <code>1,229s</code> (<code>0</code> ep <code>max_time</code>)</td><td><code>1,388s</code> / <code>2,647s</code> / <code>3,137s</code> (<code>2</code> ep <code>max_time</code>)</td></tr>
+</tbody></table>
+<p><strong>Bốn nút cổ chai lớn lộ ra ở P5:</strong></p>
+<ol>
+<li><strong>78% episode thất bại (36/46) chết vì <code>max_tokens_per_turn</code>:</strong> đốt sạch 8,192 thinking tokens, trả về 0 content và 0 tool call (Qwen lặp nguyên đoạn văn <code>100%</code>; Spark lặp <code>79–215</code> từ <code>&quot;Wait/Hmm/Actually&quot;</code> mỗi lượt bị cắt).</li>
+<li><strong>Tụt mạnh ở lỗi Asset (<code>22.2%</code>)</strong> do chưa có đồ thị Code–Asset khoanh vùng giữa hàng chục prefab gây nhiễu.</li>
+<li><strong>Chưa có thang <code>F0–F4</code>, bộ phân tích định vị edit, báo cáo <code>H0–H3</code> và trình chạy ma trận tự động.</strong></li>
+<li><strong>Proxy Colab chặn streaming:</strong> <code>ollama_remote.ipynb</code> cũ dùng <code>answer.read()</code> gom trọn response, khiến cơ chế ngắt sớm SSE không hoạt động qua Colab.</li>
+</ol>
+<hr/>
+<h2>Phần 3: Ta Đã Kế Thừa Và Giữ Lại Những Gì?</h2>
+<table><thead><tr><th>Thành phần kế thừa / giữ nguyên</th><th>Nguồn gốc</th><th>Vai trò &amp; Ghi chú chính xác</th></tr></thead><tbody>
+<tr><td><strong>Vòng lặp <code>frognano/harness/leaf/agent.py</code></strong></td><td>Mốc 0 + <code>39540ae</code></td><td>Nhánh <code>BTD</code> <strong>không sửa thêm dòng nào so với <code>main</code></strong>. <em>(Lưu ý: <code>main</code> đã khác upstream <code>microsoft/FrogNano</code> <code>+14 / -1</code> dòng từ commit <code>39540ae</code> để trừ thời gian xếp hàng chờ model <code>_queue_wait</code> ra khỏi <code>max_total_time_sec</code>.)</em></td></tr>
+<tr><td><strong>Đúng 7 công cụ Unity (<code>toolbox.py</code>)</strong></td><td>Mốc 3</td><td>Không tăng số tool (tránh quá tải model <code>2B–4B</code>); đẩy kết quả định vị <code>F3</code>/<code>F4</code> dạng <strong>push-based</strong> ngay trong kết quả <code>run_tests</code>.</td></tr>
+<tr><td><strong>42 tasks RedRunner &amp; Verifier (Gate 2 GO 100%)</strong></td><td>Mốc 3 (<code>P3–P4</code>)</td><td>Kiểm toán 4 chiều qua <span class="link">check_verifier_gate.py</span>: <code>fault</code> FAIL <code>42/42</code>, <code>gold</code> PASS <code>42/42</code>, <code>alt</code> PASS <code>33/33</code> (<code>dev 11/11</code>), <code>near-miss</code> FAIL <code>41/41</code> (<code>dev 12/12</code>). Giữ 30 task <code>test</code> held-out 100%.</td></tr>
+<tr><td><strong>Cô lập Unity Editor, chấm song song, chặn sửa <code>Assets/Tests</code>, <code>resume: true</code></strong></td><td>Mốc 3</td><td>Bảo đảm chạy ổn định multi-worker trên Windows và nối tiếp được khi Colab ngắt phiên.</td></tr>
+<tr><td><strong>4 model 128k &amp; GGUF-matched HF tokenizers</strong></td><td>Mốc 0d &amp; Mốc 2</td><td>Ghim cứng trong <code>MODEL_REGISTRY</code> để đếm token chính xác.</td></tr>
+</tbody></table>
+<hr/>
+<h2>Phần 4: Sau Khi Cải Thiện (Nhánh <code>BTD</code>), Ta Đã Làm Được Gì?</h2>
+<p>Toàn bộ phần việc kỹ thuật cho <strong>Step 8–10</strong> và hạ tầng <strong>Step 11–12</strong> đã hoàn thành và push lên <code>origin/BTD</code> qua 3 commits (<code>32b333a</code>, <code>dd8e572</code>, <code>ad08377</code>):</p>
+<ol>
+<li><strong>Anti-Overthinking Streaming Early-Abort &amp; Colab SSE Proxy (<code>32b333a</code>):</strong></li>
+</ol>
+<ul>
+<li><span class="link">ollama_client.py</span>, <span class="link">config.py</span>, <span class="link">runner.py</span>: thêm <code>abort_thinking_loop</code> (hỗ trợ <code>delta.reasoning</code> và <code>delta.reasoning_content</code>, 3 bộ phát hiện <code>duplicate_paragraph</code>, <code>ngram_loop</code>, <code>backtrack_spiral</code>), <code>max_thinking_cutoffs</code> và <code>thinking_budget_chars</code>.</li>
+<li><span class="link">ollama_remote.ipynb</span>: vá proxy sang <strong>SSE streaming pass-through</strong> (đẩy từng dòng <code>text/event-stream</code>, đóng upstream ngay khi client ngắt).</li>
+</ul>
+<ol>
+<li><strong>Đồ thị Code–Asset trên SQLite &amp; Định vị PPR (<code>dd8e572</code>):</strong></li>
+</ol>
+<ul>
+<li><span class="link">code_asset_graph.py</span>: lập chỉ mục C# + Unity YAML (<code>.prefab</code>, <code>.unity</code> gồm <code>PrefabInstance</code> <code>m_Modifications</code> + Effective Value Resolution <code>[prefab default: ...]</code>, <code>.asset</code>, <code>.anim</code>), BFS reachability từ <code>open_scene</code> loại 72 prefab nhiễu, và Unified PPR cho <code>F3</code> (<em>G</em><sub>code</sub>) &amp; <code>F4</code> (<em>G</em><sub>full</sub>).</li>
+<li><span class="link">localization_metrics.py</span> &amp; <span class="link">eval_localization.py</span>.</li>
+</ul>
+<ol>
+<li><strong>Thang phản hồi <code>F0–F4</code> (<code>dd8e572</code>):</strong></li>
+</ol>
+<ul>
+<li><span class="link">feedback.py</span>, <span class="link">toolbox.py</span>, <span class="link">extension.py</span>: triển khai đủ <code>F0–F4</code>, tự làm mới cache đồ thị khi sửa file, ghi log <code>feedback</code> &amp; <code>localized_runs</code> vào <code>trajectory[&quot;leaf_extension&quot;]</code>.</li>
+</ul>
+<ol>
+<li><strong>Phân tích, Báo cáo <code>H0–H3</code>, Matrix Runner &amp; Kiểm thử (<code>ad08377</code>):</strong></li>
+</ol>
+<ul>
+<li><span class="link">analysis.py</span>, <span class="link">report.py</span>, <span class="link">report_experiment.py</span> (10,000-task bootstrap CIs cho <code>H0–H3</code>, đã đối chiếu khớp 100% số liệu 72 ep P5).</li>
+<li><span class="link">run_matrix.py</span> &amp; <span class="link">redrunner-test-128k.yaml</span> (<code>--dry-run</code> xác minh đủ 20 cells trên 30 task held-out <code>rr-test-*</code>).</li>
+<li>Bộ test mở rộng trong <span class="link">test_local_backend.py</span>, <span class="link">test_feedback_and_graph.py</span>, <span class="link">test_analysis_and_report.py</span>: full <code>pytest</code> đạt <strong>623 passed</strong> (0 lỗi mới, coverage <code>&gt;= 85%</code>), <code>black</code>/<code>isort</code> sạch.</li>
+</ul>
+<hr/>
+<h2>Phần 5: Đã Tối Ưu Được Gì Và Tốt Hơn Ở Điểm Nào?</h2>
+<table><thead><tr><th>Hạng mục</th><th>Trước cải tiến (Base gốc / P5)</th><th>Sau cải tiến (<code>BTD</code>)</th><th>Mức độ tối ưu &amp; Ghi chú</th></tr></thead><tbody>
+<tr><td><strong>Định vị lỗi Asset (H1, <code>n=6</code> dev)</strong></td><td>Base <code>FrogNano</code>: 0 Unity tools; Leaf-only Coin Arena 32k: <code>0–1/9</code>; Leaf-Unity P5: <code>22.2%</code>; đồ thị thuần code <code>F3</code>: <strong><code>0.0%</code></strong></td><td>Đồ thị <code>F4</code> (<em>G</em><sub>full</sub> + BFS + EVR): <strong><code>fine_hit@1 = 66.7%</code></strong>, <strong><code>fine_hit@3 = 83.3%</code></strong>, <strong><code>fine_hit@5 = 100.0%</code> (6/6)</strong></td><td><strong>+100 điểm phần trăm</strong> so với <code>F3</code> <em>(kết quả in-sample trên <code>dev</code>; cần xác nhận 1 lần trên 30 task <code>test</code> sau khi khóa code)</em></td></tr>
+<tr><td><strong>Định vị lỗi Code (H2, <code>n=6</code> dev)</strong></td><td><code>F3</code> đạt <code>fine_hit@5 = 66.7%</code> (4/6)</td><td><code>F4</code> đạt <strong><code>fine_hit@5 = 66.7%</code> (4/6)</strong></td><td><strong>0% suy giảm</strong> trên lỗi thuần C# <em>(in-sample trên <code>dev</code>)</em></td></tr>
+<tr><td><strong>Cặp lỗi cùng triệu chứng (Symptom-Twin, <code>n=6</code>)</strong></td><td><code>F3</code> đạt <code>fine_hit@5 = 33.3%</code> (2/6)</td><td><code>F4</code> đạt <strong><code>fine_hit@5 = 100.0%</code> (6/6)</strong></td><td><strong>Tăng gấp 3 lần</strong> <em>(in-sample trên <code>dev</code>)</em></td></tr>
+<tr><td><strong>Tốc độ dựng đồ thị RedRunner</strong></td><td>Bản đầu quét <em>O</em>(<em>N</em><sup>2</sup>) theo GUID mất <strong>6.45 giây</strong></td><td>Chỉ mục <code>_components_by_file</code> + <code>_pending_asset_refs</code> (~11,966 nodes, ~24,984 edges) mất <strong>~0.95 giây</strong></td><td><strong>Nhanh hơn ~6.8 lần</strong></td></tr>
+<tr><td><strong>Chống Overthinking Loop</strong></td><td>Chiếm <strong>78% (36/46)</strong> ep hỏng ở P5; đốt hết 8,192 tokens mới retry</td><td>Ngắt sớm trực tuyến qua SSE + <code>max_thinking_cutoffs</code> (mặc định <code>false</code> trong YAML để chờ A/B)</td><td>Hiệu chuẩn <em>in-sample</em> trên <strong>2,241 turns P5</strong>: bắt <strong>100%</strong> cutoff (<code>16/16</code> Qwen tiết kiệm <strong>62.1%</strong> token, FP <code>0.25%</code>; <code>20/20</code> Spark tiết kiệm <strong>33.8%</strong> token, FP <code>1.69%</code>)</td></tr>
+<tr><td><strong>Proxy Colab + ngrok</strong></td><td>Gom trọn response (<code>answer.read()</code>), phá vỡ streaming</td><td>Truyền thẳng SSE từng dòng, đóng upstream ngay khi client ngắt</td><td>Cho phép chạy streaming early-abort trên Colab L4</td></tr>
+<tr><td><strong>Tự động hóa &amp; Kiểm soát thí nghiệm</strong></td><td>Chạy tay từng preset, tổng hợp thủ công</td><td><code>run_matrix.py</code> chạy &amp; tự resume 20 cells, tự xuất báo cáo <code>H0–H3</code></td><td>Tái lập 100%, giữ 30 task <code>test</code> hoàn toàn held-out</td></tr>
+</tbody></table>
+<hr/>
+<h2>Phần 5B: Kết Quả Kỳ Thi Ngoài Mẫu (14/12), Bản Nâng Cấp <code>v4/v5</code> &amp; Real-Time Demo Studio (15/12)</h2>
+<h3>5B.1. Kỳ thi ngoài mẫu (<code>out-of-sample exam</code>, 30 task RedRunner) &amp; Bản cải tiến <code>v4/v5</code> (<em>trong mẫu</em>)</h3>
+<p>Toàn bộ các nhánh được chạy trên cùng <strong>30 task RedRunner</strong> (<strong>18 lỗi Asset</strong> + <strong>12 lỗi Code C#</strong>), giữ nguyên cố định <strong>7 công cụ</strong> và chấm độc lập bằng bộ hidden PlayMode tests. Ta phân tách minh bạch giữa <strong>kết quả ngoài mẫu (<code>A0/A1/A2</code>)</strong> và <strong>vòng cải tiến trong mẫu (<code>v4/v5</code>)</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Model (4B cục bộ)</th>
+      <th><code>A0</code> Leaf gốc<br/><em>(ngoài mẫu)</em></th>
+      <th><code>A1</code> Unity + F4<br/><em>(ngoài mẫu)</em></th>
+      <th><code>A2</code> Harness v3<br/><em>(ngoài mẫu)</em></th>
+      <th><code>v4</code> Consistency<br/><em>(trong mẫu)</em></th>
+      <th><code>v5</code> Ready Fix<br/><em>(trong mẫu)</em></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Qwen3.5-4B</strong></td>
+      <td><code>6/30</code> (<code>20%</code>)</td>
+      <td><code>14/30</code> (<code>47%</code>)</td>
+      <td><strong><code>20/30</code> (<code>67%</code>)</strong></td>
+      <td><code>26/30</code> (<code>87%</code>)</td>
+      <td><strong><code>27/30</code> (<code>90%</code>)</strong></td>
+    </tr>
+    <tr>
+      <td><strong>FrogNano-4B</strong></td>
+      <td><em>không chạy</em></td>
+      <td><code>17/30</code> (<code>57%</code>)</td>
+      <td><strong><code>21/30</code> (<code>70%</code>)</strong></td>
+      <td><code>28/30</code> (<code>93%</code>)</td>
+      <td><strong><code>29/30</code> (<code>97%</code>)</strong></td>
+    </tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Đột phá ở nhóm lỗi dữ liệu Unity (18 task Asset):</strong> Leaf gốc (<code>A0</code>) giải <strong><code>0/18</code></strong> (không đọc/sửa được cấu trúc prefab/scene); <code>A1</code> đạt <code>6/18</code> (Qwen) / <code>9/18</code> (FrogNano); <strong><code>A2</code> ngoài mẫu</strong> đạt <strong><code>11/18</code></strong> (Qwen) / <strong><code>12/18</code></strong> (FrogNano). So với <code>A1</code> gộp 2 model, <code>A2</code> thắng 13–3 (<code>p = 0,021</code>); so với <code>A0</code>, <code>p &le; 0,001</code>.</li>
+  <li><strong>Ba cơ chế tạo nên phần hơn của <code>A2</code> (rút từ phân tích forensic 37 trajectory — <span class="link">exam-forensic-summary-2026-12-14.md</span>):</strong> (1) Đưa bằng chứng lên bước 0 (<code>Pretest M5</code> quyết định 6/13 ca thắng), (2) Không để episode chết giữa chừng (<code>Rescue M1</code> giảm cutoff chết từ <code>8</code> xuống <code>0</code> ở Qwen), (3) Làm YAML đọc/sửa được (<code>YAML Outline M4</code> + <code>Edit Reindent M2</code>).</li>
+  <li><strong>Nâng cấp <code>v4/v5</code> (trong mẫu):</strong> Bổ sung kiểm tra nhất quán nội tại (<code>Consistency v4</code>), chú thích Layer/Tag/GUID khi đọc file (<code>Read Annotation v4</code>), bảo vệ sửa YAML (<code>YAML Edit Guard v5</code>), lệnh vá sẵn <code>Ready Fix (v5)</code> và ghi chú <code>Pass Note (v5)</code> — đưa Qwen lên <code>27/30</code> sạch (chỉ còn 3 bài <code>max_turns</code>) và FrogNano lên <code>29/30</code> (chỉ còn 1 bài duy nhất <code>rr-test-c3-coin-collider</code> cả 2 model đều chưa giải).</li>
+</ul>
+
+<h3>5B.2. Unity-EvoHarness Real-Time Demo Studio (3 chế độ + Video trong Game)</h3>
+<p>Phục vụ trình diễn trực quan và kiểm chứng độc lập, nhóm đã xây dựng ứng dụng web cục bộ không phụ thuộc thư viện ngoài (<code>scripts/demo/</code>, chạy qua <code>.\.venv\Scripts\python.exe scripts\demo\server.py --port 8765 --open</code>) với cờ mở cửa sổ Unity Editor mặc định tắt (<code>unity.gui: false</code>):</p>
+<ul>
+  <li><strong>Bố cục 2 cột thời gian thực + Pipeline 7 chặng:</strong> Cột trái phát trực tiếp suy luận nguyên văn (<code>Thinking</code>) &amp; lời gọi tool kèm 15 thẻ cơ chế chính xác từ harness; cột phải đối chiếu song song <strong>Code/Asset Diff 2 cột</strong>, <strong>Video trong Game + Bảng 14 PlayMode Tests</strong>, và tổng kết <strong>Đã sửa được gì</strong> (ẩn lịch sử <code>ex/</code> trong lúc chạy).</li>
+  <li><strong>Quay Video đa cảnh TRƯỚC ↔ SAU trực tiếp từ <code>Camera.main</code> (<code>RenderTexture</code>):</strong> Render thuần trong GPU của Unity (tuyệt đối không chụp màn hình Windows), tự động tách tối đa 2 cảnh liền mạch riêng biệt cho mỗi bài test trượt (chống nhảy cảnh khi teleport), kèm hộp giải thích luật game tiếng Việt và nút <strong>⬇ Tải video <code>.webm</code></strong> trực tiếp từ trình duyệt.</li>
+  <li><strong>Hỗ trợ đủ 3 chế độ &amp; 2 model:</strong> Chế độ 1 (Preview nhanh &amp; Replay mở Unity GUI thật, chỉ áp dụng lại các lệnh đã thành công ở lượt gốc), Chế độ 2 (chạy LIVE <strong><code>Qwen3.5-4B</code></strong> hoặc <strong><code>FrogNano-4B</code></strong> trên Ollama cục bộ với ngưỡng an toàn GPU &le; 75 &deg;C, lưu log tại <code>ex/live/</code> và tự quay video TRƯỚC ↔ SAU), và Chế độ 3 (So sánh <code>A0/A1/A2/v4/v5</code> với biểu đồ SVG).</li>
+</ul>
+<hr/>
+<h2>Phần 6: Các Lưu Ý Khoa Học, Hạn Chế &amp; Hướng Phát Triển</h2>
+<div class="callout"><div class="callout-title">ĐÁNH GIÁ TRUNG THỰC &amp; PHẠM VI</div>
+<p>1. <strong>Phân tách ngoài mẫu vs trong mẫu:</strong> Kết quả <code>A0/A1/A2</code> (<code>20% &rarr; 47% &rarr; 67%</code> ở Qwen; <code>57% &rarr; 70%</code> ở FrogNano) là đánh giá <strong>ngoài mẫu (out-of-sample)</strong> hoàn toàn sạch. Các nâng cấp <code>v4/v5</code> (<code>90%</code> / <code>97%</code>) được phát triển dựa trên phân tích lỗi của bộ 30 task nên là số đo <strong>trong mẫu (in-sample)</strong> — cần một bộ <em>held-out</em> mới (10–15 task chưa từng chạm) để khẳng định mức tăng ngoài mẫu của <code>v5</code>.<br/>
+2. <strong>Đa seed &amp; Ablation:</strong> Các lượt thi chính chạy 1 seed do giới hạn thời gian GPU; chạy &ge; 3 seed và ablation tắt từng cơ chế (<code>Pretest</code>, <code>F4</code>, <code>Consistency</code>, <code>Ready Fix</code>, <code>Rescue</code>) là bước tiếp theo để tách nhiễu lấy mẫu.<br/>
+3. <strong>Tổng quát hóa ngoài RedRunner &amp; phạm vi lỗi:</strong> Hệ thống hiện tập trung vào lỗi chức năng/vật lý/asset kiểm chứng được bằng PlayMode Test trên RedRunner (chưa bao gồm lỗi thuần mỹ thuật/shader/game feel) và còn 1 bài khó (<code>rr-test-c3-coin-collider</code>) cả 2 model 4B chưa giải. Kiểm chứng trên game Unity thứ 2 là hướng mở rộng trực tiếp.</p></div>
+</body>
+</html>
