@@ -1,0 +1,32 @@
+{
+ "task": "rr-v5ho-a4-spike2",
+ "split": "heldout-v5",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_2\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_2.prefab",
+   "kind": "asset",
+   "file_id": "60122453382978324",
+   "type": "PolygonCollider2D",
+   "object": "Spike Up (2)",
+   "field": "m_Enabled"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "re-enable Collider2D on Spike in Middle_2.prefab",
+ "near_misses": [
+  "set-trigger"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One of the spikes in the level blocks fails to kill the runner when landing on it."
+}

@@ -1,0 +1,45 @@
+{
+ "task": "rr-v5ho-c3-coin-inc",
+ "split": "heldout-v5",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Start\")",
+  "BlockCoins_CollectedOnce(\"Middle\")",
+  "BlockCoins_CollectedOnce(\"Middle_1\")",
+  "BlockCoins_CollectedOnce(\"Middle_2\")",
+  "BlockCoins_CollectedOnce(\"Middle_3\")",
+  "BlockCoins_CollectedOnce(\"Middle_4\")",
+  "BlockCoins_CollectedOnce(\"Middle_5\")",
+  "BlockCoins_CollectedOnce(\"Middle_6\")",
+  "BlockCoins_CollectedOnce(\"Middle_7\")",
+  "BlockCoins_CollectedOnce(\"Middle_8\")",
+  "BlockCoins_CollectedOnce(\"Middle_9\")",
+  "BlockCoins_CollectedOnce(\"Middle_10\")",
+  "BlockCoins_CollectedOnce(\"Middle_11\")",
+  "BlockCoins_CollectedOnce(\"Middle_12\")",
+  "BlockCoins_CollectedOnce(\"Middle_13\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "coin_once",
+  "chest_coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Coin.cs",
+   "kind": "code",
+   "symbol": "Coin.Collect"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "increment by 1 using += 1",
+ "near_misses": [
+  "no-increment"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Collecting a single coin adds more than one to the coin counter."
+}

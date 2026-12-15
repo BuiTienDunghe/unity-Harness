@@ -1,0 +1,32 @@
+{
+ "task": "rr-v5ho-c3-mace-kill",
+ "split": "heldout-v5",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_1\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_14\")",
+  "BlockHazards_KillOnContact(\"Middle_15\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Mace.cs",
+   "kind": "code",
+   "symbol": "Mace.OnCollisionEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "call Die(true) directly on collision",
+ "near_misses": [
+  "only-pressable"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Maces no longer kill the runner on contact."
+}

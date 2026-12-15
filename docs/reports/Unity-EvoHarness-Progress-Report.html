@@ -221,11 +221,37 @@
   <li><strong>Quay Video đa cảnh TRƯỚC ↔ SAU trực tiếp từ <code>Camera.main</code> (<code>RenderTexture</code>):</strong> Render thuần trong GPU của Unity (tuyệt đối không chụp màn hình Windows), tự động tách tối đa 2 cảnh liền mạch riêng biệt cho mỗi bài test trượt (chống nhảy cảnh khi teleport), kèm hộp giải thích luật game tiếng Việt và nút <strong>⬇ Tải video <code>.webm</code></strong> trực tiếp từ trình duyệt.</li>
   <li><strong>Hỗ trợ đủ 3 chế độ &amp; 2 model:</strong> Chế độ 1 (Preview nhanh &amp; Replay mở Unity GUI thật, chỉ áp dụng lại các lệnh đã thành công ở lượt gốc), Chế độ 2 (chạy LIVE <strong><code>Qwen3.5-4B</code></strong> hoặc <strong><code>FrogNano-4B</code></strong> trên Ollama cục bộ với ngưỡng an toàn GPU &le; 75 &deg;C, lưu log tại <code>ex/live/</code> và tự quay video TRƯỚC ↔ SAU), và Chế độ 3 (So sánh <code>A0/A1/A2/v4/v5</code> với biểu đồ SVG).</li>
 </ul>
+<h3>5B.3. Kỳ thi mù ngoài mẫu mới cho <code>V5</code> (C1 — 15 task mới, 60 episodes) &amp; Forensic <code>rr-test-c3-coin-collider</code> (C3a)</h3>
+<p>Để kiểm chứng <code>V5</code> không bị <em>overfit</em> vào tập 30 bài cũ, nhóm đã sinh <strong>15 task hoàn toàn mới</strong> (<code>tasks/redrunner-heldout-v5</code>, rời tuyệt đối với 42 bài cũ, ánh xạ theo taxonomy lỗi game của <em>Truelove et al., ICSE 2021</em> &amp; <em>Unity 2D Manual</em>), kiểm toán Verifier Gate đạt <strong>15/15 PASS</strong>, đóng băng SHA-256 (<code>4bd1f653…</code>) ở commit <code>0bbd1ed</code>, và chạy kỳ thi mù 1 lần duy nhất (<span class="link">v5-heldout-exam-results-2026-12-15.md</span>):</p>
+<table>
+  <thead>
+    <tr>
+      <th>Model (4B cục bộ)</th>
+      <th>Nhánh (<em>ngoài mẫu mới</em>)</th>
+      <th>Giải sạch (<code>clean</code>)</th>
+      <th>A2/A3 Override (<code>n=5</code>)</th>
+      <th>A1/A4/M Asset (<code>n=6</code>)</th>
+      <th>Code C# (<code>n=4</code>)</th>
+      <th>Bước TB</th>
+      <th>Trung vị bước (đạt)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Qwen3.5-4B</strong></td><td><code>A2</code></td><td><code>13/15</code> (<code>86,7%</code>)</td><td><code>5/5</code></td><td><code>5/6</code></td><td><code>3/4</code></td><td><code>26,6</code></td><td><code>20,0</code></td></tr>
+    <tr><td><strong>Qwen3.5-4B</strong></td><td><strong><code>V5</code></strong></td><td><strong><code>14/15</code> (<code>93,3%</code>)</strong></td><td><strong><code>5/5</code></strong></td><td><strong><code>6/6</code></strong></td><td><code>3/4</code></td><td><strong><code>16,1</code> (-39,5%)</strong></td><td><strong><code>9,5</code> (-52,5%)</strong></td></tr>
+    <tr><td><strong>FrogNano-4B</strong></td><td><code>A2</code></td><td><code>14/15</code> (<code>93,3%</code>)</td><td><code>5/5</code></td><td><code>5/6</code></td><td><code>4/4</code></td><td><code>31,8</code></td><td><code>30,0</code></td></tr>
+    <tr><td><strong>FrogNano-4B</strong></td><td><strong><code>V5</code></strong></td><td><code>13/15</code> (<code>86,7%</code>)</td><td><strong><code>5/5</code></strong></td><td><code>5/6</code></td><td><code>3/4</code></td><td><strong><code>23,4</code> (-26,4%)</strong></td><td><strong><code>15,0</code> (-50,0%)</strong></td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Khẳng định ngoài mẫu:</strong> <code>V5</code> giữ vững <strong><code>27/30 = 90,0%</code> giải sạch</strong> (0 hồi quy trên cả 60 lượt, <code>20/20 = 100%</code> trên 5 bài bẫy 3 tầng scene override <code>A2/A3</code>), giải sạch <code>rr-v5ho-a4-water10</code> trên <strong>cả 2 model</strong> nơi <code>A2</code> đều trượt, và <strong>giảm 50%–52,5% số bước trung vị</strong> (ví dụ đa lỗi <code>m-m7-saw-cn</code>: <code>20/32 &rarr; 3</code> bước; <code>m-m4-wat-cn</code>: <code>39 &rarr; 4</code> bước).</li>
+  <li><strong>Phân tích forensic C3a (<code>rr-test-c3-coin-collider</code> — <span class="link">c3-coin-collider-forensic-2026-12-15.md</span>):</strong> Bài duy nhất cả 2 model <code>v5</code> trượt trên tập 30 bài cũ không phải do không tìm ra file (cả hai đều mở <code>Coin.cs</code> ngay Bước 1, thậm chí FrogNano đã vá xong <code>Coin.cs</code> ở Bước 10), mà do gợi ý đứng #1 dương tính giả của F4 (<code>Coin Rigidbody2D.prefab: duplicate BoxCollider2D</code> — vốn là thiết kế chuẩn gồm 1 collider vật lý + 1 collider trigger) khiến cả hai đi xóa nhầm collider trên prefab sạch.</li>
+</ul>
 <hr/>
 <h2>Phần 6: Các Lưu Ý Khoa Học, Hạn Chế &amp; Hướng Phát Triển</h2>
 <div class="callout"><div class="callout-title">ĐÁNH GIÁ TRUNG THỰC &amp; PHẠM VI</div>
-<p>1. <strong>Phân tách ngoài mẫu vs trong mẫu:</strong> Kết quả <code>A0/A1/A2</code> (<code>20% &rarr; 47% &rarr; 67%</code> ở Qwen; <code>57% &rarr; 70%</code> ở FrogNano) là đánh giá <strong>ngoài mẫu (out-of-sample)</strong> hoàn toàn sạch. Các nâng cấp <code>v4/v5</code> (<code>90%</code> / <code>97%</code>) được phát triển dựa trên phân tích lỗi của bộ 30 task nên là số đo <strong>trong mẫu (in-sample)</strong> — cần một bộ <em>held-out</em> mới (10–15 task chưa từng chạm) để khẳng định mức tăng ngoài mẫu của <code>v5</code>.<br/>
-2. <strong>Đa seed &amp; Ablation:</strong> Các lượt thi chính chạy 1 seed do giới hạn thời gian GPU; chạy &ge; 3 seed và ablation tắt từng cơ chế (<code>Pretest</code>, <code>F4</code>, <code>Consistency</code>, <code>Ready Fix</code>, <code>Rescue</code>) là bước tiếp theo để tách nhiễu lấy mẫu.<br/>
-3. <strong>Tổng quát hóa ngoài RedRunner &amp; phạm vi lỗi:</strong> Hệ thống hiện tập trung vào lỗi chức năng/vật lý/asset kiểm chứng được bằng PlayMode Test trên RedRunner (chưa bao gồm lỗi thuần mỹ thuật/shader/game feel) và còn 1 bài khó (<code>rr-test-c3-coin-collider</code>) cả 2 model 4B chưa giải. Kiểm chứng trên game Unity thứ 2 là hướng mở rộng trực tiếp.</p></div>
+<p>1. <strong>Phân tách ngoài mẫu vs trong mẫu:</strong> Nhóm có đủ <strong>2 kỳ thi mù ngoài mẫu độc lập</strong>: <code>A0/A1/A2</code> trên 30 bài (<code>20% &rarr; 47% &rarr; 67%</code> ở Qwen; <code>57% &rarr; 70%</code> ở FrogNano) và <code>A2 vs V5</code> trên 15 bài held-out mới (<code>V5</code> đạt <strong><code>90,0%</code> giải sạch gộp</strong> và giảm <strong>50% số bước trung vị</strong>). Các số đo <code>v4/v5</code> trên 30 bài cũ (<code>90%</code> / <code>97%</code>) vẫn được đánh dấu rõ là <em>trong mẫu</em>.<br/>
+2. <strong>Đa seed &amp; Ablation:</strong> Các kỳ thi chạy 1 seed do giới hạn thời gian GPU (trên 15 bài mù, chênh lệch tỷ lệ giải gộp <code>27/30</code> vs <code>27/30</code> có <code>p = 1,0</code>, phần vượt trội rõ nhất của <code>V5</code> nằm ở tốc độ hội tụ); chạy &ge; 3 seed và ablation từng cơ chế là bước tiếp theo.<br/>
+3. <strong>Tổng quát hóa ngoài RedRunner &amp; sửa F4 false positive:</strong> Kiểm chứng trên game Unity thứ 2 và lọc dương tính giả <code>duplicate BoxCollider2D</code> khác trạng thái <code>m_IsTrigger</code> là hướng mở rộng trực tiếp.</p></div>
 </body>
 </html>

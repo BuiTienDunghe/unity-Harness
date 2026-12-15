@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -423,7 +423,7 @@
+ 		{
+ 			if ( !IsDead.Value )
+ 			{
+-				float speed = m_RunSpeed;
++				float speed = m_CurrentRunSpeed;
+ //				if ( CrossPlatformInputManager.GetButton ( "Walk" ) )
+ //				{
+ //					speed = m_WalkSpeed;

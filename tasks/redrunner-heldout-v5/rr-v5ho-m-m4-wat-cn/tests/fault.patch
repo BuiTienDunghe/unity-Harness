@@ -1,0 +1,20 @@
+--- a/Assets/Prefabs/Blocks/Middle_4.prefab
++++ b/Assets/Prefabs/Blocks/Middle_4.prefab
+@@ -1119,7 +1119,7 @@
+   m_CallbackLayers:
+     serializedVersion: 2
+     m_Bits: 4294967295
+-  m_IsTrigger: 1
++  m_IsTrigger: 0
+   m_UsedByEffector: 0
+   m_UsedByComposite: 0
+   m_Offset: {x: 0, y: -0.22}
+@@ -26808,7 +26808,7 @@
+   m_SpriteRenderer: {fileID: 212862559840767442}
+   m_Collider2D: {fileID: 61652949129833038}
+   m_Animator: {fileID: 95788382280513556}
+-  m_UseOnTriggerEnter2D: 1
++  m_UseOnTriggerEnter2D: 0
+ --- !u!61 &61652949129833038
+ BoxCollider2D:
+   m_ObjectHideFlags: 0

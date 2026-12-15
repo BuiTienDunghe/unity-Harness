@@ -1,0 +1,42 @@
+{
+ "task": "rr-v5ho-m-m4-wat-cn",
+ "split": "heldout-v5",
+ "family": "M",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockCoins_CollectedOnce(\"Middle_4\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills",
+  "coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_4.prefab",
+   "kind": "asset",
+   "file_id": "61001539414526296",
+   "type": "BoxCollider2D",
+   "object": "Water (1)",
+   "field": "m_IsTrigger"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_4.prefab",
+   "kind": "asset",
+   "file_id": "114276105103105378",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin (18)",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "fix both Water trigger and Coin m_UseOnTriggerEnter2D in Middle_4.prefab",
+ "near_misses": [
+  "only-water"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "In one of the level blocks, both a water hazard fails to kill the runner and a coin cannot be collected."
+}

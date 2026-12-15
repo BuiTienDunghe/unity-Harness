@@ -10,12 +10,13 @@
 
 ### Tóm tắt kết quả trên 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
 
-| Model (4B cục bộ) | A0 (Leaf gốc) | A1 (Unity + F4) | A2 (Kỳ thi v3 — *ngoài mẫu*) | v4 (*trong mẫu*) | v5 (*trong mẫu*) |
-|---|---:|---:|---:|---:|---:|
-| **Qwen3.5-4B** | 6/30 (20%) | 14/30 (47%) | **20/30 (67%)** | 26/30 (87%) | **27/30 (90%)** |
-| **FrogNano-4B** | — | 17/30 (57%) | **21/30 (70%)** | 28/30 (93%) | **29/30 (97%)** |
+| Model (4B cục bộ) | A0 (Leaf gốc) | A1 (Unity + F4) | A2 (Kỳ thi mù 30 bài) | v4 (*trong mẫu*) | v5 (*trong mẫu*) | **Kỳ thi mù V5 (15 bài mới)** |
+|---|---:|---:|---:|---:|---:|---:|
+| **Qwen3.5-4B** | 6/30 (20%) | 14/30 (47%) | **20/30 (67%)** | 26/30 (87%) | 27/30 (90%) | **14/15 (93,3%)** *(bước TB: 26,6→16,1)* |
+| **FrogNano-4B** | — | 17/30 (57%) | **21/30 (70%)** | 28/30 (93%) | 29/30 (97%) | **13/15 (86,7%)** *(bước TB: 31,8→23,4)* |
 
 - Riêng nhóm **18 lỗi dữ liệu Unity (`.prefab`, `.unity`, `.asset`, `.anim`)**: Leaf gốc giải **0/18**, còn `A2` ngoài mẫu đạt **11–12/18** (`p ≤ 0,001`).
+- Trên **15 bài held-out mù hoàn toàn mới** ([v5-heldout-exam-results-2026-12-15.md](docs/reports/v5-heldout-exam-results-2026-12-15.md)), `V5` giữ vững **27/30 (90,0%) giải sạch** (không overfit, **100%** trên 5 bài scene override `A2/A3`) và **giảm 50%–52,5% số bước trung vị** so với `A2`.
 - Giữ nguyên cố định **7 công cụ** (`Read`, `Write`, `Edit`, `Glob`, `Bash` + 2 công cụ Unity MCP / `run_tests`), không fine-tune lại trọng số model.
 
 ### Khởi chạy Real-Time Demo Studio (3 chế độ + Video TRƯỚC ↔ SAU)

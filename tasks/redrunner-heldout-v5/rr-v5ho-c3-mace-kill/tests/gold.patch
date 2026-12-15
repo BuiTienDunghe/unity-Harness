@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Mace.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Mace.cs
+@@ -71,6 +71,7 @@
+ 					scale.y = m_MaulScale;
+ 					character.transform.localScale = scale;
+ 				}
++				Kill (character);
+ 			}
+ //			Camera.main.GetComponent<CameraControl> ().Shake (3f, 30, 300f);
+ 		}

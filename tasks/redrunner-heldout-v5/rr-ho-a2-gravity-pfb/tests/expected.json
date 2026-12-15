@@ -1,0 +1,39 @@
+{
+ "task": "rr-ho-a2-gravity-pfb",
+ "split": "heldout",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Jump_ReachesDesignHeight"
+ ],
+ "target_keypoints": [
+  "jump_height"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/RedRunner.prefab",
+   "kind": "asset",
+   "file_id": "50120193809232062",
+   "type": "Rigidbody2D",
+   "object": "RedRunner",
+   "field": "m_GravityScale"
+  }
+ ],
+ "also_acceptable_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "type": "PrefabInstance",
+   "field": "m_GravityScale"
+  }
+ ],
+ "alternative_fix": "alt",
+ "alternative_note": "restore the gravity on the scene instance instead",
+ "near_misses": [
+  "too-light"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-ho-a3-gravity-ovr",
+ "report": "The runner's jump has become much lower. It barely leaves the ground and can no longer clear the gaps it used to."
+}
