@@ -17,6 +17,9 @@ DEFAULT_EX_ROOT = REPO_ROOT.parent / "ex"
 DEFAULT_VERSIONS_JSON = (
     REPO_ROOT.parent / "phase0" / "runs" / "v5-round2-2026-12-14" / "versions.json"
 )
+DEFAULT_V5_HELDOUT_ROOT = (
+    REPO_ROOT.parent / "phase0" / "runs" / "v5-heldout-exam-2026-12-15"
+)
 DEFAULT_TASKS_DIR = REPO_ROOT / "tasks" / "redrunner"
 
 # Map logical arm key -> (folder under ex/, label, scope_badge)
@@ -24,12 +27,12 @@ ARM_SPECS: dict[str, tuple[str, str, str]] = {
     "q-a0": ("q-a0", "Qwen A0 (Leaf gốc)", "out-of-sample exam"),
     "q-a1": ("q-a1", "Qwen A1 (Unity + F4)", "out-of-sample exam"),
     "q-a2": ("q-a2", "Qwen A2 (Kỳ thi v3)", "out-of-sample exam"),
-    "q-v4": ("q-v4", "Qwen v4 (Trong mẫu)", "in-sample"),
-    "q-v5": ("q-v5", "Qwen v5 (Trong mẫu)", "in-sample"),
+    "q-v4": ("q-v4", "Qwen v4 (Consistency)", "out-of-sample exam"),
+    "q-v5": ("q-v5", "Qwen v5 (Ready Fix)", "out-of-sample exam"),
     "f-a1": ("f-a1", "FrogNano A1 (Unity + F4)", "out-of-sample exam"),
     "f-a2": ("f-a2", "FrogNano A2 (Kỳ thi v3)", "out-of-sample exam"),
-    "f-v4": ("f-v4", "FrogNano v4 (Trong mẫu)", "in-sample"),
-    "f-v5": ("f-v5", "FrogNano v5 (Trong mẫu)", "in-sample"),
+    "f-v4": ("f-v4", "FrogNano v4 (Consistency)", "out-of-sample exam"),
+    "f-v5": ("f-v5", "FrogNano v5 (Ready Fix)", "out-of-sample exam"),
 }
 
 FEATURED_DEMO_TASKS: list[dict[str, str]] = [
@@ -130,7 +133,7 @@ def load_benchmark_summary(
             if arm_name not in arms:
                 continue
             r = arms[arm_name]
-            scope = "Trong mẫu (in-sample)" if arm_name in ("V4", "V5") else "Kỳ thi mù (out-of-sample)"
+            scope = "Kỳ thi mù (out-of-sample)"
             rows.append(
                 {
                     "model": model_label,
@@ -149,6 +152,139 @@ def load_benchmark_summary(
                 }
             )
     return {"available": True, "rows": rows}
+
+
+_V5HO_A23 = frozenset({
+    "rr-ho-a2-chest-min",
+    "rr-ho-a2-gravity-pfb",
+    "rr-ho-a2-smooth-pfb",
+    "rr-ho-a3-gravity-ovr",
+    "rr-ho-a3-smooth-ovr",
+})
+_V5HO_A14M = frozenset({
+    "rr-v5ho-a1-mace-col",
+    "rr-v5ho-a4-coin7",
+    "rr-v5ho-a4-spike2",
+    "rr-v5ho-a4-water10",
+    "rr-v5ho-m-m4-wat-cn",
+    "rr-v5ho-m-m7-saw-cn",
+})
+_V5HO_CODE = frozenset({
+    "rr-v5ho-c1-coin-trig",
+    "rr-v5ho-c1-move-spd",
+    "rr-v5ho-c3-coin-inc",
+    "rr-v5ho-c3-mace-kill",
+})
+_V5HO_LABELS = {
+    "rr-ho-a2-chest-min": "A2 · Asset (Rương)",
+    "rr-ho-a2-gravity-pfb": "A2 · Asset (Trọng lực)",
+    "rr-ho-a2-smooth-pfb": "A2 · Asset (Tăng tốc)",
+    "rr-ho-a3-gravity-ovr": "A3 · Scene Override",
+    "rr-ho-a3-smooth-ovr": "A3 · Scene Override",
+    "rr-v5ho-a1-mace-col": "A1 · Thiếu Collider",
+    "rr-v5ho-a4-coin7": "A4 · Cờ Coin",
+    "rr-v5ho-a4-spike2": "A4 · Tắt Spike",
+    "rr-v5ho-a4-water10": "A4 · Trigger Nước",
+    "rr-v5ho-c1-coin-trig": "C1 · Code Coin",
+    "rr-v5ho-c1-move-spd": "C1 · Code Chạy",
+    "rr-v5ho-c3-coin-inc": "C3 · Code Điểm Xu",
+    "rr-v5ho-c3-mace-kill": "C3 · Code Bẫy Mace",
+    "rr-v5ho-m-m4-wat-cn": "M · Đa lỗi (Nước+Xu)",
+    "rr-v5ho-m-m7-saw-cn": "M · Đa lỗi (Cưa+Xu)",
+}
+
+
+def load_v5_heldout_summary(
+    heldout_root: Path = DEFAULT_V5_HELDOUT_ROOT,
+) -> dict[str, Any]:
+    """Load the 15-task blind held-out exam results (A2 vs V5, Qwen & FrogNano)."""
+    if not heldout_root.is_dir():
+        return {"available": False, "rows": [], "tasks": []}
+
+    all_tasks = sorted(_V5HO_A23 | _V5HO_A14M | _V5HO_CODE)
+    cell_specs = [
+        ("qwen3.5-4b", "Qwen3.5-4B", "A2", "qwen3.5-4b-a2", "q_a2"),
+        ("qwen3.5-4b", "Qwen3.5-4B", "V5", "qwen3.5-4b-v5", "q_v5"),
+        ("frognano-4b", "FrogNano-4B", "A2", "frognano-4b-a2", "f_a2"),
+        ("frognano-4b", "FrogNano-4B", "V5", "frognano-4b-v5", "f_v5"),
+    ]
+    per_cell: dict[str, dict[str, dict[str, Any]]] = {}
+    summary_rows: list[dict[str, Any]] = []
+
+    for model_slug, model_label, arm_label, folder, key in cell_specs:
+        cdir = heldout_root / folder / "rescue" / model_slug / "F4"
+        if not cdir.is_dir():
+            continue
+        grades: dict[str, dict[str, Any]] = {}
+        gfile = cdir / "unity_grades.jsonl"
+        if gfile.is_file():
+            for ln in gfile.read_text(encoding="utf-8").splitlines():
+                if ln.strip():
+                    g = json.loads(ln)
+                    grades[g.get("task_id") or g.get("instance_id") or ""] = g
+        results: dict[str, dict[str, Any]] = {}
+        rfile = cdir / "results.jsonl"
+        if rfile.is_file():
+            for ln in rfile.read_text(encoding="utf-8").splitlines():
+                if ln.strip():
+                    r = json.loads(ln)
+                    results[r.get("instance_id") or r.get("task_id") or ""] = r
+
+        cell_map: dict[str, dict[str, Any]] = {}
+        steps_all: list[int] = []
+        steps_solved: list[int] = []
+        for tid in all_tasks:
+            g = grades.get(tid, {})
+            r = results.get(tid, {})
+            tpath = cdir / "trajectories" / tid / "trajectory_seed-0.json"
+            steps = 0
+            if tpath.is_file():
+                try:
+                    tj = json.loads(tpath.read_text(encoding="utf-8"))
+                    steps = len(tj.get("steps") or [])
+                except Exception:  # noqa: BLE001
+                    steps = 0
+            reward = float(g.get("reward", r.get("reward", 0.0)) or 0.0)
+            clean = bool(g.get("clean_success", reward >= 1.0))
+            cell_map[tid] = {"reward": reward, "clean": clean, "steps": steps}
+            if steps:
+                steps_all.append(steps)
+                if clean:
+                    steps_solved.append(steps)
+        per_cell[key] = cell_map
+        steps_solved_sorted = sorted(steps_solved)
+        mid = len(steps_solved_sorted) // 2
+        if not steps_solved_sorted:
+            med_sol = 0.0
+        elif len(steps_solved_sorted) % 2 == 1:
+            med_sol = float(steps_solved_sorted[mid])
+        else:
+            med_sol = (steps_solved_sorted[mid - 1] + steps_solved_sorted[mid]) / 2.0
+
+        summary_rows.append(
+            {
+                "model": model_label,
+                "arm": arm_label,
+                "scope": "Kỳ thi mù (out-of-sample)",
+                "n": len(all_tasks),
+                "solved": sum(1 for v in cell_map.values() if v["reward"] >= 1.0),
+                "clean": sum(1 for v in cell_map.values() if v["clean"]),
+                "a23": sum(1 for t in _V5HO_A23 if cell_map[t]["clean"]),
+                "a14m": sum(1 for t in _V5HO_A14M if cell_map[t]["clean"]),
+                "code": sum(1 for t in _V5HO_CODE if cell_map[t]["clean"]),
+                "mean_steps": round(sum(steps_all) / len(steps_all), 1) if steps_all else 0.0,
+                "median_steps_solved": round(med_sol, 1),
+            }
+        )
+
+    task_rows: list[dict[str, Any]] = []
+    for tid in all_tasks:
+        row: dict[str, Any] = {"task_id": tid, "group": _V5HO_LABELS.get(tid, "")}
+        for k in ("q_a2", "q_v5", "f_a2", "f_v5"):
+            row[k] = per_cell.get(k, {}).get(tid)
+        task_rows.append(row)
+
+    return {"available": bool(summary_rows), "rows": summary_rows, "tasks": task_rows}
 
 
 def _make_edit_diff(old_str: str, new_str: str, file_path: str) -> str:

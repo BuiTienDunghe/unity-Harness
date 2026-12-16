@@ -38,6 +38,7 @@ from scripts.demo.trajectory_loader import (
     list_available_tasks,
     load_benchmark_summary,
     load_compare_pair,
+    load_v5_heldout_summary,
 )
 
 logger = logging.getLogger(__name__)
@@ -173,6 +174,7 @@ def make_handler(state: DemoState):
                             ex_root=state.ex_root, tasks_dir=state.tasks_dir
                         ),
                         "benchmark": load_benchmark_summary(state.versions_json),
+                        "v5_heldout": load_v5_heldout_summary(),
                     }
                 )
                 return

@@ -337,6 +337,7 @@
   <div class="tabs">
     <button class="tab-btn active" data-tab="replay">Chế độ 1 & 2: Pipeline Real-Time</button>
     <button class="tab-btn" data-tab="compare">Chế độ 3: So sánh A0 / A1 / A2 / v4 / v5</button>
+    <button class="tab-btn" data-tab="heldout">Bài test mới: Kỳ thi mù 15 task</button>
   </div>
 </header>
 
@@ -360,11 +361,11 @@
         <div id="replayArmWrap">
           <label>Nhánh log (cho Replay)</label>
           <select id="replayArm">
-            <option value="q-v5">Qwen v5 (Trong mẫu)</option>
-            <option value="f-v5">FrogNano v5 (Trong mẫu)</option>
+            <option value="q-v5">Qwen v5 (Ready Fix)</option>
+            <option value="f-v5">FrogNano v5 (Ready Fix)</option>
             <option value="q-a2">Qwen A2 (Kỳ thi v3)</option>
             <option value="f-a2">FrogNano A2 (Kỳ thi v3)</option>
-            <option value="q-v4">Qwen v4 (Trong mẫu)</option>
+            <option value="q-v4">Qwen v4 (Consistency)</option>
             <option value="q-a1">Qwen A1 (Unity + F4)</option>
             <option value="q-a0">Qwen A0 (Leaf gốc)</option>
           </select>
@@ -491,8 +492,8 @@
   <section id="tab-compare" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <h3 style="margin:0; font-size:14.5px;">Tiến hóa tỷ lệ giải trên 30 task test (tách rõ Kỳ thi mù vs Trong mẫu)</h3>
-        <span style="font-size:12px; color:var(--muted);">Cột đậm: Kỳ thi mù (out-of-sample) · Cột viền nét đứt: Trong mẫu (in-sample)</span>
+        <h3 style="margin:0; font-size:14.5px;">Tiến hóa tỷ lệ giải trên 30 task RedRunner (Kỳ thi mù — A0 → V5)</h3>
+        <span style="font-size:12px; color:var(--green);">Toàn bộ 5 phiên bản đều chạy đánh giá trên 30 task RedRunner (18 Asset + 12 Code)</span>
       </div>
       <div id="benchChart" style="width:100%; overflow-x:auto; margin-bottom:12px;"></div>
       <div style="overflow-x: auto;">
@@ -531,7 +532,7 @@
             <option value="q-a0">Qwen A0 (Leaf gốc)</option>
             <option value="q-a1">Qwen A1 (Unity + F4)</option>
             <option value="q-a2" selected>Qwen A2 (Kỳ thi v3)</option>
-            <option value="q-v4">Qwen v4 (Trong mẫu)</option>
+            <option value="q-v4">Qwen v4 (Consistency)</option>
             <option value="f-a1">FrogNano A1 (Unity + F4)</option>
             <option value="f-a2">FrogNano A2 (Kỳ thi v3)</option>
           </select>
@@ -539,10 +540,10 @@
         <div>
           <label>Cột phải (Cải tiến / Mới)</label>
           <select id="cmpRight">
-            <option value="q-v5" selected>Qwen v5 (Trong mẫu)</option>
+            <option value="q-v5" selected>Qwen v5 (Ready Fix)</option>
             <option value="q-a2">Qwen A2 (Kỳ thi v3)</option>
-            <option value="q-v4">Qwen v4 (Trong mẫu)</option>
-            <option value="f-v5">FrogNano v5 (Trong mẫu)</option>
+            <option value="q-v4">Qwen v4 (Consistency)</option>
+            <option value="f-v5">FrogNano v5 (Ready Fix)</option>
             <option value="f-a2">FrogNano A2 (Kỳ thi v3)</option>
           </select>
         </div>
@@ -555,6 +556,70 @@
     <div class="compare-grid">
       <div id="cmpLeftCol"></div>
       <div id="cmpRightCol"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: NEW 15 BLIND HELD-OUT TASKS (V5-HELDOUT) -->
+  <section id="tab-heldout" class="hidden">
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-label">Qwen3.5-4B (V5 Mù Mới)</div>
+        <div id="hoKpiQ" class="kpi-val green">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">FrogNano-4B (V5 Mù Mới)</div>
+        <div id="hoKpiF" class="kpi-val green">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Bẫy 3 tầng A2/A3 Override</div>
+        <div id="hoKpiOvr" class="kpi-val accent">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Giảm bước trung vị (V5 vs A2)</div>
+        <div id="hoKpiSpeed" class="kpi-val green">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:14.5px;">Kỳ thi mù mở rộng — 15 bài test hoàn toàn mới (<code>tasks/redrunner-heldout-v5</code>, 60 episodes)</h3>
+        <span style="font-size:12px; color:var(--green);">Đóng băng SHA-256 trước khi chạy · 0 hồi quy trên cả 60 lượt</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="heldoutSummaryTable">
+          <thead>
+            <tr>
+              <th>Model</th><th>Nhánh</th><th>Phạm vi</th>
+              <th class="num">Giải sạch</th>
+              <th class="num">A2/A3 Override (n=5)</th>
+              <th class="num">A1/A4/M Asset (n=6)</th>
+              <th class="num">Code C# (n=4)</th>
+              <th class="num">Bước TB</th>
+              <th class="num">Trung vị bước (đạt)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px 0; font-size:14px;">Ma trận kết quả từng bài trong 15 task mới (Trạng thái &amp; số bước)</h3>
+      <div style="overflow-x:auto;">
+        <table id="heldoutMatrixTable">
+          <thead>
+            <tr>
+              <th>Task ID mới</th>
+              <th>Nhóm lỗi</th>
+              <th class="num">Qwen A2</th>
+              <th class="num">Qwen V5</th>
+              <th class="num">FrogNano A2</th>
+              <th class="num">FrogNano V5</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
   </section>
 </main>
@@ -903,20 +968,18 @@ function renderBenchmarkChart(rows) {
   }
   arms.forEach((arm, idx) => {
     const gx = padL + idx * groupW + 18;
-    const isIn = arm === "V4" || arm === "V5";
     const drawBar = (r, dx, color) => {
       if (!r) return "";
       const pct = (100 * r.solved) / r.n;
       const bh = chartH * (pct / 100);
       const y = padT + chartH - bh;
-      const stroke = isIn ? `stroke="${color}" stroke-width="2" stroke-dasharray="4 2" fill-opacity="0.32"` : "";
       return `
-        <rect x="${gx+dx}" y="${y}" width="36" height="${bh}" rx="4" fill="${color}" ${stroke}/>
+        <rect x="${gx+dx}" y="${y}" width="36" height="${bh}" rx="4" fill="${color}"/>
         <text x="${gx+dx+18}" y="${y-5}" text-anchor="middle" fill="#e8eef7" font-size="10.5" font-weight="700" font-family="monospace">${Math.round(pct)}%</text>`;
     };
     bars += drawBar(qMap[arm], 0, "#58a6ff");
     bars += drawBar(fMap[arm], 42, "#3fb950");
-    bars += `<text x="${gx+39}" y="${H-10}" text-anchor="middle" fill="${isIn ? '#e3b341' : '#e8eef7'}" font-size="11.5" font-weight="700" font-family="monospace">${arm}${isIn ? "*" : ""}</text>`;
+    bars += `<text x="${gx+39}" y="${H-10}" text-anchor="middle" fill="#e8eef7" font-size="11.5" font-weight="700" font-family="monospace">${arm}</text>`;
   });
   $("benchChart").innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:780px; height:auto; display:block;">
@@ -969,7 +1032,63 @@ async function init() {
       <td class="num">${r.after_pass ?? "—"}</td>
     </tr>`).join("");
 
+  const ho = meta.v5_heldout || {};
+  renderHeldoutTab(ho);
+
   loadCompare();
+}
+
+function renderHeldoutTab(ho) {
+  const sumBody = $("heldoutSummaryTable").querySelector("tbody");
+  const matBody = $("heldoutMatrixTable").querySelector("tbody");
+  if (!ho || !ho.available) {
+    sumBody.innerHTML = `<tr><td colspan="9" style="color:var(--muted);">Chưa tìm thấy dữ liệu kỳ thi mù 15 bài mới.</td></tr>`;
+    return;
+  }
+  const rows = ho.rows || [];
+  const qA2 = rows.find(r => r.model.includes("Qwen") && r.arm === "A2");
+  const qV5 = rows.find(r => r.model.includes("Qwen") && r.arm === "V5");
+  const fA2 = rows.find(r => r.model.includes("Frog") && r.arm === "A2");
+  const fV5 = rows.find(r => r.model.includes("Frog") && r.arm === "V5");
+  if (qV5) $("hoKpiQ").textContent = `${qV5.clean}/${qV5.n} (${(100 * qV5.clean / qV5.n).toFixed(1)}%)`;
+  if (fV5) $("hoKpiF").textContent = `${fV5.clean}/${fV5.n} (${(100 * fV5.clean / fV5.n).toFixed(1)}%)`;
+  const ovrOk = rows.reduce((acc, r) => acc + (r.a23 || 0), 0);
+  const ovrTot = rows.length * 5;
+  $("hoKpiOvr").textContent = `${ovrOk}/${ovrTot} (${Math.round(100 * ovrOk / Math.max(ovrTot, 1))}%)`;
+  if (qA2 && qV5 && fA2 && fV5) {
+    const qDrop = Math.round(100 * (1 - qV5.median_steps_solved / Math.max(qA2.median_steps_solved, 1)));
+    const fDrop = Math.round(100 * (1 - fV5.median_steps_solved / Math.max(fA2.median_steps_solved, 1)));
+    $("hoKpiSpeed").textContent = `-${qDrop}% (Qwen) / -${fDrop}% (Frog)`;
+  }
+
+  sumBody.innerHTML = rows.map(r => `
+    <tr>
+      <td><b>${esc(r.model)}</b></td>
+      <td><code>${esc(r.arm)}</code></td>
+      <td class="scope-out">${esc(r.scope)}</td>
+      <td class="num"><b>${r.clean}/${r.n}</b> (${(100 * r.clean / r.n).toFixed(1)}%)</td>
+      <td class="num">${r.a23}/5</td>
+      <td class="num">${r.a14m}/6</td>
+      <td class="num">${r.code}/4</td>
+      <td class="num">${r.mean_steps}</td>
+      <td class="num"><b>${r.median_steps_solved}</b></td>
+    </tr>`).join("");
+
+  const fmtCell = (c) => {
+    if (!c) return `<td class="num" style="color:var(--muted);">—</td>`;
+    if (c.clean) return `<td class="num st-pass">✔ OK (${c.steps}b)</td>`;
+    if (c.reward >= 1.0) return `<td class="num" style="color:var(--amber);">✔ʳ (${c.steps}b)</td>`;
+    return `<td class="num st-fail">✘ FAIL (${c.steps}b)</td>`;
+  };
+  matBody.innerHTML = (ho.tasks || []).map(t => `
+    <tr>
+      <td><code>${esc(t.task_id)}</code></td>
+      <td style="color:var(--muted);">${esc(t.group)}</td>
+      ${fmtCell(t.q_a2)}
+      ${fmtCell(t.q_v5)}
+      ${fmtCell(t.f_a2)}
+      ${fmtCell(t.f_v5)}
+    </tr>`).join("");
 }
 
 document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -979,9 +1098,13 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     const tab = btn.dataset.tab;
     $("tab-replay").classList.toggle("hidden", tab !== "replay");
     $("tab-compare").classList.toggle("hidden", tab !== "compare");
+    $("tab-heldout").classList.toggle("hidden", tab !== "heldout");
     if (tab === "compare") {
       $("topBadge").textContent = "COMPARE MODE (A0 / A1 / A2 / V4 / V5)";
       $("topBadge").className = "mode-badge compare";
+    } else if (tab === "heldout") {
+      $("topBadge").textContent = "BLIND HELDOUT EXAM (15 NEW TASKS)";
+      $("topBadge").className = "mode-badge live";
     }
   };
 });
