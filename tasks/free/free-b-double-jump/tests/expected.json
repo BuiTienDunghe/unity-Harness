@@ -1,0 +1,37 @@
+{
+ "task": "free-b-double-jump",
+ "split": "free",
+ "family": "FREE-B",
+ "kind": "free",
+ "difficulty": "unknown",
+ "target_tests": [
+  "Free_DoubleJump"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "a free request has no single fix",
+ "near_misses": [],
+ "near_miss_note": "a free request has no near-miss fix",
+ "pair": null,
+ "report": "Add a double jump: while the character is in the air after a jump, pressing Jump once more makes it jump again, as high as a jump from the ground. Only one extra jump is allowed until the character lands again; a third press in the air does nothing.",
+ "free": {
+  "level": "B",
+  "spec": {},
+  "relax": [
+   "Jump_OnlyFromGround"
+  ],
+  "visible_tests_added": [
+   "FreeDoubleJumpVisibleTests.cs"
+  ],
+  "hidden_tests_added": [
+   "FreeDoubleJumpTests.cs"
+  ],
+  "solution_files": [
+   "Assets/Scripts/RedRunner/Characters/RedCharacter.cs"
+  ],
+  "note": "New behaviour: a criteria test of its own (hidden/FreeDoubleJumpTests.cs, mirrored in visible/), and Jump_OnlyFromGround (no air jump) removed from both suites since the request makes it wrong.",
+  "source_hash": "3bed06bef87cabb669904a12d3b739e4e101b8526819ab7265c72b5e7c678310"
+ }
+}

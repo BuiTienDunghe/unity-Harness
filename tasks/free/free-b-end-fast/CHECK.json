@@ -1,0 +1,87 @@
+{
+ "task": "free-b-end-fast",
+ "level": "B",
+ "passed": true,
+ "conditions": {
+  "solution_passes_every_hidden_test": true,
+  "solution_same_every_run": true,
+  "targets_exist": true,
+  "game_fails_targets_only": true,
+  "game_same_every_run": true,
+  "visible_passes_on_solution": true
+ },
+ "warnings": [],
+ "repeat": 2,
+ "source_hash": "4e5094e55cebbfa686610eb35c116174f9007b86e6ebb7e95d7510beb65751a3",
+ "checked_at": "2026-12-18 09:50:30",
+ "log": [
+  {
+   "task": "free-b-end-fast",
+   "variant": "game",
+   "attempt": 0,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [
+    "Death_OpensEndScreenAfterDelay"
+   ],
+   "tests": 52,
+   "seconds": 55.0,
+   "notes": []
+  },
+  {
+   "task": "free-b-end-fast",
+   "variant": "game",
+   "attempt": 1,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [
+    "Death_OpensEndScreenAfterDelay"
+   ],
+   "tests": 52,
+   "seconds": 54.2,
+   "notes": []
+  },
+  {
+   "task": "free-b-end-fast",
+   "variant": "solution",
+   "attempt": 0,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [],
+   "tests": 52,
+   "seconds": 59.7,
+   "notes": []
+  },
+  {
+   "task": "free-b-end-fast",
+   "variant": "solution",
+   "attempt": 1,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [],
+   "tests": 52,
+   "seconds": 56.3,
+   "notes": []
+  },
+  {
+   "task": "free-b-end-fast",
+   "variant": "visible-solution",
+   "status": "graded",
+   "failed": [],
+   "notes": []
+  },
+  {
+   "task": "free-b-end-fast",
+   "variant": "visible-game",
+   "status": "graded",
+   "failed": [
+    "Death_OpensEndScreenAfterDelay"
+   ],
+   "notes": []
+  }
+ ]
+}

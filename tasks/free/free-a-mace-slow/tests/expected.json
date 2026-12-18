@@ -1,0 +1,29 @@
+{
+ "task": "free-a-mace-slow",
+ "split": "free",
+ "family": "FREE-A",
+ "kind": "free",
+ "difficulty": "unknown",
+ "target_tests": [
+  "*"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "a free request has no single fix",
+ "near_misses": [],
+ "near_miss_note": "a free request has no near-miss fix",
+ "pair": null,
+ "report": "Make the maces (the spiked balls that swing or move along a path) move half as fast as they do now. Everything else in the game should stay the same.",
+ "free": {
+  "level": "A",
+  "spec": {},
+  "relax": [],
+  "visible_tests_added": [],
+  "hidden_tests_added": [],
+  "solution_files": [],
+  "note": "Level A example: no criteria test. The report shows the agent's diff; a person judges it.",
+  "source_hash": "8802a8b857a41f24d689689d7ffbcf588ba8eeb0b79cb398aa345d3f2bfed8b2"
+ }
+}

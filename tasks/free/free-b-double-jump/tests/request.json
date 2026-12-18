@@ -1,0 +1,19 @@
+{
+ "id": "free-b-double-jump",
+ "level": "B",
+ "request": "Add a double jump: while the character is in the air after a jump, pressing Jump once more makes it jump again, as high as a jump from the ground. Only one extra jump is allowed until the character lands again; a third press in the air does nothing.",
+ "relax": [
+  "Jump_OnlyFromGround"
+ ],
+ "targets": [
+  "Free_DoubleJump"
+ ],
+ "solution": [
+  {
+   "path": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "old": "\t\tpublic override void Jump ()\n\t\t{\n\t\t\tif ( !IsDead.Value )\n\t\t\t{\n\t\t\t\tif ( m_GroundCheck.IsGrounded )\n\t\t\t\t{\n",
+   "new": "\t\tprotected bool m_AirJumpUsed = false;\n\n\t\tpublic override void Jump ()\n\t\t{\n\t\t\tif ( !IsDead.Value )\n\t\t\t{\n\t\t\t\tbool grounded = m_GroundCheck.IsGrounded;\n\t\t\t\tif ( grounded || !m_AirJumpUsed )\n\t\t\t\t{\n\t\t\t\t\tm_AirJumpUsed = !grounded;\n"
+  }
+ ],
+ "note": "New behaviour: a criteria test of its own (hidden/FreeDoubleJumpTests.cs, mirrored in visible/), and Jump_OnlyFromGround (no air jump) removed from both suites since the request makes it wrong."
+}
