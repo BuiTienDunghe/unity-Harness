@@ -141,8 +141,14 @@ hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn,
   `{fileID}`, nên vị trí đúng ở hạng khoảng 200.
   - Hướng IR quen thuộc là **mở rộng tài liệu theo liên kết** (như anchor text): cho `PathPoint` nhận token của đối
     tượng trỏ tới nó.
-  - Một hướng khác là embedding dày (dense retrieval), cần một model embedding chạy local.
-  - Cả hai chưa đo.
+  - Một hướng khác là embedding dày (dense retrieval), cần một model embedding chạy local. Hướng này chưa đo.
+  - **Mở rộng tài liệu đã đo offline** (arm TX, `phase0/runs/nlp-docexp-2026-12-20/`, đăng ký trước). Mỗi đối tượng
+    nhận token tên của các đối tượng trỏ tới nó, tối đa 2 bước.
+    - Ở `free-b-mace-slow`, vị trí đúng lên từ hạng 173 lên hạng 31.
+    - Trên 45 task eval: hit@1 13→14, MRR .388→.399, gợi ý sai 14→13, hit@5 giữ 22, không task nào tụt.
+    - Không qua quy tắc (cần hit@5 tăng ít nhất 1), nên không làm cờ.
+    - Lý do chưa vào top-5: "mace" giờ có ở quá nhiều node nên IDF giảm, và trường `m_Speed` của chính chuỳ là một
+      ứng viên sai rất hợp lý.
 - **Gợi ý "unassigned reference ({fileID: 0})" vẫn sai nhiều.** Đây là lý do chính trong 14 task còn gợi ý sai. Ví dụ
   `targetRotation` của cưa, `m_PathDefinition` của cưa đứng yên: chúng để trống ngay ở bản gốc. Một ca agent làm
   theo kiểu gợi ý này đã được ghi lại: gán đường đi cho cưa vốn đứng yên (`saw-inactive`).
