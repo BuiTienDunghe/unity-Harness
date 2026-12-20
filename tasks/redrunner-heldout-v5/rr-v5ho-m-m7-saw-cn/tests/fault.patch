@@ -1,0 +1,20 @@
+--- a/Assets/Prefabs/Blocks/Middle_7.prefab
++++ b/Assets/Prefabs/Blocks/Middle_7.prefab
+@@ -393,7 +393,7 @@
+   m_PrefabInstance: {fileID: 0}
+   m_PrefabAsset: {fileID: 0}
+   m_GameObject: {fileID: 1024374725794782}
+-  m_Enabled: 1
++  m_Enabled: 0
+   m_Density: 1
+   m_Material: {fileID: 0}
+   m_IncludeLayers:
+@@ -8969,7 +8969,7 @@
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+-  m_IsActive: 1
++  m_IsActive: 0
+ --- !u!4 &4370637200548742
+ Transform:
+   m_ObjectHideFlags: 0

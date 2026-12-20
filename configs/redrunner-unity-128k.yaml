@@ -49,8 +49,10 @@ max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
 max_context_tokens: 122880
-# Default 1800s matches P5 (Qwen 50 steps <= 1,229s); raise via env var
-# (e.g. FROGNANO_MAX_TOTAL_TIME_SEC=3600 for Spark-X2.6-4B or slower GPUs).
+# 1800 s as in P5. Raise it only through FROGNANO_MAX_TOTAL_TIME_SEC, and the same
+# for every arm that is compared, so hardware speed does not truncate episodes
+# before max_steps: 3000 on the Colab L4 that serves every long run from
+# 2026-12-10 (it decodes at about 0.6x the PC), 5400 on a Colab T4.
 max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
 resume: true
 resume_retry_error_contains: null
@@ -78,6 +80,10 @@ unity:
   # Structured feedback condition (F0..F4); empty keeps the pre-F0-F4 P5 format.
   feedback: ${FROGNANO_FEEDBACK:-}
   localize_top_k: 5
+  # After an Edit under Assets/: the edited lines, or where the file is closest to
+  # old_string when it fails (C1/C2, docs/reports/c1c2-edit-feedback-2026-12-10.md).
+  # Harness change after P5: P5 ran without it. Same for every F condition and arm.
+  edit_feedback: true
 
 # Every RedRunner task is graded by Unity at the end of its episode (one grade
 # at a time per process, frognano/unity/verifier.py); `enabled` adds the
@@ -130,6 +136,14 @@ model:
     min_p: 0.0
     presence_penalty: 0.0
     repetition_penalty: 1.0
+
+# Loop control (frognano/harness/leaf_unity/loop_control.py): off, as in P5.
+# Arms are set per model by scripts/run_matrix.py --loop-arm (the arms the G5
+# replay asked), not here: thinking caps differ by model, and this block applies
+# to every model of a matrix.
+loop:
+  thinking_policy: "off"
+  context_view: "off"
 
 docker:
   keep_containers: false

@@ -12,10 +12,22 @@ the component and object they point to, asset references to the asset path.
 
 Nothing here runs in Unity or executes project code: it parses text (decided
 2026-12-07, the tool set stays the same seven tools).
+
+Argument repair (v3, M2, 2026-12-13; `repair=True`): in the loop pilot and the
+floor probe 36 of 245 manage_prefabs calls failed, 22 of them "No object X",
+mostly because the model gave a component (RedCharacter) as the target object,
+and only 13 of the 36 were fixed by the next call. With repair, get_info on a
+target that names a component shows the objects holding it (a read, so it is
+answered at once and says so); a target that matches nothing lists the
+prefab's objects; a prefab path that does not exist lists prefabs with a close
+name; and a property a component does not serialize gets the component's
+serialized fields with the closest names (suggested only: a write is never
+redirected).
 """
 
 from __future__ import annotations
 
+import difflib
 import re
 from pathlib import Path
 
@@ -93,14 +105,44 @@ class GuidIndex:
         return self._paths.get(guid)
 
 
+REPAIR_MARK = "[harness]"
+_MAX_LISTED_OBJECTS = 15
+_MOD_ITEM = re.compile(
+    r"    - target:\s*\{fileID:\s*(-?\d+),\s*guid:\s*([0-9a-f]{32}),[^}]*\}\s*\n"
+    r"      propertyPath:\s*([^\n]+)\n"
+    r"      value:\s*([^\n]*)\n"
+    r"      objectReference:\s*(\{[^\n]*\})"
+)
+_SOURCE_PREFAB = re.compile(r"m_SourcePrefab: \{fileID: -?\d+, guid: ([0-9a-f]{32})")
+_PLACEMENT = (
+    "m_LocalPosition.",
+    "m_LocalRotation.",
+    "m_LocalEulerAnglesHint.",
+    "m_LocalScale.",
+    "m_RootOrder",
+    "m_AnchoredPosition.",
+    "m_SizeDelta.",
+    "m_AnchorMin.",
+    "m_AnchorMax.",
+    "m_Pivot.",
+)
+_MAX_OVERRIDES = 15
+
+
 def describe_object(
-    project: Path, prefab_path: str, target: str, guids: GuidIndex | None = None
+    project: Path,
+    prefab_path: str,
+    target: str,
+    guids: GuidIndex | None = None,
+    *,
+    repair: bool = False,
 ) -> str:
     """The serialized state of the objects named `target` in a prefab."""
     path = str(prefab_path).replace("\\", "/").lstrip("/")
     file = Path(project) / path
     if not file.is_file():
-        return f"ERROR: no file {path}"
+        hint = similar_prefabs(project, path) if repair else ""
+        return f"ERROR: no file {path}{hint}"
     text = file.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
     guids = guids or GuidIndex(project)
     docs = {doc.file_id: doc for doc in ye.documents(text)}
@@ -114,6 +156,21 @@ def describe_object(
         if wanted in (_name(doc), paths[doc.file_id])
         or paths[doc.file_id].endswith("/" + wanted)
     ]
+    if not matches and repair:
+        instance = _describe_instance(wanted, path, text, docs, lines, guids)
+        if instance:
+            return instance
+        holders = _holders_of_component(wanted, docs, guids)
+        if holders:
+            holders.sort(key=lambda doc: lines.get(doc.file_id, 0))
+            names = ", ".join(paths[doc.file_id] for doc in holders[:_MAX_MATCHES])
+            rows = [
+                f"{REPAIR_MARK} {target!r} is a component, not an object, in {path}; "
+                f"showing the object(s) that have it: {names}. Use the object as target."
+            ]
+            for doc in holders[:_MAX_MATCHES]:
+                rows += _describe(doc, docs, paths, lines, guids)
+            return "\n".join(rows)
     if not matches:
         lowered = wanted.lower()
         similar = sorted(
@@ -125,6 +182,12 @@ def describe_object(
             rows += [f"- {name}" for name in similar[:_MAX_SUGGESTIONS]]
             if len(similar) > _MAX_SUGGESTIONS:
                 rows.append(f"... {len(similar) - _MAX_SUGGESTIONS} more")
+        elif repair and objects:
+            listed = sorted(objects, key=lambda doc: (paths[doc.file_id].count("/"), paths[doc.file_id]))
+            rows.append(f"{REPAIR_MARK} Objects in this file:")
+            rows += [f"- {paths[doc.file_id]}" for doc in listed[:_MAX_LISTED_OBJECTS]]
+            if len(listed) > _MAX_LISTED_OBJECTS:
+                rows.append(f"... {len(listed) - _MAX_LISTED_OBJECTS} more")
         return "\n".join(rows)
     matches.sort(key=lambda doc: lines.get(doc.file_id, 0))
     rows = [f"{len(matches)} object(s) named {target!r} in {path}."]
@@ -254,6 +317,133 @@ def _resolve(
                 where = f" on {paths.get(owner.file_id, '?')}" if owner else ""
                 notes.append(f"{_kind(doc, guids)}{where}")
     return f"{value} -> {'; '.join(notes)}" if notes else value
+
+
+def _describe_instance(
+    wanted: str,
+    path: str,
+    text: str,
+    docs: dict[str, ye.Doc],
+    lines: dict[str, int],
+    guids: GuidIndex,
+) -> str:
+    """A prefab instance in a scene named `wanted`: its prefab and the values
+    the scene overrides ("" if none). Scene objects that come from a prefab are
+    not GameObject documents in the scene file, so a lookup by name misses them."""
+    name = wanted.split("/")[-1].strip()
+    for doc in docs.values():
+        if doc.type != "PrefabInstance":
+            continue
+        source = _SOURCE_PREFAB.search(doc.text)
+        prefab = guids.path(source.group(1)) if source else None
+        mods = _MOD_ITEM.findall(doc.text)
+        named = [value.strip() for _, _, prop, value, _ in mods if prop.strip() == "m_Name"]
+        label = named[0] if named else (Path(prefab).stem if prefab else "")
+        if not label or label.lower() != name.lower():
+            continue
+        start = lines.get(doc.file_id, 0)
+        rows = [
+            f"{REPAIR_MARK} {label!r} in {path} is an instance of "
+            f"{prefab or 'a prefab'} (PrefabInstance fileID {doc.file_id}, line {start}). "
+            "Values not listed here come from the prefab (get_info on it); "
+            "the scene's values below win over the prefab's."
+        ]
+        shown = 0
+        doc_lines = text.split("\n")
+        for target_id, _, prop, value, ref in mods:
+            prop = prop.strip()
+            if prop.startswith(_PLACEMENT) or prop == "m_Name":
+                continue
+            line = _line_of(doc_lines, start, f"propertyPath: {prop}")
+            shown_value = value.strip() if value.strip() else ref.strip()
+            rows.append(f"  - {prop} = {shown_value} (line {line}, on prefab object fileID {target_id})")
+            shown += 1
+            if shown == _MAX_OVERRIDES:
+                rows.append("  - ... more overrides not shown")
+                break
+        if shown == 0:
+            rows.append("  (no overrides besides placement and name)")
+        return "\n".join(rows)
+    return ""
+
+
+def _line_of(doc_lines: list[str], start: int, needle: str) -> int | str:
+    for index in range(max(start - 1, 0), min(len(doc_lines), start + 5000)):
+        if doc_lines[index].strip() == needle:
+            return index + 1
+    return "?"
+
+
+def _holders_of_component(
+    wanted: str, docs: dict[str, ye.Doc], guids: GuidIndex
+) -> list[ye.Doc]:
+    """The objects with a component whose type or script is `wanted`."""
+    name = wanted.split("/")[-1].strip().lower()
+    if not name:
+        return []
+    found: dict[str, ye.Doc] = {}
+    for doc in docs.values():
+        if doc.type == "GameObject":
+            continue
+        kind = _kind(doc, guids)
+        script = kind[kind.find("(") + 1 : -1] if "(" in kind else ""
+        if name in (doc.type.lower(), script.lower()):
+            owner = _owner(doc, docs)
+            if owner is not None:
+                found[owner.file_id] = owner
+    return list(found.values())
+
+
+def similar_prefabs(project: Path, path: str) -> str:
+    """Prefabs whose name is close to the missing `path`, as a hint ("" if none)."""
+    assets = Path(project) / "Assets"
+    if not assets.is_dir():
+        return ""
+    prefabs = sorted(p.relative_to(project).as_posix() for p in assets.rglob("*.prefab"))
+    stem = Path(path).stem.lower()
+    by_stem: dict[str, list[str]] = {}
+    for rel in prefabs:
+        by_stem.setdefault(Path(rel).stem.lower(), []).append(rel)
+    names = difflib.get_close_matches(stem, list(by_stem), n=5, cutoff=0.5)
+    names += [s for s in by_stem if stem and stem in s and s not in names]
+    close = [rel for s in names for rel in by_stem[s]][:_MAX_SUGGESTIONS]
+    if not close:
+        return ""
+    return "\n" + f"{REPAIR_MARK} Prefabs with a similar name:\n" + "\n".join(f"- {rel}" for rel in close)
+
+
+def serialized_field_hint(
+    project: Path, prefab_path: str, component: str, prop: str, guids: GuidIndex | None = None
+) -> str:
+    """The fields a component serializes in a prefab, closest to `prop` first ("" if unknown)."""
+    file = Path(project) / str(prefab_path).replace("\\", "/").lstrip("/")
+    if not file.is_file():
+        return ""
+    text = file.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+    guids = guids or GuidIndex(project)
+    docs = {doc.file_id: doc for doc in ye.documents(text)}
+    wanted = component.strip().lower()
+    fields: list[str] = []
+    for doc in docs.values():
+        kind = _kind(doc, guids)
+        script = kind[kind.find("(") + 1 : -1] if "(" in kind else ""
+        if wanted in (doc.type.lower(), script.lower()):
+            for key, _ in _fields(doc.text):
+                if key not in _SKIPPED and key not in fields:
+                    fields.append(key)
+    if not fields:
+        return ""
+    lowered = {key.lower(): key for key in fields}
+    guess = prop.strip()
+    candidates = [guess.lower(), f"m_{guess}".lower(), f"m_{guess[:1].upper()}{guess[1:]}".lower()]
+    exact = [lowered[c] for c in candidates if c in lowered]
+    close = exact or [
+        lowered[c] for c in difflib.get_close_matches(f"m_{guess}".lower(), list(lowered), n=3, cutoff=0.6)
+    ]
+    rows = [f"{REPAIR_MARK} Serialized fields of {component}: {', '.join(fields[:_MAX_FIELDS])}"]
+    if close:
+        rows.append(f"Closest to {prop!r}: {', '.join(dict.fromkeys(close))}")
+    return "\n" + "\n".join(rows)
 
 
 def _kind(doc: ye.Doc, guids: GuidIndex) -> str:

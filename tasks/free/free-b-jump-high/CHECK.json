@@ -1,0 +1,87 @@
+{
+ "task": "free-b-jump-high",
+ "level": "B",
+ "passed": true,
+ "conditions": {
+  "solution_passes_every_hidden_test": true,
+  "solution_same_every_run": true,
+  "targets_exist": true,
+  "game_fails_targets_only": true,
+  "game_same_every_run": true,
+  "visible_passes_on_solution": true
+ },
+ "warnings": [],
+ "repeat": 2,
+ "source_hash": "70330e7fcd540462b295bdcbdb164df6951cfcd68599fe5333fee82436493c6c",
+ "checked_at": "2026-12-18 09:44:50",
+ "log": [
+  {
+   "task": "free-b-jump-high",
+   "variant": "game",
+   "attempt": 0,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [
+    "Jump_ReachesDesignHeight"
+   ],
+   "tests": 52,
+   "seconds": 48.8,
+   "notes": []
+  },
+  {
+   "task": "free-b-jump-high",
+   "variant": "game",
+   "attempt": 1,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [
+    "Jump_ReachesDesignHeight"
+   ],
+   "tests": 52,
+   "seconds": 51.5,
+   "notes": []
+  },
+  {
+   "task": "free-b-jump-high",
+   "variant": "solution",
+   "attempt": 0,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [],
+   "tests": 52,
+   "seconds": 48.8,
+   "notes": []
+  },
+  {
+   "task": "free-b-jump-high",
+   "variant": "solution",
+   "attempt": 1,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [],
+   "tests": 52,
+   "seconds": 51.0,
+   "notes": []
+  },
+  {
+   "task": "free-b-jump-high",
+   "variant": "visible-solution",
+   "status": "graded",
+   "failed": [],
+   "notes": []
+  },
+  {
+   "task": "free-b-jump-high",
+   "variant": "visible-game",
+   "status": "graded",
+   "failed": [
+    "Jump_ReachesDesignHeight"
+   ],
+   "notes": []
+  }
+ ]
+}

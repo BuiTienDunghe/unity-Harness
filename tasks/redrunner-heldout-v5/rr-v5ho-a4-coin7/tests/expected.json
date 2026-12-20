@@ -1,0 +1,32 @@
+{
+ "task": "rr-v5ho-a4-coin7",
+ "split": "heldout-v5",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_7\")"
+ ],
+ "target_keypoints": [
+  "coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_7.prefab",
+   "kind": "asset",
+   "file_id": "114742543875729874",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin (33)",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": "alt",
+ "alternative_note": "make the collider non-trigger so OnCollisionEnter2D fires",
+ "near_misses": [
+  "disable-collider"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One of the coins in the level blocks cannot be collected when the runner touches it."
+}

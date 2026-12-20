@@ -1,0 +1,24 @@
+{
+ "id": "free-b-end-fast",
+ "level": "B",
+ "request": "When the character dies, the end screen should open 1 second after the death instead of 1.5 seconds.",
+ "spec": {
+  "EndScreenDelay": "1.0f"
+ },
+ "targets": [
+  "Death_OpensEndScreenAfterDelay"
+ ],
+ "solution": [
+  {
+   "path": "Assets/Scripts/RedRunner/GameManager.cs",
+   "old": "WaitForSecondsRealtime(1.5f)",
+   "new": "WaitForSecondsRealtime(1f)"
+  },
+  {
+   "path": "Assets/Scripts/RedRunner/GameManager.cs",
+   "old": "WaitForSeconds(1.5f)",
+   "new": "WaitForSeconds(1f)"
+  }
+ ],
+ "note": "GameManager.DeathCrt waits before opening the end screen (game time in the tests). 1 s, not more: the restart tests wait at most 100 frames (2 s) for the end screen."
+}

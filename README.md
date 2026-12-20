@@ -1,47 +1,36 @@
-> **Fork của nhóm: Unity-EvoHarness (Nhánh `LTD`).** Repo này là fork của `microsoft/FrogNano` (nhánh gốc `upstream-main`, commit `880dc67`) dùng cho bài tập lớn môn **NLP**: nghiên cứu **cơ chế kiểm soát vòng lặp suy luận/hành động (Looping Control)** và **quản lý ngữ cảnh đa lượt (Multi-Turn Context Management)** cho coding agent dưới 6B tham số trên môi trường kiểm thử tương tác dài hạn **Unity (`RedRunner`)**.
->
-> Kế hoạch chi tiết gốc: [PLAN.md](PLAN.md) | Báo cáo nhánh `BTD`: [docs/reports/btd-progress-and-optimization-report.md](docs/reports/btd-progress-and-optimization-report.md)
+> **Fork của nhóm: Unity-EvoHarness.** Repo này là fork của microsoft/FrogNano dùng cho đề tài harness
+> coding agent dưới 6B sửa lỗi game Unity (`RedRunner`). Kế hoạch và trạng thái: [PLAN.md](PLAN.md),
+> báo cáo kỳ thi ngoài mẫu: [docs/reports/exam-forensic-summary-2026-12-14.md](docs/reports/exam-forensic-summary-2026-12-14.md),
+> báo cáo tiến độ tổng hợp: [docs/reports/Unity-EvoHarness-Progress-Report.pdf](docs/reports/Unity-EvoHarness-Progress-Report.pdf).
+> Phần Leaf-Local (Docker thay Kubernetes, adapter Ollama) nằm trong `frognano/runtimes/docker.py`,
+> `frognano/harness/leaf/ollama_client.py` và `frognano/datasets/local_harbor.py`; FrogNano gốc ở nhánh
+> `upstream-main` (commit `880dc67`). README gốc của upstream giữ nguyên bên dưới.
 
-## Tiến độ hiện tại (Cập nhật: 14/12/2026)
+## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### 1. Tổng hợp trạng thái các hạng mục
+### Tóm tắt kết quả trên 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
 
-| Hạng mục | Trạng thái | Ghi nhận định lượng / Hiện vật |
-| :--- | :---: | :--- |
-| **Nền tảng `Leaf-Local` & `Leaf-Unity`** | Hoàn thành | Docker runtime, Ollama SSE client, 7 công cụ Unity MCP cố định, Evaluator ngoài chạy Unity 2022.3 LTS batchmode (`assets_seed-*`), không sửa vòng lặp `agent.py` so với `main`. |
-| **Bộ dữ liệu `RedRunner` (42 tasks)** | Hoàn thành | 12 task `dev` + 30 task `test` held-out; kiểm toán Verifier Gate 2: `fault` FAIL `42/42`, `gold` PASS `42/42`, `alt` PASS `33/33`, `near-miss` FAIL `41/41`; rà soát Reviewer-1 (`42/42` PASS không lộ đáp án) tại [docs/reports/reviewer1-audit.md](docs/reports/reviewer1-audit.md). |
-| **Đồ thị Code–Asset & Thang `F0–F4`** | Hoàn thành cài đặt | Dựng đồ thị RedRunner trong ~`0.95s`; đo *in-sample* trên `12 dev tasks`: `F4 fine_hit@5 = 100.0%` (`6/6` lỗi asset) so với `F3 = 0.0%`, không suy giảm trên lỗi code (`66.7%`). Đã gắn tag `graph-freeze-v1` trước khi đo trên `30 test tasks`. |
-| **Trụ cột NLP 1 — Kiểm soát Looping** | Hoàn thành cài đặt | Gồm `abort_thinking_loop` (SSE early-abort 3 bộ phát hiện, hiệu chuẩn trên `2,241` turns P5 tiết kiệm `62.1%` token Qwen và `33.8%` Spark) và `ToolLoopGuard` (`frognano/harness/leaf_unity/loop_guard.py`, bắt `exact_repeat` và `stuck_test`). |
-| **Trụ cột NLP 2 — Context Management** | Hoàn thành cài đặt | `ContextManager` (`frognano/harness/leaf_unity/context_manager.py`): Sliding-Window Observation Masking, cắt `<think>` cũ, ghim `run_tests` mới nhất, chèn `[WORKING MEMORY]` ở cuối hội thoại để bảo toàn KV Prefix Cache. Đạt `9/9` unit tests tại `tests/test_context_and_loop.py`. |
-| **Kiểm chứng Offline & Biểu đồ NLP** | Hoàn thành công cụ | Script `scripts/eval_nlp_offline.py` và `scripts/plot_nlp_report.py` (sinh 3 biểu đồ SVG tại `docs/reports/figures/`). Chưa chạy replay trên bộ `72` trajectories P5 gốc (dữ liệu P5 nằm ngoài repo). |
-| **Micro-Pilot Online trên Colab Pro L4** | Hoàn thành (12 turns) | Chạy `Qwen/Qwen3.5-4B` (BF16, vLLM Prefix Caching) trên 4 task `dev` (8 episodes, tổng chi phí `0.83` Compute Units), dữ liệu tại [docs/reports/nlp-online-pilot-l4.json](docs/reports/nlp-online-pilot-l4.json). |
-| **Thí nghiệm Ablation đầy đủ với Unity thật** | Chưa chạy | Cần PC đã bật Docker Desktop + Unity 2022.3 LTS kết nối GPU Colab Pro để chạy 4 cấu hình (`Base`, `+Loop`, `+Context`, `Full`) ở `50` turns và đo `Clean Pass Rate` (128k & 32k). |
+| Model (4B cục bộ) | A0 (Leaf gốc) | A1 (Unity + F4) | A2 (Kỳ thi mù 30 bài) | v4 (*trong mẫu*) | v5 (*trong mẫu*) | **Kỳ thi mù V5 (15 bài mới)** |
+|---|---:|---:|---:|---:|---:|---:|
+| **Qwen3.5-4B** | 6/30 (20%) | 14/30 (47%) | **20/30 (67%)** | 26/30 (87%) | 27/30 (90%) | **14/15 (93,3%)** *(bước TB: 26,6→16,1)* |
+| **FrogNano-4B** | — | 17/30 (57%) | **21/30 (70%)** | 28/30 (93%) | 29/30 (97%) | **13/15 (86,7%)** *(bước TB: 31,8→23,4)* |
 
-### 2. Số liệu thực đo mới nhất — Micro-Pilot Online (`Qwen/Qwen3.5-4B` BF16, NVIDIA L4)
+- Riêng nhóm **18 lỗi dữ liệu Unity (`.prefab`, `.unity`, `.asset`, `.anim`)**: Leaf gốc giải **0/18**, còn `A2` ngoài mẫu đạt **11–12/18** (`p ≤ 0,001`).
+- Trên **15 bài held-out mù hoàn toàn mới** ([v5-heldout-exam-results-2026-12-15.md](docs/reports/v5-heldout-exam-results-2026-12-15.md)), `V5` giữ vững **27/30 (90,0%) giải sạch** (không overfit, **100%** trên 5 bài scene override `A2/A3`) và **giảm 50%–52,5% số bước trung vị** so với `A2`.
+- Giữ nguyên cố định **7 công cụ** (`Read`, `Write`, `Edit`, `Glob`, `Bash` + 2 công cụ Unity MCP / `run_tests`), không fine-tune lại trọng số model.
 
-Thiết lập: `4` task `RedRunner` (`a2-jump-prefab`, `a3-run-override`, `c1-air-jump`, `c2-fall-threshold`), `max_steps = 12`, chạy trên file workspace thật (chưa chạy Unity Editor PlayMode nên chưa đo tỷ lệ pass ẩn).
+### Khởi chạy Real-Time Demo Studio (3 chế độ + Video TRƯỚC ↔ SAU)
 
-| Chỉ số trung bình trên 4 task (12 turns/episode) | `Base` (tắt quản lý) | `Full` (`W=4` + Prune + LoopGuard) | Chênh lệch |
-| :--- | :---: | :---: | :---: |
-| **Total Prompt Tokens / Episode** | `85,709` | `57,209` | **`-33.3%`** |
-| **Peak Context Tokens** | `13,075` | `7,644` | **`-41.5%`** |
-| **Completion Tokens / Episode** | `1,277` | `1,343` | `+5.2%` |
-| **Tỷ lệ đọc lại file (`Re-read Rate`)** | `44.7%` | `58.4%` | `+13.7%` |
-| **Vòng lặp tool phát hiện thực tế (`ToolLoopGuard`)** | `0` (tắt) | `2` ca lặp `Glob` | Đã ghi nhận |
-| **Thời gian trung bình / Episode** | `49.6s` | `56.2s` | `+6.6s` |
+```powershell
+.\.venv\Scripts\python.exe scripts\demo\server.py --port 8765 --open
+```
 
-**Nhận xét dựa trên số liệu:**
-- Cơ chế quản lý ngữ cảnh làm phẳng mức tăng `prompt_tokens` theo lượt (giảm `-33.3%` tổng prompt và `-41.5%` đỉnh context ngay trong 12 lượt).
-- Ở cửa sổ `W = 4`, tỷ lệ đọc lại file tăng `+13.7%` (kéo theo tăng nhẹ completion tokens và thời gian ở 2/4 bài). Preset [configs/redrunner-nlp-ablation.yaml](configs/redrunner-nlp-ablation.yaml) đã được điều chỉnh mặc định sang `W = 6` (`FROGNANO_MASK_WINDOW`) để kiểm chứng cân bằng giữa mức giảm context và tần suất đọc lại trong các lượt chạy 50 bước.
-
-### 3. Các việc cần thực hiện tiếp theo
-1. **Đo offline trên dữ liệu P5 thật (`0` GPU):** Chạy `scripts/eval_nlp_offline.py --trajectories <dir_p5>` và `scripts/eval_localization.py --evidence <dir_evidence> --split test` (1 lần duy nhất sau `graph-freeze-v1`) trên máy có thư mục `phase0/`.
-2. **Chạy Dev Pilot Ablation với Unity 2022.3 LTS thật (`50` turns):** Chạy 4 cấu hình (`Base`, `+Loop`, `+Context`, `Full`) và nhánh stress-test `32k` context bằng [configs/redrunner-nlp-ablation.yaml](configs/redrunner-nlp-ablation.yaml).
-3. **Chạy tập Held-Out `test` & Tổng hợp báo cáo NLP:** Xuất bảng số liệu, kiểm định bootstrap CI và biểu đồ tăng trưởng context / phân rã token cho báo cáo cuối kỳ.
+- **Chế độ 1 — Preview nhanh (`replay-dry`):** Xem lại toàn bộ Pipeline 7 chặng, Thinking nguyên văn, Code/Asset Diff 2 cột và bảng 14 PlayMode Tests trong ~5 giây (không cần mở Unity).
+- **Chế độ 1 — Mở Unity Editor GUI thật (`replay-gui`):** Áp dụng bản vá thật lên Unity Editor có cửa sổ, chạy PlayMode thật (Hồi 1 ĐỎ → Hồi 2 Sửa & Refresh → Hồi 3 XANH), tự quay **Video đa cảnh TRƯỚC ↔ SAU** trực tiếp từ `Camera.main` (RenderTexture trong GPU Unity, không chụp màn hình Windows) kèm nút **⬇ Tải video `.webm`**.
+- **Chế độ 2 — Chạy LIVE Model 4B + Unity GUI (`live-gui`):** Chạy trực tiếp **`Qwen3.5-4B`** hoặc **`FrogNano-4B`** trên Ollama cục bộ (giữ ngưỡng an toàn GPU ≤ 75 °C), lưu trajectory tại `ex/live/` và tự quay video TRƯỚC ↔ SAU.
+- **Chế độ 3 — Tab So sánh (`A0 / A1 / A2 / v4 / v5`):** Biểu đồ cột SVG, bảng tổng hợp 30 task và so sánh trajectory song song hai nhánh trên cùng 1 task.
 
 ---
-
-*(README gốc của `microsoft/FrogNano` được giữ nguyên bên dưới.)*
 
 # FrogNano
 

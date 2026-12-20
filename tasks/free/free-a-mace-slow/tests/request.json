@@ -1,0 +1,6 @@
+{
+ "id": "free-a-mace-slow",
+ "level": "A",
+ "request": "Make the maces (the spiked balls that swing or move along a path) move half as fast as they do now. Everything else in the game should stay the same.",
+ "note": "Level A example: no criteria test. The report shows the agent's diff; a person judges it."
+}

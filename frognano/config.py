@@ -63,6 +63,11 @@ class ModelConfig:
     max_thinking_cutoffs: int | None = None
     abort_thinking_loop: bool = False
     thinking_budget_chars: int | None = None
+    # Ollama client only (v2). A generation Ollama aborts for repeating tokens
+    # (HTTP 500 "token repeat limit reached") is kept as a turn cut while
+    # thinking, not retried by the SDK and then ended as llm_query_error (which
+    # the runner retries as a new attempt). Off keeps the earlier behaviour.
+    repeat_abort_as_cut: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "ModelConfig":
@@ -105,7 +110,116 @@ class ModelConfig:
             max_thinking_cutoffs=max_cutoffs,
             abort_thinking_loop=_flag(value.get("abort_thinking_loop")),
             thinking_budget_chars=budget_chars,
+            repeat_abort_as_cut=_flag(value.get("repeat_abort_as_cut")),
         )
+
+
+_LOOP_PHASES = (
+    "start",
+    "after_nav",
+    "after_edit",
+    "after_test_pass",
+    "after_test_fail",
+    "after_compile_error",
+)
+_LOOP_DETECTOR_KEYS = {
+    "min_chars": int,
+    "duplicate_lines": int,
+    "ngram_unique_below": float,
+    "backtrack_markers": int,
+    "backtrack_min_chars": int,
+}
+
+
+@dataclass(frozen=True)
+class LoopConfig:
+    """Loop control (frognano/harness/leaf_unity/loop_control.py); off by default.
+
+    thinking_policy "phase" plans every turn from what the model has just been
+    shown: `phase_budget_chars` maps a phase to a thinking budget in characters
+    (0: thinking off), `default_budget_chars` covers the other phases (empty:
+    only max_tokens_per_turn). A budget or `detect_loops` needs `commit_on_cut`.
+    With the policy on, model.thinking_budget_chars and model.abort_thinking_loop
+    do not apply to planned turns; model.retry_thinking_cutoff still rescues a
+    natural cut that was not committed. `commit_avoid_repeats` (needs
+    commit_on_cut) asks a commit again when it repeats a call made since the
+    project last changed.
+
+    context_view "mask" elides old tool results in blocks (`obs_window`,
+    `compact_every`); `past_reasoning` is as_served (P5), strip or keep_last.
+    """
+
+    thinking_policy: str = "off"
+    phase_budget_chars: dict[str, int] = field(default_factory=dict)
+    default_budget_chars: int | None = None
+    commit_on_cut: bool = False
+    commit_avoid_repeats: bool = False
+    detect_loops: bool = False
+    loop_detector: dict[str, float] = field(default_factory=dict)
+    context_view: str = "off"
+    obs_window: int = 5
+    compact_every: int = 10
+    past_reasoning: str = "as_served"
+    keep_reasoning_turns: int = 1
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> "LoopConfig":
+        budgets: dict[str, int] = {}
+        for phase, raw in dict(value.get("phase_budget_chars") or {}).items():
+            if phase not in _LOOP_PHASES:
+                raise ValueError(
+                    f"loop.phase_budget_chars: unknown phase {phase!r}; "
+                    f"known: {list(_LOOP_PHASES)}"
+                )
+            parsed = _optional_int(raw)
+            if parsed is not None:
+                if parsed < 0:
+                    raise ValueError("loop.phase_budget_chars cannot be negative")
+                budgets[phase] = parsed
+        detector: dict[str, float] = {}
+        for key, raw in dict(value.get("loop_detector") or {}).items():
+            if key not in _LOOP_DETECTOR_KEYS:
+                raise ValueError(f"loop.loop_detector: unknown setting {key!r}")
+            if raw not in (None, ""):
+                detector[key] = _LOOP_DETECTOR_KEYS[key](raw)
+        config = cls(
+            thinking_policy=_choice(
+                value.get("thinking_policy"), "off", ("off", "phase")
+            ),
+            phase_budget_chars=budgets,
+            default_budget_chars=_positive_or_none(
+                value.get("default_budget_chars"), "loop.default_budget_chars"
+            ),
+            commit_on_cut=_flag(value.get("commit_on_cut", False)),
+            commit_avoid_repeats=_flag(value.get("commit_avoid_repeats", False)),
+            detect_loops=_flag(value.get("detect_loops", False)),
+            loop_detector=detector,
+            context_view=_choice(value.get("context_view"), "off", ("off", "mask")),
+            obs_window=int(value.get("obs_window") or 5),
+            compact_every=int(value.get("compact_every") or 10),
+            past_reasoning=_choice(
+                value.get("past_reasoning"),
+                "as_served",
+                ("as_served", "strip", "keep_last"),
+            ),
+            keep_reasoning_turns=int(value.get("keep_reasoning_turns", 1) or 0),
+        )
+        if config.thinking_policy == "phase":
+            stops = (
+                any(budgets.values())
+                or config.default_budget_chars
+                or config.detect_loops
+            )
+            if stops and not config.commit_on_cut:
+                raise ValueError(
+                    "loop: a thinking budget or detect_loops needs commit_on_cut, "
+                    "or a stopped turn would end the episode"
+                )
+        if config.commit_avoid_repeats and not config.commit_on_cut:
+            raise ValueError("loop.commit_avoid_repeats needs loop.commit_on_cut")
+        if config.obs_window < 1 or config.compact_every < 1:
+            raise ValueError("loop.obs_window and loop.compact_every must be positive")
+        return config
 
 
 @dataclass(frozen=True)
@@ -215,6 +329,76 @@ class UnityConfig:
     # one of F0, F1, F2, F3, F4 (PLAN.md, Experimental Design).
     feedback: str | None = None
     localize_top_k: int = 5
+    # After an Edit of a file under Assets/, show the edited lines (or, when it
+    # fails, where the file is closest to old_string). Off keeps the P5 output;
+    # the same in every feedback condition (docs/reports/c1c2-edit-feedback-2026-12-10.md).
+    edit_feedback: bool = False
+    # When an Edit's old_string differs from exactly one place in the file only
+    # in its indentation (one constant shift), apply it there with new_string
+    # shifted the same way, and say so (R5, docs/reports/failure-analysis-
+    # remedies-2026-12-12.md). Off keeps Leaf's refusal.
+    edit_reindent: bool = False
+    # Call run_tests once before the first turn and put its result, rendered in
+    # the episode's feedback condition, under the task instruction (R1). Off
+    # keeps the agent's first test run as its own choice.
+    pretest: bool = False
+    # v3 (2026-12-13, harness-improvement track): after a C# change naming a
+    # serialized field, or manage_prefabs on a prefab, say where prefabs,
+    # scenes and scene overrides set the values (value_notes.py); after three
+    # failing test runs with most changes in one file, say so (fixation.py).
+    value_notes: bool = False
+    fixation_note: bool = False
+    # v3 M2: manage_prefabs argument repair (prefab_fields.py): a component
+    # given as target object, a missing prefab path, an unknown property.
+    tool_repair: bool = False
+    # v3 M4: a whole-file Read of a large Unity YAML asset that Leaf would
+    # truncate returns an outline instead (read_outline.py).
+    read_outline: bool = False
+    # v3 M3b: after three project changes in a row without run_tests, say so
+    # (fixation.py, UntestedChangeReminder).
+    test_reminder: bool = False
+    # v4 P2 (2026-12-14): repair hints for the manage_* errors the exam saw most,
+    # which tool_repair does not match: a reference value Unity cannot convert,
+    # an object manage_components cannot find in the open scene (it lives in a
+    # prefab), a component or object path given as a type, a component missing
+    # on the target, a call that fails argument validation (error_hints.py).
+    # Separate from tool_repair so that the exam's A2 settings keep their meaning.
+    error_hints: bool = False
+    # v4 P1/P3/P4 (2026-12-14): under a failing test run, checks of the project
+    # against itself (consistency.py): the exception's first project frame and the
+    # empty fields on that line, the objects a failure names compared with their
+    # peers, a named asset left out of its siblings' list, layer and tag names the
+    # TagManager does not define, events nothing raises, dangling fileIDs. The
+    # Unity-format frame also seeds F4.
+    consistency: bool = False
+    # v4 P4: Reads of Unity YAML show each GUID's asset file and each m_Layer's
+    # name; Reads of C# flag a layer or tag name the TagManager does not define.
+    read_annotations: bool = False
+    # v5 (2026-12-14, after the v4 runs of both models; edit_guidance.py), each off by default:
+    # an Edit of a prefab or scene whose old_string occurs in several places is answered with
+    # what each place is (owner, component, whether it differs from its peers) and a ready Edit
+    # for one place; a replace_all that would mostly change places agreeing with their peers is
+    # refused once (sent again, it runs).
+    yaml_edit_guard: bool = False
+    # v5: a check finding about one field also gives the value to write (the peers' value, or
+    # the only object of the field's C# type in the same file) as a ready Edit. Needs consistency.
+    finding_fixes: bool = False
+    # v5: the checks show an object's further differences only at 95 % agreement, skip a
+    # prefab's own root when copies of the named object exist, and keep a code-peer finding
+    # only when its class shares a word with the bug report. Needs consistency.
+    strict_checks: bool = False
+    # v5: a full test run that shows a failure not seen in earlier runs (the pretest included)
+    # lists the agent's changes since the previous run.
+    new_failure_note: bool = False
+    # v5: a full test run where every visible test passes says so and asks to finish.
+    pass_note: bool = False
+    # 2026-12-20 (phase0/runs/nlp-localize-2026-12-20): F4's text processing fixed: methods
+    # without an access modifier are indexed, "speed" is not stemmed to "spe", a float
+    # Min == Max pair is not flagged as an empty range, and equal scores are ordered by node id.
+    localize_text_fixes: bool = False
+    # Demo only (off by default): open the Unity Editor with a visible GUI window
+    # instead of -batchmode -nographics so a live or replayed episode can be watched.
+    gui: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "UnityConfig":
@@ -249,6 +433,24 @@ class UnityConfig:
             keep_assets=bool(value.get("keep_assets", True)),
             feedback=feedback,
             localize_top_k=int(value.get("localize_top_k", default.localize_top_k)),
+            edit_feedback=bool(value.get("edit_feedback", False)),
+            edit_reindent=bool(value.get("edit_reindent", False)),
+            pretest=bool(value.get("pretest", False)),
+            value_notes=bool(value.get("value_notes", False)),
+            fixation_note=bool(value.get("fixation_note", False)),
+            tool_repair=bool(value.get("tool_repair", False)),
+            read_outline=bool(value.get("read_outline", False)),
+            test_reminder=bool(value.get("test_reminder", False)),
+            error_hints=bool(value.get("error_hints", False)),
+            consistency=bool(value.get("consistency", False)),
+            read_annotations=bool(value.get("read_annotations", False)),
+            yaml_edit_guard=bool(value.get("yaml_edit_guard", False)),
+            finding_fixes=bool(value.get("finding_fixes", False)),
+            strict_checks=bool(value.get("strict_checks", False)),
+            new_failure_note=bool(value.get("new_failure_note", False)),
+            pass_note=bool(value.get("pass_note", False)),
+            localize_text_fixes=bool(value.get("localize_text_fixes", False)),
+            gui=_flag(value.get("gui", False)),
         )
         for name in (
             "start_timeout_sec",
@@ -450,11 +652,12 @@ class EvalConfig:
     turns_left: bool = False
     # Outer verifier, also off by default; it changes nothing the agent sees.
     unity_grading: UnityGradingConfig = field(default_factory=UnityGradingConfig)
-    # NLP multi-turn context management & inter-turn tool loop guard (off by default).
     context_management: ContextManagementConfig = field(
         default_factory=ContextManagementConfig
     )
     loop_guard: LoopGuardConfig = field(default_factory=LoopGuardConfig)
+    # Loop control (thinking plans, context view); off by default.
+    loop: LoopConfig = field(default_factory=LoopConfig)
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "EvalConfig":
@@ -516,6 +719,7 @@ class EvalConfig:
             loop_guard=LoopGuardConfig.from_dict(
                 dict(value.get("loop_guard") or {})
             ),
+            loop=LoopConfig.from_dict(dict(value.get("loop") or {})),
         )
         if config.unity.enabled and config.runtime != "docker":
             raise ValueError("unity.enabled requires runtime: docker")

@@ -1,0 +1,21 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -446,12 +446,16 @@
+ 			}
+ 		}
+ 
++		protected bool m_AirJumpUsed = false;
++
+ 		public override void Jump ()
+ 		{
+ 			if ( !IsDead.Value )
+ 			{
+-				if ( m_GroundCheck.IsGrounded )
+-				{
++				bool grounded = m_GroundCheck.IsGrounded;
++				if ( grounded || !m_AirJumpUsed )
++				{
++					m_AirJumpUsed = !grounded;
+ 					Vector2 velocity = m_Rigidbody2D.velocity;
+ 					velocity.y = m_JumpStrength;
+ 					m_Rigidbody2D.velocity = velocity;

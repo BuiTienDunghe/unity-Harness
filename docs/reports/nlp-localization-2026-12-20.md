@@ -1,0 +1,158 @@
+# Định vị lỗi từ văn bản: góc nhìn NLP về danh sách "Likely locations" của F4
+
+*Ngày 2026-12-20. Đo offline, không chạy model, không chạy Unity. Script, quy tắc đăng ký trước và kết quả thô nằm ở
+`phase0/runs/nlp-localize-2026-12-20/`. Bản vá nằm trên worktree riêng `unity-Harness-nlp` (nhánh `BTD-nlp`, chưa
+commit), dưới dạng cờ `unity.localize_text_fixes`, mặc định tắt.*
+
+## Tóm tắt
+
+1. **F4 là một hệ truy hồi thông tin (IR).** Truy vấn là văn bản của test hỏng. Tài liệu là method C# và giá trị
+   trong prefab/scene. Văn bản được tách từ định danh, rút gọn từ, khớp đồng nghĩa và đánh trọng số IDF, rồi xếp hạng
+   bằng PageRank trên đồ thị code–asset.
+2. **Bộ định vị khái quát kém.** hit@5 là 11/16 (69%) trên các task dùng để thiết kế, nhưng chỉ 20/45 (44%) trên các
+   task chưa nhìn.
+3. **Một câu gợi ý sai khiến model sửa sai.** Dòng gợi ý "inverted/empty range (m_RandomForceYMinimum=10,
+   m_RandomForceYMaximum=10)" hiện trong top-5 của 25/66 task, kể cả các task về nhảy.
+   - Trong 99 episode thấy dòng này, có 29 (29%) đổi lực bắn xu dọc của rương thành số âm.
+   - Trong 501 episode không thấy, không có episode nào làm vậy.
+   - Đây là nguồn lớn nhất của các lời giải "sạch" mà thực ra làm hỏng game (xem `Đo độ phủ bằng lỗi giả.md`, mục 5).
+4. **Bốn bản sửa phần xử lý văn bản (gọi chung là T) qua quy tắc đăng ký trước.**
+   - Trên 45 task chưa nhìn, hit@5 từ 20 lên 22, hit@1 giữ nguyên 13, không task nào bị mất hit@5.
+   - Số task có gợi ý bất thường sai trong top-5 giảm từ 25 xuống 14.
+   - Phần tăng hit@5 nhỏ, nằm trong sai số. Lợi ích chính là bớt gợi ý sai.
+5. **Thêm câu mô tả lỗi bằng ngôn ngữ tự nhiên vào truy vấn (Q) không qua quy tắc.**
+   - Khi đã có test hỏng, nó không giúp và làm tụt một task.
+   - Khi test xanh, F4 hiện không hiện gì. Có Q thì vị trí đúng vào top-5 ở 3/5 task tự do. Nhưng đó là tập thiết kế
+     và n quá nhỏ, nên chỉ để mô tả.
+
+## 1. Bài toán dưới góc nhìn NLP
+
+| Thành phần IR | Trong F4 |
+|---|---|
+| Truy vấn | Tên test (`Jump_ReachesDesignHeight`), keypoint (`jump_height`), câu "Violated", "Expected" |
+| Tài liệu | ~300 method C#, vài chục nghìn giá trị trong prefab và scene, mỗi giá trị là một "tài liệu" ngắn |
+| Biểu diễn | Túi token: tách camelCase/PascalCase/snake_case, bỏ `m_`, bỏ stopword, rút gọn từ, bảng đồng nghĩa tay (`kill`, `dead` → `die`; `fast`, `velocity` → `speed`) |
+| Trọng số | Chồng khớp token × IDF, cộng PageRank cá nhân hoá, cộng điểm "bất thường" của giá trị asset |
+| Đầu ra | 5 dòng, mỗi dòng có lý do bằng chữ ("matches failure terms (chest, coin); inverted/empty range …") cho model 4B đọc |
+
+**Khác với IR thường ở hai điểm.**
+- Tài liệu là mã nguồn và YAML: tên định danh ghép từ ("m_RandomForceYMinimum"), không phải câu.
+- **Đầu ra được một mô hình ngôn ngữ đọc như lời chỉ dẫn.** Một dòng sai không chỉ làm giảm điểm hit@5 mà còn khiến
+  model làm theo nó (mục 3).
+
+## 1b. Log của Unity có cho biết lỗi ở đâu không?
+
+**Cách đo.**
+- Dùng 654 lỗi giả của hai lần đo (`Đo độ phủ bằng lỗi giả.md`).
+- Chạy lại 35 lỗi từng làm test hỏng bằng exception, lần này giữ lại toàn bộ log và stack trace. Script là
+  `phase0/runs/mutation-2026-12-19/exception_logs.py`, kết quả ở `exception-logs/rows.json`.
+
+| Khi game có lỗi | Số lỗi | Log cho biết gì |
+|---|---|---|
+| Ném exception | 35 (5%) | Stack trace có file và dòng nơi game dừng |
+| Không exception, test cũ bắt được | 65 (10%) | Chỉ có câu "Violated / Expected / Actual" của test: nói triệu chứng, không nói vị trí |
+| Không exception, test cũ không bắt | 554 (85%) | Không có gì |
+
+**Trong 35 ca có exception:**
+
+| | Lỗi trong code (21) | Lỗi trong prefab/scene (14) |
+|---|---|---|
+| Có dòng stack trace thuộc code của game | 15 | 11 |
+| Dòng đầu chỉ đúng file bị sửa (với prefab: đúng script của component bị sửa) | **11** | **0** |
+| Chỉ đúng cả dòng (lệch tối đa 3 dòng) | 7 | — |
+
+- **Với lỗi trong code, log chỉ đúng file khoảng một nửa số lần (11/21).** Nửa còn lại, exception nổ ở nơi khác.
+  Ví dụ, xoá một câu lệnh trong `AudioManager.cs` lại làm `Chest.cs:164` ném `NullReferenceException`. Đổi một điều
+  kiện trong `GameManager.cs` thì `UICoinText.cs:22` ném lỗi.
+- **Với lỗi trong prefab hay scene, log không bao giờ chỉ đúng chỗ (0/14).** Stack trace luôn chỉ vào code đọc giá trị
+  hỏng: tắt một GameObject trong `Play.unity` làm `GameManager.cs:186` hay `RedCharacter.cs:531` ném lỗi; đổi dấu
+  một thông số của block làm `TerrainGenerator.cs:290` ném `ArgumentException`.
+- **Tính trên cả 654 lỗi, log chỉ đúng file trong 11 ca (1,7%), đúng dòng trong 7 ca (1,1%).**
+
+**Hệ quả cho harness.** Gần như mọi lỗi phải được định vị từ văn bản triệu chứng: câu của test hỏng, hoặc câu mô tả
+lỗi của người dùng. Stack trace chỉ là một gợi ý phụ, và với lỗi trong prefab thì nó luôn trỏ sang code. F4 đã dùng
+stack trace làm "hạt giống" cho PageRank trên đồ thị, đi từ code đọc giá trị sang giá trị trong asset; đó là đúng
+hướng. Còn 85% lỗi không có test nào bắt thì không có văn bản nào để định vị. Vì vậy bộ test mạnh vừa là để chấm,
+vừa là nguồn tín hiệu cho việc định vị.
+
+## 2. Các lỗi tìm được trong phần xử lý văn bản
+
+| Mã | Tầng NLP | Lỗi | Ví dụ |
+|---|---|---|---|
+| M | Trích xuất (recall của kho tài liệu) | Biểu thức nhận khai báo method bắt buộc có access modifier, nên `void Update ()` (cách viết phổ biến trong Unity) không được đưa vào kho | 83 method bị bỏ sót, gồm `Spike.OnCollisionStay2D`, `GameManager.DeathCrt` |
+| S | Rút gọn từ | Over-stemming: luật cắt "-ed" biến "speed" thành "spe", trong khi bảng đồng nghĩa lại ánh xạ "fast", "velocity" thành "speed". Hai bên không bao giờ khớp nhau | Field `m_Speed` không khớp câu "moves too fast" |
+| R | Sinh lời giải thích | Luật "khoảng rỗng" coi `min == max` là lỗi cả với kiểu float, trong khi `Random.Range(float, float)` lấy cả hai đầu. Câu giải thích sai về ngữ nghĩa nhưng nghe rất thuyết phục | "inverted/empty range (m_RandomForceYMinimum=10, m_RandomForceYMaximum=10)" |
+| B | Xếp hạng | Các mục bằng điểm được xếp theo thứ tự băm của Python, nên hai run cùng task có thể thấy top-5 khác nhau | `a2-generate-range`: mục #5 đúng ở run này, sai ở run khác |
+
+## 3. Câu gợi ý sai và hành vi của model
+
+Đọc lại 600 episode có lưu assets cuối, chia theo việc model có thấy dòng gợi ý rương trong prompt không:
+
+| | Thấy dòng gợi ý | Không thấy |
+|---|---|---|
+| Đổi lực bắn xu dọc thành số âm | 29 | 0 |
+| Không đổi | 70 | 501 |
+
+- Model 4B làm theo một câu giải thích sai trong 29% số lần nó thấy câu đó, kể cả ở task không liên quan tới rương.
+- Test hiện không bắt được vì nó không kiểm hướng bắn xu, nên bộ chấm cũ vẫn tính là "giải sạch".
+
+**Bài học NLP:** với đầu ra mà một mô hình ngôn ngữ sẽ đọc, độ chính xác (precision) của lời giải thích quan trọng
+hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn, gây hại nhiều hơn một dòng bị thiếu.
+
+## 4. Đo offline
+
+**Cách đo**
+- Truy vấn được dựng lại đúng từ văn bản pretest đã ghi trong các run F4.
+- Vị trí đúng lấy từ `expected.json`, hoặc từ diff của lời giải chuẩn với các task tự do.
+- hit@k đo trên đúng danh sách 5 mục agent thấy. MRR đo trên danh sách đầy đủ.
+- Chạy với `PYTHONHASHSEED` 0 và 1; hai seed cho cùng số liệu.
+- Quy tắc quyết định được viết trước, trong `README.md`.
+- Tập thiết kế: 12 task dev và 9 task tự do; M và S được tìm ra trên tập này. Tập đánh giá: 30 task test, 5 task
+  held-out và 10 task held-out v5, chưa từng nhìn.
+
+| Arm | Thiết kế, test hỏng (16): hit@1 / hit@5 / MRR / task có gợi ý sai | Đánh giá (45): hit@1 / hit@5 / MRR / task có gợi ý sai |
+|---|---|---|
+| base | 8 / 11 / 0,58 / 8 | 13 / 20 / 0,37 / 25 |
+| M (parser) | 9 / 13 / 0,64 / 4 | 13 / 21 / 0,37 / 25 |
+| S (stemmer) | 8 / 11 / 0,58 / 8 | 13 / 21 / 0,38 / 25 |
+| R (luật khoảng) | 8 / 11 / 0,59 / 7 | 13 / 21 / 0,38 / 16 |
+| **T = M + S + R + B** | **9 / 13 / 0,65 / 2** | **13 / 22 / 0,39 / 14** |
+| Q0 = base + câu mô tả | 8 / 11 / 0,58 / 7 | 13 / 19 / 0,36 / 27 |
+| Q = T + câu mô tả | 9 / 14 / 0,67 / 3 | 13 / 21 / 0,38 / 14 |
+
+- **T so với base trên tập đánh giá:**
+  - được thêm hit@5 ở `rr-test-c4-end-delay` (nhờ M) và `rr-v5ho-c1-move-spd` (nhờ S);
+  - không mất task nào;
+  - dòng gợi ý rương biến khỏi top-5 ở cả 25 task từng có nó.
+- **Q so với T:** mất `rr-test-c3-mace-cleanup`, không được task nào. Ở vài task, vị trí đúng còn bị đẩy xuống xa:
+  `reset-dead` từ hạng 76 xuống 186, `reset-event` từ 136 xuống 245. Lý do: câu mô tả lỗi mơ hồ hơn câu "Violated"
+  của test, nên thêm nhiễu.
+- **Task có test xanh** (5 task tự do, tập thiết kế): base và T không có danh sách; Q0 có hit@5 ở 2/5, Q ở 3/5.
+
+## 5. Chưa giải được
+
+- **Khoảng cách từ vựng (lexical gap).** Yêu cầu "chuỳ chậm một nửa" phải sửa `speed` của các `PathPoint` trong
+  prefab. Nhưng tài liệu `PathPoint` không chứa từ "mace", vì chuỳ chỉ trỏ tới đường đi qua một tham chiếu
+  `{fileID}`, nên vị trí đúng ở hạng khoảng 200.
+  - Hướng IR quen thuộc là **mở rộng tài liệu theo liên kết** (như anchor text): cho `PathPoint` nhận token của đối
+    tượng trỏ tới nó.
+  - Một hướng khác là embedding dày (dense retrieval), cần một model embedding chạy local.
+  - Cả hai chưa đo.
+- **Gợi ý "unassigned reference ({fileID: 0})" vẫn sai nhiều.** Đây là lý do chính trong 14 task còn gợi ý sai. Ví dụ
+  `targetRotation` của cưa, `m_PathDefinition` của cưa đứng yên: chúng để trống ngay ở bản gốc. Một ca agent làm
+  theo kiểu gợi ý này đã được ghi lại: gán đường đi cho cưa vốn đứng yên (`saw-inactive`).
+  - Cách sửa hợp lý là so với chính dự án, như `shared_anomalies` hiện tắt ở F4.
+  - Nhưng ý này nảy ra sau khi đã xem tập đánh giá, nên phải đo trên tập mới.
+
+## 6. Bản vá (chưa commit, chưa chạy live)
+
+- **Nhánh `BTD-nlp`, worktree `C:\Users\dungbt06\unity-harness\unity-Harness-nlp`.**
+  - Cờ `unity.localize_text_fixes`, mặc định tắt.
+  - Bật cờ thì `CodeAssetGraph(text_fixes=True)` áp M, S, R, B. Tắt cờ thì F4 chạy y như cũ.
+- **Test:** `tests/test_localize_text_fixes.py`, 6 test, đều qua.
+  - Toàn bộ bộ test có 75 lỗi, cả 75 cũng xảy ra trên bản BTD chưa sửa: do môi trường Windows, ở `test_execution`,
+    `test_local_backend`, `test_kubernetes`, `test_leaf` và `test_free_tasks`.
+- **Kiểm tra trùng khớp:** `parity_check.py` so top-5 của cờ thật với arm T offline. Kết quả: trùng 61/61 task, sau khi
+  phá hoà điểm bằng điểm làm tròn 9 chữ số.
+- **Bật cờ trong thí nghiệm chính là quyết định của chủ dự án.** Việc này đổi bảng xếp hạng F4, mà bảng xếp hạng là
+  một biến của H1/H2. Nếu dùng, nên đăng ký trước thành một arm F4 mới.

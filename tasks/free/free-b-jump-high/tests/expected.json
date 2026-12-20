@@ -1,0 +1,34 @@
+{
+ "task": "free-b-jump-high",
+ "split": "free",
+ "family": "FREE-B",
+ "kind": "free",
+ "difficulty": "unknown",
+ "target_tests": [
+  "Jump_ReachesDesignHeight"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "a free request has no single fix",
+ "near_misses": [],
+ "near_miss_note": "a free request has no near-miss fix",
+ "pair": null,
+ "report": "Make the character jump higher: a jump from flat ground should rise between 6 and 7 units (it rises about 4.8 now). Running, falling and everything else should stay as they are.",
+ "free": {
+  "level": "B",
+  "spec": {
+   "JumpRiseMin": "6.0f",
+   "JumpRiseMax": "7.2f"
+  },
+  "relax": [],
+  "visible_tests_added": [],
+  "hidden_tests_added": [],
+  "solution_files": [
+   "Assets/Prefabs/RedRunner.prefab"
+  ],
+  "note": "A jump sets vy = m_JumpStrength; the rise is vy^2 / 2g with g about 15.1, so 14 gives about 6.5. Raising the jump strength or lowering gravity both pass.",
+  "source_hash": "70330e7fcd540462b295bdcbdb164df6951cfcd68599fe5333fee82436493c6c"
+ }
+}

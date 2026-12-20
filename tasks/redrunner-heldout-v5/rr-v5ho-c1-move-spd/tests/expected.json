@@ -1,0 +1,29 @@
+{
+ "task": "rr-v5ho-c1-move-spd",
+ "split": "heldout-v5",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Run_StartsAtRunSpeedAndAccelerates"
+ ],
+ "target_keypoints": [
+  "run_accelerates"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Move"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "use m_CurrentRunSpeed in RedCharacter.Move",
+ "near_misses": [
+  "use-max-speed"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "The runner starts at the expected run speed but never accelerates as the run continues."
+}

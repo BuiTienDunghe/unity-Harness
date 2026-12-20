@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Coin.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Coin.cs
+@@ -65,7 +65,7 @@
+ 
+ 		public override void Collect ()
+ 		{
+-            GameManager.Singleton.m_Coin.Value += 2;
++            GameManager.Singleton.m_Coin.Value++;
+ 			m_Animator.SetTrigger (COLLECT_TRIGGER);
+ 			m_ParticleSystem.Play ();
+ 			m_SpriteRenderer.enabled = false;

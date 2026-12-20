@@ -12,11 +12,14 @@ F0-F4 experiments (Steps 11 and 12 of PLAN.md):
   * Direction B: FrogNano-4B - Qwen3.5-4B under identical harness conditions.
 - Hardware-independent cost tables (tokens, reasoning chars, turns, Unity calls,
   thinking cut-offs), failure taxonomy, and Gate 2 GO/NO-GO table.
+- Two arms of one matrix (the loop pilot: the P5 loop against a loop-control
+  arm), paired by model, condition, task and seed (`compare_arms`).
 """
 
 from __future__ import annotations
 
 import json
+import math
 import random
 import statistics
 from collections import Counter, defaultdict
@@ -254,6 +257,9 @@ def load_experiment_episodes(
             )
             costs = extract_token_costs(traj)
             pair_tag = expected.get("pair") or SYMPTOM_PAIRS_EXTRA.get(task_id)
+            # Turns loop control stopped and asked again to act; one that gave
+            # no tool call ended the episode.
+            commits = list((ext.get("loop_control") or {}).get("commits") or [])
 
             episodes.append(
                 {
@@ -281,6 +287,11 @@ def load_experiment_episodes(
                     "timings": dict(row.get("timings") or traj.get("timings") or {}),
                     "tests_write_blocked": int(ext.get("tests_write_blocked") or 0),
                     "tests_changed": bool(ext.get("tests_changed")),
+                    "loop_commits": len(commits),
+                    "commits_without_action": sum(
+                        1 for c in commits if not c.get("commit_tool_calls")
+                    ),
+                    "settings": _run_settings(cfg),
                 }
             )
 
@@ -732,6 +743,370 @@ def render_experiment_markdown(report: dict[str, Any]) -> str:
             )
 
     return "\n".join(lines) + "\n"
+
+
+# --- two arms of one matrix (loop pilot) ---------------------------------------
+
+POOLED = "all models"
+ARM_COST_KEYS = (
+    "reasoning_chars",
+    "completion_tokens",
+    "model_request_sec",
+    "n_steps",
+    "thinking_cutoffs",
+    "wasted_test_runs",
+    "duplicate_calls",
+    "peak_context_tokens",
+)
+ARM_TIMING_KEYS = ("llm_sec", "total_sec")
+# Run settings (config.json) that two compared arms must share; only the loop
+# may differ. The time limit and the temperature hold depend on the hardware
+# and come from env vars, so a resume in a fresh shell can change them.
+RUN_SETTING_KEYS = (
+    "max_total_time_sec",
+    "max_steps",
+    "max_context_tokens",
+    "seeds_per_task",
+    "model.max_tokens_per_turn",
+    "model.temperature",
+    "model.extra_body",
+    "model.gpu_temp_pause_c",
+    "model.retry_thinking_cutoff",
+    "model.max_thinking_cutoffs",
+    "model.abort_thinking_loop",
+    "model.thinking_budget_chars",
+    "unity.edit_feedback",
+    "unity.edit_reindent",
+    "unity.pretest",
+    "unity.value_notes",
+    "unity.fixation_note",
+    "unity.tool_repair",
+    "unity.read_outline",
+    "unity.test_reminder",
+    "unity.error_hints",
+    "unity.consistency",
+    "unity.read_annotations",
+    "unity.yaml_edit_guard",
+    "unity.finding_fixes",
+    "unity.strict_checks",
+    "unity.new_failure_note",
+    "unity.pass_note",
+    "unity.localize_text_fixes",
+    "model.repeat_abort_as_cut",
+)
+
+
+def _run_settings(cfg: dict[str, Any]) -> dict[str, Any]:
+    settings = {}
+    for key in RUN_SETTING_KEYS:
+        value: Any = cfg
+        for part in key.split("."):
+            value = value.get(part) if isinstance(value, dict) else None
+        settings[key] = value
+    return settings
+
+
+def _settings_by_arm(
+    control: list[dict[str, Any]], treatment: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Each run setting's distinct values per arm, and the settings that differ."""
+    values: dict[str, dict[str, list[Any]]] = {}
+    for side, episodes in (("control", control), ("treatment", treatment)):
+        seen: dict[str, dict[str, Any]] = defaultdict(dict)
+        for ep in episodes:
+            for key, value in (ep.get("settings") or {}).items():
+                seen[key][json.dumps(value, sort_keys=True)] = value
+        values[side] = {key: list(found.values()) for key, found in seen.items()}
+
+    def canonical(side: str, key: str) -> list[str]:
+        found = values[side].get(key, [])
+        return sorted(json.dumps(value, sort_keys=True) for value in found)
+
+    keys = values["control"].keys() | values["treatment"].keys()
+    return {
+        **values,
+        # Differ between the arms, or vary inside one arm (a resume in a shell
+        # with other env vars).
+        "differ": sorted(
+            k for k in keys if canonical("control", k) != canonical("treatment", k)
+        ),
+        "mixed": sorted(
+            k
+            for k in keys
+            if len(canonical("control", k)) > 1 or len(canonical("treatment", k)) > 1
+        ),
+    }
+
+
+def mcnemar_exact_p(control_only: int, treatment_only: int) -> float | None:
+    """Two-sided exact McNemar p-value from the two discordant pair counts."""
+    n = control_only + treatment_only
+    if n == 0:
+        return None
+    k = min(control_only, treatment_only)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
+    return round(min(1.0, 2.0 * tail), 4)
+
+
+def compare_arms(
+    control: list[dict[str, Any]],
+    treatment: list[dict[str, Any]],
+    *,
+    control_name: str = "control",
+    treatment_name: str = "treatment",
+    margin: float | None = None,
+    iters: int = BOOTSTRAP_ITERS,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Two arms run on the same tasks and seeds (for example the P5 loop and a
+    loop-control arm, scripts/run_matrix.py --loop-arm), from
+    `load_experiment_episodes` on each arm's root.
+
+    Episodes are paired by (model, condition, task, seed); an episode missing
+    from either arm is left out and counted. Differences are treatment minus
+    control, with a paired bootstrap over tasks, since the seeds of one task
+    share its difficulty. Each (model, condition) is compared, and also all
+    models together when there are several, which is where n is large enough
+    to matter (directions report section 6). With `margin`, set before the
+    run, clean_success is non-inferior when the CI's lower bound is above
+    -margin.
+    """
+    by_key_a = {_episode_key(e): e for e in control}
+    by_key_b = {_episode_key(e): e for e in treatment}
+    shared = sorted(by_key_a.keys() & by_key_b.keys())
+    groups: dict[tuple[str, str], list[tuple[dict, dict]]] = defaultdict(list)
+    for key in shared:
+        pair = (by_key_a[key], by_key_b[key])
+        model, condition = key[0], key[1]
+        groups[(model, condition)].append(pair)
+    for condition in sorted({c for _, c in groups}):
+        models = [m for m, c in groups if c == condition]
+        if len(models) > 1:
+            groups[(POOLED, condition)] = [
+                pair for m in models for pair in groups[(m, condition)]
+            ]
+    order = sorted(groups, key=lambda mc: (mc[1], mc[0] == POOLED, mc[0]))
+    return {
+        "control": control_name,
+        "treatment": treatment_name,
+        "margin": margin,
+        "pairs": len(shared),
+        "control_only": len(by_key_a.keys() - by_key_b.keys()),
+        "treatment_only": len(by_key_b.keys() - by_key_a.keys()),
+        "settings": _settings_by_arm(control, treatment),
+        "groups": [
+            _compare_group(mc, groups[mc], margin=margin, iters=iters, seed=seed)
+            for mc in order
+        ],
+    }
+
+
+def _episode_key(ep: dict[str, Any]) -> tuple[str, str, str, int]:
+    return ep["model"], ep["condition"], ep["task"], int(ep["seed"])
+
+
+def _paired_metric(
+    pairs: list[tuple[dict, dict]], fn: Any, *, iters: int, seed: int
+) -> dict[str, Any] | None:
+    by_task_a: dict[str, list[float]] = defaultdict(list)
+    by_task_b: dict[str, list[float]] = defaultdict(list)
+    for a, b in pairs:
+        x, y = fn(a), fn(b)
+        if x is None or y is None:
+            continue
+        by_task_a[a["task"]].append(float(x))
+        by_task_b[b["task"]].append(float(y))
+    if not by_task_a:
+        return None
+    return {
+        "control_median": _median_num([v for vs in by_task_a.values() for v in vs]),
+        "treatment_median": _median_num([v for vs in by_task_b.values() for v in vs]),
+        "paired": paired_task_diff_ci(
+            dict(by_task_a), dict(by_task_b), iters=iters, seed=seed
+        ),
+    }
+
+
+def _compare_group(
+    model_condition: tuple[str, str],
+    pairs: list[tuple[dict, dict]],
+    *,
+    margin: float | None,
+    iters: int,
+    seed: int,
+) -> dict[str, Any]:
+    model, condition = model_condition
+    clean = _paired_metric(
+        pairs, lambda e: float(e["clean_success"]), iters=iters, seed=seed
+    )
+    diff = clean["paired"] if clean else None
+    rates = {
+        side: _mean_rate([pair[i] for pair in pairs])
+        for i, side in enumerate(("control", "treatment"))
+    }
+    costs = {
+        key: _paired_metric(
+            pairs, lambda e, k=key: e["costs"].get(k), iters=iters, seed=seed
+        )
+        for key in ARM_COST_KEYS
+    }
+    costs.update(
+        {
+            key: _paired_metric(
+                pairs, lambda e, k=key: e["timings"].get(k), iters=iters, seed=seed
+            )
+            for key in ARM_TIMING_KEYS
+        }
+    )
+    control_only = sum(1 for a, b in pairs if a["clean_success"] > b["clean_success"])
+    treatment_only = sum(1 for a, b in pairs if b["clean_success"] > a["clean_success"])
+    return {
+        "model": model,
+        "condition": condition,
+        "pairs": len(pairs),
+        "n_tasks": len({a["task"] for a, _ in pairs}),
+        "clean_success": {
+            "control_rate": rates["control"],
+            "treatment_rate": rates["treatment"],
+            "diff": diff,
+            "only_control_solved": control_only,
+            "only_treatment_solved": treatment_only,
+            "mcnemar_p": mcnemar_exact_p(control_only, treatment_only),
+            "non_inferior": (
+                None if margin is None or diff is None else diff["ci95"][0] > -margin
+            ),
+        },
+        "costs": {key: value for key, value in costs.items() if value is not None},
+        "loop_commits": {
+            side: sum(pair[i].get("loop_commits", 0) for pair in pairs)
+            for i, side in enumerate(("control", "treatment"))
+        },
+        "commits_without_action": {
+            side: sum(pair[i].get("commits_without_action", 0) for pair in pairs)
+            for i, side in enumerate(("control", "treatment"))
+        },
+        # As in Gate 2: not completed, or completed only on a retry. Such an
+        # episode is paired as a failure, so it is counted here.
+        "infra_errors": {
+            side: sum(
+                1
+                for pair in pairs
+                if pair[i].get("status", "completed") != "completed"
+                or int(pair[i].get("attempt", 1)) > 1
+            )
+            for i, side in enumerate(("control", "treatment"))
+        },
+        "exits": {
+            side: dict(
+                sorted(Counter(pair[i]["exit_reason"] for pair in pairs).items())
+            )
+            for i, side in enumerate(("control", "treatment"))
+        },
+    }
+
+
+def render_arm_comparison_markdown(comparison: dict[str, Any]) -> str:
+    """Markdown for `compare_arms`."""
+    a, b = comparison["control"], comparison["treatment"]
+    margin = comparison["margin"]
+    lines = [
+        f"# Arm comparison: {b} against {a}",
+        "",
+        f"Episodes paired by model, condition, task and seed: **{comparison['pairs']}**"
+        f" (only in {a}: {comparison['control_only']}, only in {b}: "
+        f"{comparison['treatment_only']}). Δ is {b} minus {a}; 95% CI from a paired "
+        "bootstrap over tasks.",
+        (
+            f"Non-inferiority margin, set before the run: {margin:.3f}."
+            if margin is not None
+            else "No non-inferiority margin was given."
+        ),
+        "",
+    ]
+    settings = comparison.get("settings") or {}
+    for key in settings.get("differ", []):
+        shown = {
+            side: ", ".join(
+                json.dumps(v, sort_keys=True) for v in settings[side].get(key, [])
+            )
+            or "–"
+            for side in ("control", "treatment")
+        }
+        lines.append(
+            f"**Warning:** run setting `{key}` differs: {a} {shown['control']}, "
+            f"{b} {shown['treatment']}."
+        )
+    for key in settings.get("mixed", []):
+        if key not in settings.get("differ", []):
+            lines.append(f"**Warning:** run setting `{key}` varies inside an arm.")
+    if settings and not settings.get("differ") and not settings.get("mixed"):
+        lines.append(
+            "Run settings (time limit, steps, context, sampling, temperature hold, "
+            "thinking flags) are the same in both arms."
+        )
+    lines += [
+        "",
+        "## 1. Repair success (`clean_success`)",
+        "",
+        f"| Model | Condition | Pairs | Tasks | {a} | {b} | Δ (95% CI) | Only {a} solved "
+        f"| Only {b} solved | McNemar p | Non-inferior |",
+        "|---|---|---:|---:|---:|---:|---|---:|---:|---:|---|",
+    ]
+    for g in comparison["groups"]:
+        cs = g["clean_success"]
+        verdict = {None: "–", True: "yes", False: "no"}[cs["non_inferior"]]
+        p_value = "–" if cs["mcnemar_p"] is None else f"{cs['mcnemar_p']:.3f}"
+        lines.append(
+            f"| {g['model']} | {g['condition']} | {g['pairs']} | {g['n_tasks']} | "
+            f"{_pct(cs['control_rate'])} | {_pct(cs['treatment_rate'])} | "
+            f"{_ci_str(cs['diff'], pct=True)} | {cs['only_control_solved']} | "
+            f"{cs['only_treatment_solved']} | {p_value} | {verdict} |"
+        )
+    lines += [
+        "",
+        "## 2. Cost per episode",
+        "",
+        "Medians per arm; Δ is the mean paired difference.",
+        "",
+        f"| Model | Condition | Metric | {a} | {b} | Δ (95% CI) |",
+        "|---|---|---|---:|---:|---|",
+    ]
+    for g in comparison["groups"]:
+        for key, metric in g["costs"].items():
+            lines.append(
+                f"| {g['model']} | {g['condition']} | {key} | "
+                f"{_num(metric['control_median'])} | {_num(metric['treatment_median'])} | "
+                f"{_ci_str(metric['paired'], pct=False)} |"
+            )
+    lines += [
+        "",
+        "## 3. Loop control and exits",
+        "",
+        "A commit is a turn whose thinking loop control stopped and asked again to act;"
+        " one without a tool call ended the episode. An infrastructure error (not"
+        " completed, or completed on a retry) is paired as a failure.",
+        "",
+        f"| Model | Condition | Commits {a} / {b} | Without action {a} / {b} | "
+        f"Infra errors {a} / {b} | Exits {a} | Exits {b} |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for g in comparison["groups"]:
+        lc, wa, ex = g["loop_commits"], g["commits_without_action"], g["exits"]
+        ie = g["infra_errors"]
+        lines.append(
+            f"| {g['model']} | {g['condition']} | {lc['control']} / {lc['treatment']} | "
+            f"{wa['control']} / {wa['treatment']} | {ie['control']} / {ie['treatment']} | "
+            f"`{ex['control']}` | `{ex['treatment']}` |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _ci_str(d: dict[str, Any] | None, *, pct: bool) -> str:
+    if d is None:
+        return "–"
+    scale, unit = (100.0, " pp") if pct else (1.0, "")
+    low, high = (scale * v for v in d["ci95"])
+    return f"{scale * d['diff']:+.1f}{unit} [{low:+.1f}, {high:+.1f}]"
 
 
 # --- helpers -----------------------------------------------------------------

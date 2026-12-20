@@ -37,6 +37,11 @@ from frognano.harness.leaf_unity.localization_metrics import (
     hit_at_k,
 )
 from frognano.harness.leaf_unity.prefab_fields import _fields
+from frognano.harness.leaf_unity.turn_state import (
+    history_metrics,
+    is_mutating_call,
+    parse_history,
+)
 from frognano.unity import yaml_edits as ye
 from frognano.unity.kept_assets import MARKER
 
@@ -50,16 +55,6 @@ CS_MISSING_API = (
     "error CS0029",
 )
 _GATE2_API_ERRORS = ("error CS0117", "error CS1061", "error CS0246", "error CS0103")
-_BASH_MUTATION_MARKERS = (
-    "sed -i",
-    " > ",
-    ">>",
-    "tee ",
-    "mv ",
-    "cp ",
-    "python -c",
-    "python3 -c",
-)
 
 
 def step_mutated_project(step: dict[str, Any]) -> bool:
@@ -68,18 +63,10 @@ def step_mutated_project(step: dict[str, Any]) -> bool:
     observations = step.get("observations") or []
     for call, obs in zip(calls, observations):
         fn = call.get("function") or {}
-        name = str(fn.get("name") or "")
-        raw_args = str(fn.get("arguments") or "")
-        text = str((obs or {}).get("observation") or "")
-        if name in ("Write", "Edit") and not text.startswith("ERROR"):
-            return True
-        if name in ("manage_prefabs", "manage_components") and not text.startswith(
-            "ERROR"
-        ):
-            if name == "manage_components" or '"modify_contents"' in raw_args:
-                return True
-        if name == "Bash" and any(
-            marker in raw_args for marker in _BASH_MUTATION_MARKERS
+        if is_mutating_call(
+            str(fn.get("name") or ""),
+            str(fn.get("arguments") or ""),
+            str((obs or {}).get("observation") or ""),
         ):
             return True
     return False
@@ -525,8 +512,21 @@ def classify_episode_failures(
     return gate2, diag
 
 
-def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, Any]:
-    """Hardware-independent token, reasoning-char, context-management, and turn metrics."""
+def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, int | float]:
+    """Hardware-independent token, reasoning-char, and turn metrics of one trajectory.
+
+    Also the stall signals of loop control (turn_state.history_metrics) and,
+    when the trajectory has the model request log, its totals (requests, model
+    seconds, prompt and completion tokens the server reported; for a stream
+    closed early, which has no server count, the estimate in its record, and
+    `completion_tokens_estimated` says for how many requests).
+
+    `reasoning_chars` is all the thinking the model produced. With the request
+    log that includes turns that were stopped and asked again (their thinking
+    never enters the messages, and a stream closed early reports no tokens);
+    without it (P5), it is the thinking kept in the steps, which then is the
+    same. `reasoning_chars_kept` is always the latter.
+    """
     reasoning_chars = 0
     content_chars = 0
     tool_calls_total = 0
@@ -539,16 +539,24 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, Any]:
     cutoffs = ext.get("thinking_cutoffs") or []
     ctx = ext.get("context_management") or {}
     lg = ext.get("loop_guard") or {}
-    total_out_chars = reasoning_chars + content_chars
+    stalls = history_metrics(parse_history(trajectory.get("messages") or []))
+    requests = [r for r in ext.get("model_requests") or [] if isinstance(r, dict)]
+    generated = (
+        sum(int(r.get("reasoning_chars") or 0) for r in requests)
+        if requests
+        else reasoning_chars
+    )
+    total_out_chars = generated + content_chars
     reasoning_ratio = (
-        round(reasoning_chars / total_out_chars, 4) if total_out_chars > 0 else 0.0
+        round(generated / total_out_chars, 4) if total_out_chars > 0 else 0.0
     )
     return {
         "peak_context_tokens": int(trajectory.get("context_tokens") or 0),
         "n_steps": int(trajectory.get("n_steps") or len(trajectory.get("steps") or [])),
         "tool_calls_total": tool_calls_total,
         "unity_tool_calls": int(ext.get("unity_tool_calls") or 0),
-        "reasoning_chars": reasoning_chars,
+        "reasoning_chars": generated,
+        "reasoning_chars_kept": reasoning_chars,
         "content_chars": content_chars,
         "reasoning_char_ratio": reasoning_ratio,
         "thinking_cutoffs": len(cutoffs),
@@ -559,6 +567,26 @@ def extract_token_costs(trajectory: dict[str, Any]) -> dict[str, Any]:
             ctx.get("prompt_char_reduction_ratio") or 0.0
         ),
         "tool_loops_detected": int(lg.get("tool_loops_detected") or 0),
+        "wasted_test_runs": stalls["wasted_test_runs"],
+        "duplicate_calls": stalls["duplicate_calls"],
+        "longest_no_edit_streak": stalls["longest_no_edit_streak"],
+        "model_requests": len(requests),
+        "model_request_sec": round(sum(float(r.get("sec") or 0) for r in requests), 3),
+        "prompt_tokens_sent": sum(int(r.get("prompt_tokens") or 0) for r in requests),
+        # A stream closed early has no server count; its estimate stands in
+        # (ollama_client.estimate_tokens), and how many did is reported.
+        "completion_tokens": sum(
+            int(
+                r.get("completion_tokens")
+                if r.get("completion_tokens") is not None
+                else r.get("completion_tokens_est") or 0
+            )
+            for r in requests
+        ),
+        "completion_tokens_estimated": sum(
+            1 for r in requests if r.get("completion_tokens") is None
+            and r.get("completion_tokens_est") is not None
+        ),
     }
 
 

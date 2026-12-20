@@ -1,0 +1,14 @@
+version = "1.0"
+
+[agent]
+timeout_sec = 1800
+
+[verifier]
+timeout_sec = 900
+kind = "unity"
+
+[environment]
+docker_image = "leaf-unity-headless:3"
+workdir = "/app"
+cpus = 2
+memory = "4G"

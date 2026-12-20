@@ -1,0 +1,45 @@
+{
+ "task": "rr-v5ho-c1-coin-trig",
+ "split": "heldout-v5",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Start\")",
+  "BlockCoins_CollectedOnce(\"Middle\")",
+  "BlockCoins_CollectedOnce(\"Middle_1\")",
+  "BlockCoins_CollectedOnce(\"Middle_2\")",
+  "BlockCoins_CollectedOnce(\"Middle_3\")",
+  "BlockCoins_CollectedOnce(\"Middle_4\")",
+  "BlockCoins_CollectedOnce(\"Middle_5\")",
+  "BlockCoins_CollectedOnce(\"Middle_6\")",
+  "BlockCoins_CollectedOnce(\"Middle_7\")",
+  "BlockCoins_CollectedOnce(\"Middle_8\")",
+  "BlockCoins_CollectedOnce(\"Middle_9\")",
+  "BlockCoins_CollectedOnce(\"Middle_10\")",
+  "BlockCoins_CollectedOnce(\"Middle_11\")",
+  "BlockCoins_CollectedOnce(\"Middle_12\")",
+  "BlockCoins_CollectedOnce(\"Middle_13\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [
+  "coin_collect",
+  "chest_coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Coin.cs",
+   "kind": "code",
+   "symbol": "Coin.OnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "fix inverted boolean check in Coin.OnTriggerEnter2D",
+ "near_misses": [
+  "invert-collision-too"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "Trigger coins throughout the level can no longer be collected when touched."
+}

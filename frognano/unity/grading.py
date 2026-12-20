@@ -272,13 +272,23 @@ class SolutionBaselines(Baselines):
         ) as tmp:
             solved = solved_assets(task_dir, Path(tmp))
             for attempt in range(self.attempts):
-                grade = self.evaluator.grade(
-                    task_dir,
-                    solved,
-                    baseline=None,
-                    tag=f"solution-{attempt}",
-                    evidence_dir=self.evidence / task / "solution",
-                )
+                try:
+                    grade = self.evaluator.grade(
+                        task_dir,
+                        solved,
+                        baseline=None,
+                        tag=f"solution-{attempt}",
+                        evidence_dir=self.evidence / task / "solution",
+                    )
+                except Exception as exc:  # noqa: BLE001 - once more, as an episode's grade
+                    # Before, one failure here (a workspace folder left by an
+                    # earlier grade) left the task without a baseline for the run.
+                    logger.warning(
+                        "Grade of %s's solution failed", task, exc_info=True
+                    )
+                    grade = UnityGrade(
+                        status="error", notes=[f"{type(exc).__name__}: {exc}"]
+                    )
                 if grade.status == "graded":
                     break
         return grade

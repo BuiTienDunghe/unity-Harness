@@ -1,0 +1,39 @@
+{
+ "task": "rr-ho-a2-smooth-pfb",
+ "split": "heldout",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Run_StartsAtRunSpeedAndAccelerates"
+ ],
+ "target_keypoints": [
+  "run_accelerates"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/RedRunner.prefab",
+   "kind": "asset",
+   "file_id": "114034318196363972",
+   "type": "MonoBehaviour:RedCharacter",
+   "object": "RedRunner",
+   "field": "m_RunSmoothTime"
+  }
+ ],
+ "also_acceptable_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "type": "PrefabInstance",
+   "field": "m_RunSmoothTime"
+  }
+ ],
+ "alternative_fix": "alt",
+ "alternative_note": "restore the value on the scene instance instead",
+ "near_misses": [
+  "still-slow"
+ ],
+ "near_miss_note": "",
+ "pair": "rr-ho-a3-smooth-ovr",
+ "report": "The runner barely speeds up during a run: it should accelerate from its starting speed towards its top speed of 9 within a couple of seconds."
+}

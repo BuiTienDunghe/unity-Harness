@@ -1,0 +1,32 @@
+{
+ "task": "rr-v5ho-a4-water10",
+ "split": "heldout-v5",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_10\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_10.prefab",
+   "kind": "asset",
+   "file_id": "61399366672301036",
+   "type": "BoxCollider2D",
+   "object": "Water (19)",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "one collider trigger flag on Water in Middle_10.prefab",
+ "near_misses": [
+  "other-water"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One of the water hazards in the level blocks does not kill the runner on contact."
+}

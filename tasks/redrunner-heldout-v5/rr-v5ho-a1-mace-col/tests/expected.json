@@ -1,0 +1,31 @@
+{
+ "task": "rr-v5ho-a1-mace-col",
+ "split": "heldout-v5",
+ "family": "A1",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_1\")"
+ ],
+ "target_keypoints": [
+  "hazard_collider"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_1.prefab",
+   "kind": "asset",
+   "file_id": "60759448572894864",
+   "type": "PolygonCollider2D",
+   "object": "Mace 256"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "restore Collider2D and m_Collider2D reference on Mace in Middle_1.prefab",
+ "near_misses": [
+  "wrong-mace"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "One of the maces in the level blocks has nothing to collide with and fails to kill the runner."
+}

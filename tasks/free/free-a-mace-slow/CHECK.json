@@ -1,0 +1,47 @@
+{
+ "task": "free-a-mace-slow",
+ "level": "A",
+ "passed": true,
+ "conditions": {
+  "game_passes_every_hidden_test": true,
+  "game_same_every_run": true,
+  "visible_passes_on_game": true
+ },
+ "warnings": [],
+ "repeat": 2,
+ "source_hash": "8802a8b857a41f24d689689d7ffbcf588ba8eeb0b79cb398aa345d3f2bfed8b2",
+ "checked_at": "2026-12-18 09:39:32",
+ "log": [
+  {
+   "task": "free-a-mace-slow",
+   "variant": "game",
+   "attempt": 0,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [],
+   "tests": 52,
+   "seconds": 66.5,
+   "notes": []
+  },
+  {
+   "task": "free-a-mace-slow",
+   "variant": "game",
+   "attempt": 1,
+   "status": "graded",
+   "compiled": true,
+   "compile_errors": [],
+   "failed": [],
+   "tests": 52,
+   "seconds": 52.0,
+   "notes": []
+  },
+  {
+   "task": "free-a-mace-slow",
+   "variant": "visible-game",
+   "status": "graded",
+   "failed": [],
+   "notes": []
+  }
+ ]
+}

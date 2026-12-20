@@ -23,6 +23,8 @@ action space unchanged):
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
 import math
 import re
@@ -371,9 +373,16 @@ _STEM_SYNONYMS = {
 }
 
 
+# unity.localize_text_fixes: set while a graph built with text_fixes indexes or ranks.
+_TEXT_FIXES: contextvars.ContextVar[bool] = contextvars.ContextVar("_TEXT_FIXES", default=False)
+
+
 def _stem(word: str) -> str:
     if word in _STEM_SYNONYMS:
         return _STEM_SYNONYMS[word]
+    if _TEXT_FIXES.get() and len(word) > 4 and word.endswith("eed"):
+        # "speed", "need", "seed": the "-ed" rule below would leave "spe", "ne", "se".
+        return word
     if len(word) > 5 and word.endswith("ies"):
         word = word[:-3] + "y"
     elif len(word) > 5 and word.endswith("ing"):
@@ -502,8 +511,18 @@ class CodeAssetGraph:
         *,
         open_scene: str | None = None,
         sqlite_path: Path | str = ":memory:",
+        shared_anomalies: bool = False,
+        text_fixes: bool = False,
     ) -> None:
         self.project = Path(project)
+        # unity.localize_text_fixes (2026-12-20, phase0/runs/nlp-localize-2026-12-20): methods
+        # declared without an access modifier are indexed, "speed"-like words keep their "-eed",
+        # a float Min == Max pair is not an empty range, and ties are broken by node id.
+        self.text_fixes = bool(text_fixes)
+        # v4 P1 (unity.consistency): an "anomaly" that most objects of the same name stem
+        # share is the project's norm, not a fault; its score is dropped.
+        self.shared_anomalies = bool(shared_anomalies)
+        self._stem_counts: Counter[str] = Counter()
         self.open_scene = (
             open_scene.replace("\\", "/").lstrip("/") if open_scene else None
         )
@@ -529,10 +548,19 @@ class CodeAssetGraph:
         self._pending_asset_refs: list[tuple[str, str]] = []
         self.reachable_files: set[str] = set()
         self.idf: dict[str, float] = {}
-        self._build()
+        with self._text_mode():
+            self._build()
 
     def close(self) -> None:
         self.conn.close()
+
+    @contextlib.contextmanager
+    def _text_mode(self):
+        token = _TEXT_FIXES.set(self.text_fixes)
+        try:
+            yield
+        finally:
+            _TEXT_FIXES.reset(token)
 
     def _init_schema(self) -> None:
         self.conn.executescript("""
@@ -641,6 +669,8 @@ class CodeAssetGraph:
                 self._add_edge(src_fid, dst_id, "REFERENCES_ASSET", 0.9)
 
         self._compute_cohort_anomalies()
+        if self.shared_anomalies:
+            self._discount_shared_anomalies()
         self._compute_idf()
         self._flush_sqlite()
 
@@ -677,6 +707,8 @@ class CodeAssetGraph:
     def _index_csharp(self, path: Path) -> dict[str, Any]:
         rel = path.relative_to(self.project).as_posix()
         raw = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        if self.text_fixes:
+            raw = _add_missing_modifiers(raw)
         clean = _strip_cs_comments(raw)
         lines = clean.split("\n")
         raw_lines = raw.split("\n")
@@ -1020,6 +1052,7 @@ class CodeAssetGraph:
                 m_name = re.search(r"(?m)^  m_Name: (.*)$", doc.text)
                 go_names[doc.file_id] = m_name.group(1).strip() if m_name else ""
                 go_components[doc.file_id] = _COMPONENT_REF_RE.findall(doc.text)
+                self._stem_counts[_name_stem(go_names[doc.file_id])] += 1
 
         # Pre-scan collider trigger states and component counts per GameObject
         go_collider_triggers: dict[str, list[str]] = defaultdict(list)
@@ -1049,6 +1082,27 @@ class CodeAssetGraph:
                 for t, cnt in go_comp_types[doc.file_id].items()
                 if cnt > 1 and t in _COLLIDER_TYPES
             ]
+            if self.text_fixes and dup_types:
+                # Intentional dual colliders (e.g. Coin Rigidbody2D with both a trigger
+                # and a solid BoxCollider2D referenced by its MonoBehaviour) are not faults.
+                referenced_fids: set[str] = set()
+                for cid in go_components.get(doc.file_id, ()):
+                    cdoc = docs.get(cid)
+                    if cdoc is not None and cdoc.type == "MonoBehaviour":
+                        referenced_fids.update(
+                            re.findall(r"\{fileID:\s*(-?\d+)\}", cdoc.text)
+                        )
+                filtered_dups: list[str] = []
+                for t in dup_types:
+                    type_cids = [
+                        cid
+                        for cid in go_components.get(doc.file_id, ())
+                        if docs.get(cid) is not None
+                        and self._component_label(docs[cid]) == t
+                    ]
+                    if sum(1 for cid in type_cids if cid in referenced_fids) < 2:
+                        filtered_dups.append(t)
+                dup_types = filtered_dups
             # Only create explicit GameObject nodes when interesting (inactive,
             # duplicate collider, non-Untagged tag, or root prefab object) to
             # keep graph compact.
@@ -1415,6 +1469,13 @@ class CodeAssetGraph:
         score = 0.0
         reasons: list[str] = []
         val = fval.strip()
+        if self.text_fixes and "max" in fname.lower() and cs_type != "int":
+            # Random.Range(float, float) includes both ends: Min == Max is a fixed value.
+            twin = fname.replace("Maximum", "Minimum").replace("Max", "Min")
+            if twin != fname and twin in doc_fields:
+                hi, lo = _to_float(val), _to_float(doc_fields[twin])
+                if hi is not None and lo is not None and hi == lo:
+                    doc_fields = {k: v for k, v in doc_fields.items() if k != twin}
 
         # 1. Null serialized reference on a gameplay reference field
         if val == "{fileID: 0}" and (
@@ -1525,7 +1586,69 @@ class CodeAssetGraph:
                         f"{node.anomaly_why}; {note}" if node.anomaly_why else note
                     )
 
+    def _discount_shared_anomalies(self) -> None:
+        """v4 P1: drop the anomaly score of a value most peers share. Peers are the
+        objects of the same name stem ("Chest Big", "Chest Big (2)", ...); a flagged
+        (component, field, value) or GameObject reason found on at least 3 of them and on
+        at least half is their norm (every big chest has m_RandomForceYMinimum equal to
+        m_RandomForceYMaximum)."""
+        groups: dict[tuple[str, str, str, str], list[_Node]] = defaultdict(list)
+        for node in self.nodes.values():
+            if node.kind != "asset" or node.anomaly <= 0 or not node.object_name:
+                continue
+            if node.subkind == "game_object":
+                signature = node.anomaly_why
+            elif node.subkind in ("asset_field", "component", "scene_override"):
+                signature = node.value or ""
+            else:
+                continue
+            key = (
+                _name_stem(node.object_name),
+                node.component or "",
+                node.field or "",
+                signature,
+            )
+            groups[key].append(node)
+        for (stem, _component, _field, _signature), members in groups.items():
+            peers = self._stem_counts.get(stem, 0)
+            if len(members) >= 3 and peers and len(members) >= 0.5 * peers:
+                for node in members:
+                    node.anomaly = 0.0
+                    node.anomaly_why = ""
+
+    def _expand_anchor_tokens(self) -> None:
+        """IR anchor-text expansion: propagate referrer object tokens across asset refs.
+
+        Bridges lexical gaps such as 'mace' -> PathPoint.speed where the target
+        component/field does not mention the referrer's name directly.
+        """
+        incoming_tokens: dict[str, set[str]] = defaultdict(set)
+        for src_id, edges in self.out_edges.items():
+            src_node = self.nodes.get(src_id)
+            if src_node is None or src_node.kind != "asset":
+                continue
+            anchor = tokenize_identifier(src_node.object_name)
+            if not anchor:
+                continue
+            for dst_id, rel, _w in edges:
+                if rel in ("references", "instantiates", "override_of"):
+                    incoming_tokens[dst_id].update(anchor)
+        # Propagate 1 hop further from referenced component/GO to its child asset_fields
+        for dst_id, toks in list(incoming_tokens.items()):
+            for child_id, rel, _w in self.out_edges.get(dst_id, ()):
+                if rel == "contains":
+                    incoming_tokens[child_id].update(toks)
+        for nid, extra in incoming_tokens.items():
+            node = self.nodes.get(nid)
+            if node is not None and extra:
+                existing = set(node.tokens)
+                added = [t for t in sorted(extra) if t not in existing]
+                if added:
+                    node.tokens.extend(added)
+
     def _compute_idf(self) -> None:
+        if self.text_fixes:
+            self._expand_anchor_tokens()
         df: Counter[str] = Counter()
         total = max(len(self.nodes), 1)
         for node in self.nodes.values():
@@ -1594,6 +1717,16 @@ class CodeAssetGraph:
         """
         if scope not in ("code", "all"):
             raise ValueError(f"scope must be 'code' or 'all', got {scope!r}")
+        with self._text_mode():
+            return self._localize(counterexamples, scope=scope, k=k)
+
+    def _localize(
+        self,
+        counterexamples: list[CounterexampleInput],
+        *,
+        scope: str,
+        k: int,
+    ) -> list[RankedLocation]:
         if not counterexamples or not self.nodes:
             return []
 
@@ -1686,7 +1819,15 @@ class CodeAssetGraph:
                 )
             )
 
-        scored.sort(key=lambda item: (-item[0], item[1].file, item[1].line or 0))
+        if self.text_fixes:
+            scored.sort(
+                # Scores equal up to float noise count as tied (9 decimals).
+                key=lambda item: (
+                    -round(item[0], 9), item[1].file, item[1].line or 0, item[1].node_id
+                )
+            )
+        else:
+            scored.sort(key=lambda item: (-item[0], item[1].file, item[1].line or 0))
         return _select_top_k([loc for _, loc in scored], scope=scope, k=k)
 
     def _linked_code_symbol(self, asset_nid: str) -> str | None:
@@ -1976,6 +2117,53 @@ def _select_top_k(
         if top_code is not None:
             selected = [*selected[: k - 1], top_code]
     return selected
+
+
+_CS_MODIFIERS = frozenset({
+    "public", "private", "protected", "internal", "static", "virtual", "override",
+    "abstract", "async", "new", "sealed", "extern", "unsafe", "partial", "readonly",
+    "const", "volatile",
+})
+_CS_STATEMENT_WORDS = frozenset({
+    "return", "if", "else", "while", "for", "foreach", "switch", "using", "yield",
+    "throw", "var", "case", "do", "lock", "await", "goto", "break", "continue", "base",
+    "this", "typeof", "sizeof", "default", "get", "set", "add", "remove", "catch", "try",
+    "finally", "checked", "unchecked", "fixed", "namespace", "class", "struct", "enum",
+    "interface", "delegate", "event", "operator", "implicit", "explicit", "out", "ref",
+    "in", "is", "as", "where", "nameof",
+})
+_MODLESS_DECL_RE = re.compile(
+    r"^(?P<ind>\s*)(?P<attr>(?:\[[^\]]+\]\s*)*)"
+    r"(?P<rest>(?P<first>[A-Za-z_][\w<>,.\[\]?]*)\s+(?:[A-Za-z_][\w<>,.\[\]?]*\s+)*"
+    r"[A-Za-z_]\w*\s*\([^)]*\)?\s*(?:\{.*)?)$"
+)
+
+
+def _add_missing_modifiers(source: str) -> str:
+    """Give each `Type Name (...)` declaration line without an access modifier (Unity's
+    `void Update ()`) a `private `, keeping every line in place, so the method regex sees it."""
+    out = []
+    for line in source.split("\n"):
+        m = _MODLESS_DECL_RE.match(line.rstrip("\r"))
+        if m:
+            first = m.group("first")
+            head = m.group("rest").split("(", 1)[0]
+            if (
+                first not in _CS_MODIFIERS
+                and first not in _CS_STATEMENT_WORDS
+                and "=" not in head
+                and not line.rstrip().endswith(";")
+                and not line.lstrip().startswith(("//", "/*", "*"))
+            ):
+                cut = len(m.group("ind")) + len(m.group("attr"))
+                line = m.group("ind") + m.group("attr") + "private " + line[cut:]
+        out.append(line)
+    return "\n".join(out)
+
+
+def _name_stem(name: str) -> str:
+    """ "Water (18)" -> "Water": Unity's suffix for duplicated objects removed."""
+    return re.sub(r"\s*\(\d+\)$", "", name or "").strip()
 
 
 def _strip_cs_comments(source: str) -> str:

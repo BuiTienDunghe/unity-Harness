@@ -1,0 +1,42 @@
+{
+ "task": "rr-v5ho-m-m7-saw-cn",
+ "split": "heldout-v5",
+ "family": "M",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockCoins_CollectedOnce(\"Middle_7\")"
+ ],
+ "target_keypoints": [
+  "hazard_kills",
+  "coin_collect"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_7.prefab",
+   "kind": "asset",
+   "file_id": "1547744748603942",
+   "type": "GameObject",
+   "object": "Saw Semicircular (6)",
+   "field": "m_IsActive"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_7.prefab",
+   "kind": "asset",
+   "file_id": "61464587871254254",
+   "type": "BoxCollider2D",
+   "object": "Coin (30)",
+   "field": "m_Enabled"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "reactivate Saw and re-enable Coin collider in Middle_7.prefab",
+ "near_misses": [
+  "only-saw"
+ ],
+ "near_miss_note": "",
+ "pair": null,
+ "report": "In one of the level blocks, a saw is inactive and fails to kill the runner, and a coin's collider is disabled."
+}

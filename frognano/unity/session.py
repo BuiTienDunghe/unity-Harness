@@ -87,7 +87,32 @@ MCP_ENV = {
 # PortManager) and a status folder of its own (UNITY_MCP_STATUS_DIR, read by
 # the bridge and by its MCP server), and a session checks that its MCP server
 # reaches its own project before the agent starts.
-PORT_RANGE = range(6410, 6500)
+#
+# reserve_port only knows the ports of its own process, and an Editor binds its
+# port a minute or more after the port is chosen. Two runs on one PC at once
+# (for example one per Colab endpoint) must therefore use disjoint ranges:
+# FROGNANO_UNITY_PORTS="6410-6454" for one, "6455-6499" for the other.
+DEFAULT_PORTS = (6410, 6499)
+
+
+def port_range(value: str | None) -> range:
+    """The bridge ports of this process: "first-last" (inclusive) or the default."""
+    if value is None or not value.strip():
+        first, last = DEFAULT_PORTS
+    else:
+        head, _, tail = value.strip().partition("-")
+        try:
+            first, last = int(head), int(tail or head)
+        except ValueError:
+            raise ValueError(
+                f"FROGNANO_UNITY_PORTS must be 'first-last', got {value!r}"
+            ) from None
+    if not 1024 <= first <= last <= 65535:
+        raise ValueError(f"FROGNANO_UNITY_PORTS out of range: {first}-{last}")
+    return range(first, last + 1)
+
+
+PORT_RANGE = port_range(os.environ.get("FROGNANO_UNITY_PORTS"))
 _ports_lock = threading.Lock()
 _ports_taken: set[int] = set()
 
@@ -289,7 +314,10 @@ class UnityEditor:
     @property
     def env(self) -> dict[str, str]:
         """For the Editor and its MCP server: both read this status folder."""
-        return {**os.environ, **MCP_ENV, "UNITY_MCP_STATUS_DIR": str(self.status_dir)}
+        extra = dict(MCP_ENV)
+        if self.config.gui:
+            extra.pop("UNITY_MCP_DISABLE_FOCUS_NUDGE", None)
+        return {**os.environ, **extra, "UNITY_MCP_STATUS_DIR": str(self.status_dir)}
 
     def _port_file(self) -> Path:
         return (
@@ -315,22 +343,24 @@ class UnityEditor:
             ),
             encoding="utf-8",
         )
-        command = [
-            str(editor),
-            "-batchmode",
-            "-nographics",
-            # Scripts compiled with Release code optimization (the default)
-            # give stack traces with wrong line numbers: an exception thrown on
-            # line 33 was reported at line 76, the method's last line. Debug
-            # holds for this Editor process only; EditorPrefs are not changed.
-            "-debugCodeOptimization",
-            "-projectPath",
-            str(self.workspace),
-            "-executeMethod",
-            BOOT_METHOD,
-            "-logFile",
-            str(self.log_path),
-        ]
+        command = [str(editor)]
+        if not self.config.gui:
+            command.extend(["-batchmode", "-nographics"])
+        command.extend(
+            [
+                # Scripts compiled with Release code optimization (the default)
+                # give stack traces with wrong line numbers: an exception thrown on
+                # line 33 was reported at line 76, the method's last line. Debug
+                # holds for this Editor process only; EditorPrefs are not changed.
+                "-debugCodeOptimization",
+                "-projectPath",
+                str(self.workspace),
+                "-executeMethod",
+                BOOT_METHOD,
+                "-logFile",
+                str(self.log_path),
+            ]
+        )
         logger.info(
             "Starting Unity Editor on %s (bridge port %s)", self.workspace, self.port
         )

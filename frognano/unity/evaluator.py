@@ -117,7 +117,11 @@ def build_project(
     `assets` is a full Assets/ folder or a kept diff of one; `library_seed` is
     the seed path for this task (`{project}` already filled in).
     """
-    if dest.exists():
+    if dest.exists() and not remove_path(dest):
+        # Names are unique per task and grade (tag), so a folder there is left
+        # from an earlier grade whose clean-up Windows refused (a file still held
+        # by the Editor's helpers): the exam of 2026-12-13 lost a reference grade
+        # to that. Only one that still cannot be removed stops this grade.
         raise FileExistsError(f"evaluator workspace already exists: {dest}")
     if not assets.is_dir():
         raise FileNotFoundError(f"no Assets folder to grade: {assets}")
@@ -162,6 +166,24 @@ def compile_errors(log_text: str, project: Path | None = None) -> list[str]:
     return seen
 
 
+ALL_TESTS = "*"
+
+
+def expand_targets(
+    target_tests: list[str], outcomes: dict[str, str], baseline: dict[str, str]
+) -> list[str]:
+    """The target tests by name. A task whose fault breaks the whole game (an
+    exception in every test, rr-test-a1-groundcheck-ref) lists ["*"]: every test
+    that passes on the solved project, as the task gate reads it
+    (scripts/redrunner_tasks.py, check_task). Grading the solution itself there
+    is no baseline yet, and "*" is every test that ran."""
+    if list(target_tests) != [ALL_TESTS]:
+        return list(target_tests)
+    if baseline:
+        return sorted(name for name, outcome in baseline.items() if outcome == "passed")
+    return sorted(outcomes)
+
+
 def grade_outcomes(
     target_tests: list[str],
     outcomes: dict[str, str],
@@ -175,7 +197,10 @@ def grade_outcomes(
     test that passed there and does not pass now is a regression, unless it is
     a target (targets decide the reward instead).
     """
-    targets = {name: outcomes.get(name, "missing") for name in target_tests}
+    targets = {
+        name: outcomes.get(name, "missing")
+        for name in expand_targets(target_tests, outcomes, baseline)
+    }
     success = (
         compiled
         and bool(targets)

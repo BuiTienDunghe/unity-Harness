@@ -1,0 +1,97 @@
+# Free requests (scripts/free_tasks.py run): the agent settings of the A2 exam arm.
+# Identical to configs/v5-heldout-a2.yaml except the dataset, task_ids (set per run by
+# scripts/free_tasks.py), the output folder and the Unity workspace folders, which are
+# separate from the exams' and the demo's so a free run never collides with them.
+# Run through scripts/free_tasks.py run, which passes --conditions F4 --loop-arm rescue.
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/free}
+task_ids: null  # set to the one task of a run by scripts/free_tasks.py
+output_dir: ${FROGNANO_OUTPUT_ROOT:-../phase0/runs/free}/a2
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 1
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/fs
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/s/_seed-{project}
+  package_url: file:C:/Users/dungbt06/uw/s/_seed-redrunner/PackageCache/com.coplaydev.unity-mcp@aa5fc638d6
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
+  edit_feedback: true
+  edit_reindent: true
+  pretest: true
+  value_notes: true
+  fixation_note: true
+  tool_repair: true
+  read_outline: true
+  test_reminder: true
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/fe
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/eval/_seed-{project}
+  timeout_sec: 900
+  baseline: null
+  workers: 1
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-75}
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  repeat_abort_as_cut: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

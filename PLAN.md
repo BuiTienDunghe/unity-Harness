@@ -20,16 +20,52 @@ lỗi asset trong Unity tốt nhất?
 
 ## Quyết định đã chốt
 
+- **Đổi trọng tâm (chủ dự án, 2026-12-13): cải tiến harness trực tiếp, trong vài ngày.** Lời chủ dự án: "dự án có chủ
+  đích là cải thiện harness của repo và paper gốc, cải tiến, chỉnh sửa để harness hiệu quả hơn cho model 4b vào unity
+  game" và "hãy làm trực tiếp tối ưu và cải thiện harness đi, thời gian không còn nhiều".
+  - 12 task dev là nơi lặp: đọc log, sửa harness, chạy lại. Mỗi lần sửa được kiểm bằng cơ chế (loại lỗi nhắm tới có biến
+    mất không), vì nhiễu giữa các seed là 5–7/12. Tối đa hai vòng dev.
+  - Kỳ thi chạy một lần, sau khi đóng băng harness: Leaf gốc so với harness cuối của nhóm, cùng model (Qwen3.5-4B,
+    FrogNano-4B), cùng task, cùng phần cứng, cùng ngân sách. Có thời gian thì thêm phép bỏ bớt từng thành phần.
+  - Tập test có 30 task nhưng không có lỗi ghi đè trong scene, nên nhóm A2/A3 giữ riêng được sinh và khoá trước kỳ thi.
+  - Ghi lại mọi vòng sửa, kể cả vòng không có tác dụng. Không sửa harness theo kết quả trên tập test hay nhóm giữ riêng.
+  - Thay thế: ma trận F0–F4 của Step 11/12 như thiết kế cũ, và quy tắc "v2 là lần chỉnh cuối" trong bản A2 (mục 5).
+    F4 trở thành một thành phần của harness. "Adaptive recovery" không còn nằm trong danh sách loại trừ.
+  - Kế hoạch chi tiết (đồ án môn NLP, trọng tâm là lớp agent): `NEWPLAN.md`.
+
 - Hướng A (trung tâm): runtime repair với **Runtime-to-Asset Mapping**, tức khoanh vùng lỗi xuyên code và asset.
 - Hướng B (nền móng): harness Unity cho model nhỏ, làm như một nghiên cứu characterization.
 - Hướng C (tùy chọn): tối ưu harness tự động bằng công cụ có sẵn, không phát minh optimizer mới.
-- Không fine-tune model. Không đưa số liệu giả định vào báo cáo hay slide.
+- Không đưa số liệu giả định vào báo cáo hay slide.
+- **Fine-tune:** trước đây đã chốt "không fine-tune". Chủ dự án mở lại ngày 2026-12-12.
+  - Làm như một track riêng; model fine-tune được đánh giá như một model mới.
+  - Không thay model gốc trong phép so F0–F4.
+  - Không train trên task dev hay task test.
+- **Bộ model (chốt 2026-12-13): họ Qwen3.5.**
+  - Qwen3.5-4B là model chính.
+  - FrogNano-4B là đối chứng post-training: cùng backbone, tokenizer và template với Qwen3.5-4B.
+  - Qwen3.5-2B bị loại (chủ dự án quyết ngày 2026-12-13), theo luật sàn viết trước khi chạy:
+    - thăm dò sàn chỉ giải được 1/12 task dev, dưới sàn 2/12; chạy ở Q8_0 nên đây là cận trên của Q4_K_M;
+    - 9 trong 11 lần trượt là lượt nghĩ bị cắt; nhưng ở cả 9 episode đó nó chưa từng sửa file lỗi, và 56% lệnh Edit
+      thất bại, nên cứu lượt bị cắt khó đổi kết quả;
+    - H3 được báo cáo là chạm sàn ở độ khó của RedRunner.
+  - FrogNano-4B qua thăm dò: 7/12 (6/12 nếu chỉ tính lần chạy đầu), không phân biệt được với Qwen3.5-4B (18/36 ở loop
+    pilot).
+  - Kết quả thăm dò: `phase0/runs/probe-qwen-family-2026-12-13/RUN.md`.
+  - Spark-X2.6-4B rút khỏi Step 11 và Step 12. Dữ liệu loop pilot của Spark giữ làm nghiên cứu trường hợp về reasoning
+    model bị kẹt.
+  - Lý do bỏ Spark:
+    - nó cũng là 4B, nên không giúp gì cho H3;
+    - nó khác họ model và không bao giờ được thấy phần nghĩ cũ của chính nó;
+    - mỗi episode tốn khoảng 3 lần Qwen (1 249 s so với 424 s trên L4);
+    - nó chạy test quá ít (trung vị 1 lần mỗi episode), nên các điều kiện F gần như không tác động tới nó.
+  - Chi tiết: `docs/reports/review-synthesis-2026-12-13.md`, mục 6.
 - Fork FrogNano thay vì giữ agent loop tự viết (đồng ý ngày 2026-12-01). Lý do: "Leaf gốc" trong so sánh
   phải đúng là code của tác giả, không phải bản nhóm đoán lại từ paper.
 - Một preset sampling chung cho mọi model (preset FrogNano), để so sánh có kiểm soát.
 
 Đã loại khỏi phạm vi: optimizer harness "budget-aware" mới, dynamic tool routing làm mặc định, phản ví dụ
-7 trường, adaptive recovery, VLM chấm screenshot, tìm "quy luật" harness theo năng lực model.
+7 trường, ~~adaptive recovery~~ (bỏ khỏi danh sách loại trừ ngày 2026-12-13), VLM chấm screenshot, tìm "quy luật" harness theo năng lực model.
 
 ## Thiết kế thực nghiệm
 
@@ -48,13 +84,15 @@ Giả thuyết (đều có thể bị bác bỏ, kết quả âm vẫn báo cáo
 - **H0 (null):** cấu trúc phản ví dụ không giúp, F2 không hơn F1 (Mistry & Panat, NeurIPS 2026).
 - **H1:** trên lỗi asset, F4 khoanh vùng đúng nhiều hơn F3.
 - **H2:** trên lỗi asset, F4 sửa thành công nhiều hơn F3; trên lỗi chỉ trong code thì không khác.
-- **H3:** model càng nhỏ, cách trình bày phản hồi ảnh hưởng càng mạnh.
+- **H3:** model càng nhỏ, cách trình bày phản hồi ảnh hưởng càng mạnh. Từ 2026-12-13 không kiểm được trên RedRunner:
+  Qwen3.5-2B dưới sàn (1/12), nên H3 được báo cáo là chạm sàn, không phải là bị bác bỏ.
 
 Câu hỏi phụ của hướng B: phần nào đến từ kích thước model, phần nào từ post-training. So Qwen3.5-4B với
-FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố.
+FrogNano-4B (cùng backbone) trên cùng harness để tách hai yếu tố. Sau khi loại Qwen3.5-2B, về kích thước chỉ còn kết
+quả chạm sàn của 2B; phần post-training vẫn so được đầy đủ.
 
-Model: Qwen3.5-4B, Spark-X2.6-4B, FrogNano-4B, Qwen3.5-2B (cả bốn đã có tag Ollama 128k); một model lớn qua API chỉ làm
-đối chứng.
+Model (từ 2026-12-13): Qwen3.5-4B và FrogNano-4B, đều đã có tag Ollama 128k. Qwen3.5-2B bị loại sau thăm dò sàn.
+Một model lớn qua API chỉ làm đối chứng. Spark-X2.6-4B chỉ còn trong loop pilot, làm nghiên cứu trường hợp; xem "Quyết định đã chốt".
 
 Metric: repair success (hidden test của evaluator ngoài), localization hit@k (tách code/asset, mức file và
 mức component/field), regression, chi phí (token, thời gian, số lần gọi Unity), chất lượng verifier (tỉ lệ bắt
@@ -401,9 +439,80 @@ Làm lần lượt từ trên xuống; mỗi việc cần việc trước xong, 
     trên `gate-final`, tập `dev` đạt GO (12/12 visible bắt mutant, 12/12 hidden từ chối bản lỗi 5 lần giống hệt, 12/12 lời giải
     mẫu đạt, 11/11 lời giải đúng thay thế đạt, 12/12 cách sửa gần đúng/ngây thơ bị từ chối); toàn bộ 42 task đạt GO (42/42,
     alt 33/33, near-miss 41/41).
+10b. [x] **Phản hồi của Edit (`unity.edit_feedback`, code xong trên nhánh `BTD`, 2026-12-10, chưa chạy episode nào):**
+    Edit thành công trả kèm các dòng vừa sửa, cộng 10 dòng mỗi phía, đánh số như Read (C1). Edit hỏng trả kèm chỗ file có cùng
+    đoạn chỉ khác khoảng trắng, hoặc các dòng giống ≥ 0,9 (C2) (`frognano/harness/leaf_unity/edit_feedback.py`).
+    - Dòng đầu của output giữ nguyên. Không thêm tool, không đổi tham số. Chỉ áp cho file dưới `Assets/`; file được đọc trên
+      host qua thư mục bind-mount.
+    - C2 tìm trên cả file agent chọn sửa, nên có thể chỉ tới chỗ agent chưa nêu, ví dụ một override prefab trong scene. Điều
+      này giống nhau ở mọi điều kiện F, nhưng có thể nâng các task asset ở mọi điều kiện.
+    - Chưa kiểm khâu thật: container ghi file rồi host đọc qua bind mount. Nếu host đọc phải bản cũ thì C1 im lặng. Kiểm
+      bằng `leaf_extension.edit_feedback` và output của một lần Edit trong episode đầu của loop pilot.
+    - Bật trong hai preset RedRunner. Giống nhau ở F0–F4 và mọi model, ghi vào `matrix_plan.json` và thiết lập của báo cáo.
+    - **Đây là thay đổi harness sau P5:** P5 và các trần G1 được đo khi chưa có nó. Vào trước loop pilot, để loop pilot và
+      Step 11 chạy cùng một harness.
+    - Phân tích offline trên P5: `docs/reports/c1c2-edit-feedback-2026-12-10.md`. 10/14 Edit hỏng của Qwen chỉ lệch khoảng
+      trắng; lợi ích dự kiến nhỏ, cận trên khoảng 1 lượt mỗi episode.
+    - Mask quan sát (G2) không vào Step 11: `docs/reports/mask-v2-offline-2026-12-10.md`.
+10c. [ ] **Loop pilot, chạy trước Step 11 (chốt 2026-12-10):** so nhánh `baseline` (vòng lặp của P5) với nhánh `cap_p95`.
+    - **`cap_p95`:** trần nghĩ P95 theo pha, lấy riêng cho từng model từ G1, kèm dừng-rồi-chốt và phát hiện vòng lặp.
+      - Qwen: 3 221 ký tự sau lượt điều hướng, 8 726 ký tự sau test trượt.
+      - Spark: 11 126 và 14 079 ký tự.
+    - **Phạm vi:** F2, 12 task dev × 3 seed × 2 model (Qwen3.5-4B, Spark-X2.6-4B). Hai nhánh dùng cùng harness, edit feedback
+      bật ở cả hai. Không bật cờ nghĩ nào của model, như P5.
+    - **Nơi chạy:** mọi đợt chạy dài (loop pilot, Step 11, Step 12) chạy trên Colab L4, không chạy dài trên PC. Mọi nhánh dùng
+      cùng `FROGNANO_GPU_TEMP_PAUSE_C=""` (hoặc `--no-gpu-temp-hold`) và `FROGNANO_MAX_TOTAL_TIME_SEC=3000`.
+    - **Chỉ số chính:** `clean_success`, ghép cặp theo (model, task, seed) và gộp hai model.
+      - Kết luận "không kém hơn" khi cận dưới khoảng tin cậy 95% của hiệu (`cap_p95` − `baseline`) lớn hơn −0,15.
+      - Biên này chốt trước khi chạy: `scripts/report_experiment.py --margin 0.15`.
+      - Với 72 cặp, khoảng tin cậy rộng khoảng ±13 điểm, nên pilot chỉ loại được mức giảm lớn.
+    - **Chỉ số phụ:** số episode kết thúc vì lượt bị cắt, số lần chốt, token và giây model mỗi episode, thời gian tường so với
+      cổng 300 s.
+    - **Một phiên Colab L4, chạy lần lượt** (chủ dự án chốt 2026-12-10). Thứ tự: Qwen `baseline` → Qwen `cap_p95` → Spark
+      `cap_p95` → Spark `baseline`.
+      - Thứ tự hai nhánh đảo ở Spark để cân bằng độ trôi theo thời gian.
+      - Mỗi lúc chỉ một tiến trình, nên tải PC giống P5: 2 episode và 2 lần chấm cùng lúc.
+      - Nếu phiên Colab hết giờ: mở phiên mới, đặt URL và token mới, chạy lại đúng lệnh đang dở (resume).
+    - **Hai chặng (chủ dự án chốt 2026-12-10):** chạy phần Qwen trước (hai ô đầu), phần Spark chạy sau khi có thời gian.
+      - Cả bốn ô phải chạy trên **cùng một commit** của harness. Giữa hai chặng không đổi code harness, preset hay trần nghĩ;
+        nếu buộc phải đổi thì chạy lại cả phần Qwen.
+      - Ghi commit, phiên Colab và tốc độ mỗi request của từng ô vào ghi chú chạy.
+    - **Kiểm giữa chừng:** sau phần Qwen, chỉ kiểm sức khoẻ lần chạy: lỗi hạ tầng, edit feedback, tỷ lệ trần dừng. Không đọc
+      `clean_success` cho tới khi đủ 72 cặp.
+    - **Quy tắc quyết định đã chốt** (`docs/reports/loop-pilot-prerun-2026-12-10.md` mục 5):
+      - Kết quả hợp lệ khi: đủ 72 cặp, lỗi hạ tầng ≤ 10% mỗi nhánh, edit feedback hoạt động, tỷ lệ trần dừng khoảng 5%
+        (trên 15% thì phải ghi rõ), và baseline nằm trong ±15 điểm so với P5.
+      - Quyết định: cận dưới khoảng tin cậy gộp > −0,15 thì dùng `cap_p95` cho Step 11; nếu không thì dùng vòng lặp P5.
+      - Chốt chặn: một model giảm từ 10 điểm trở lên thì phải xem lại.
+      - Đọc kết quả một lần duy nhất.
+    - **Xem giữa chừng (2026-12-11, theo yêu cầu của chủ dự án):** đã xem phần Qwen trước khi chạy Spark.
+      - Quy tắc quyết định không đổi: gộp 72 cặp, biên 0,15, và Spark vẫn chạy đủ 36 episode mỗi nhánh.
+      - Số liệu xem được: `phase0/runs/loop-pilot-dev/interim-qwen-2026-12-11.md`.
+    - **Kết quả (đọc ngày 2026-12-12, đủ 72 cặp; `phase0/runs/loop-pilot-dev/loop-pilot.md`):**
+      - Gộp hai model: `clean_success` 36,1% → 44,4%, Δ +8,3 điểm, khoảng tin cậy 95% [−2,8; +22,2]. Cận dưới > −0,15
+        nên **không kém hơn: đạt**.
+      - Qwen: 50,0% → 41,7%, Δ −8,3 [−25,0; +11,1]. Giảm dưới 10 điểm nên chốt chặn không kích hoạt.
+      - Spark: 22,2% → 47,2%, Δ +25,0 [+11,1; +41,7], McNemar p = 0,022. Số episode chết vì lượt bị cắt: 26 → 0.
+      - Điều kiện hợp lệ:
+        - 72 cặp, 0 lỗi hạ tầng;
+        - edit feedback hoạt động ở cả 4 ô;
+        - baseline so với P5: Qwen +11, Spark −11 điểm, đều trong ±15;
+        - tỷ lệ trần dừng: Qwen 9,8%, **Spark 17,9%, trên ngưỡng ghi chú 15%**. Trần của Spark chặt hơn dự định, có thể
+          vì F2 và C1/C2 làm Spark nghĩ dài hơn so với P5.
+      - Cái giá: thời gian mỗi episode tăng (gộp +509 s; số lượt trung vị 30 → 50). Số nghĩ sinh ra cũng tăng (Spark
+        103,7k → 143,3k ký tự mỗi episode). Con số "token giảm 5 635" đo sai: request bị dừng không trả về usage.
+      - **Quyết định theo quy tắc đã chốt: Step 11 dùng `cap_p95`.**
+      - Sau đó cổng 2 trượt. Đề xuất (chờ chủ dự án ký bản A2, mục 5): Step 11 dùng harness v2 với nhánh `rescue` thay cho
+        `cap_p95`. Đây là một quyết định hậu kiểm, phải công bố trong luận văn.
+    - **Ước tính:** khoảng 40–57 giờ L4, tức khoảng 70–108 CU. Phần Qwen chiếm khoảng 11–16 giờ.
+      - Chạy song song không bớt CU, vì số giờ L4 như nhau; nó chỉ rút ngắn thời gian tường.
+      - Chi tiết: `docs/reports/loop-pilot-prerun-2026-12-10.md`.
+    - `FROGNANO_UNITY_PORTS` và thư mục `ue2` được giữ lại, cho lần chạy song song sau này (hai tiến trình trên một PC cần dải
+      cổng và thư mục chấm điểm riêng).
+    - **Sau đó:** chọn nhánh, khoá harness bằng một commit, rồi chạy Step 11 trên harness đã khoá.
 11. [ ] **Pilot GO/NO-GO của F0–F4** trên tập dev (cổng 2 trong `docs/go-no-go-proposal.md`; chạy bằng `scripts/run_matrix.py`
     với `configs/redrunner-unity-128k.yaml`).
-12. [ ] **Thí nghiệm chính:** 5 điều kiện × 4 model × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với
+12. [ ] **Thí nghiệm chính:** 5 điều kiện × 2 model (Qwen3.5-4B, FrogNano-4B) × 30 task test × 3 seed (chạy bằng `scripts/run_matrix.py` với
     `configs/redrunner-test-128k.yaml`, tổng hợp H0–H3 và Hướng B bằng `scripts/report_experiment.py`).
 
 ## Việc đang chờ quyết định
