@@ -153,3 +153,73 @@ def test_text_fixes_order_ties_by_node_id(tmp_path):
                 assert a < b or graph.nodes[a].file != graph.nodes[b].file
     finally:
         graph.close()
+
+
+def test_text_fixes_skip_intentional_dual_colliders():
+    """Coin Rigidbody2D intentionally references two BoxCollider2D components."""
+    repo_root = Path(__file__).resolve().parents[1]
+    redrunner = repo_root / "games" / "redrunner"
+    if not (redrunner / "Assets").is_dir():
+        return
+    g_off = CodeAssetGraph(redrunner, open_scene="Assets/Scenes/Play.unity", text_fixes=False)
+    g_on = CodeAssetGraph(redrunner, open_scene="Assets/Scenes/Play.unity", text_fixes=True)
+    try:
+        dup_off = [
+            n.id
+            for n in g_off.nodes.values()
+            if "duplicate" in (n.anomaly_why or "") and "Coin" in n.file
+        ]
+        dup_on = [
+            n.id
+            for n in g_on.nodes.values()
+            if "duplicate" in (n.anomaly_why or "") and "Coin" in n.file
+        ]
+        assert dup_off, "baseline should still flag Coin duplicate collider"
+        assert dup_on == [], "text_fixes should skip intentional script-referenced dual colliders"
+    finally:
+        g_off.close()
+        g_on.close()
+
+
+def test_text_fixes_anchor_token_expansion(tmp_path):
+    """Referrer object tokens propagate across asset references to bridge lexical gaps."""
+    graph = CodeAssetGraph(_project(tmp_path), text_fixes=True)
+    try:
+        src = cag._Node(
+            id="asset:go:Mace.prefab:1",
+            kind="asset",
+            subkind="game_object",
+            file="Assets/Prefabs/Mace.prefab",
+            name="MaceHazard",
+            object_name="MaceHazard",
+            tokens=["mace", "hazard"],
+        )
+        dst = cag._Node(
+            id="asset:comp:Path.prefab:2",
+            kind="asset",
+            subkind="component",
+            file="Assets/Prefabs/Path.prefab",
+            name="PathPoint",
+            object_name="Waypoint",
+            tokens=["waypoint"],
+        )
+        fld = cag._Node(
+            id="asset:field:Path.prefab:2:speed",
+            kind="asset",
+            subkind="asset_field",
+            file="Assets/Prefabs/Path.prefab",
+            name="speed",
+            object_name="Waypoint",
+            field="speed",
+            tokens=["speed"],
+        )
+        graph._add_node(src)
+        graph._add_node(dst)
+        graph._add_node(fld)
+        graph._add_edge(src.id, dst.id, "references", 1.0)
+        graph._add_edge(dst.id, fld.id, "contains", 1.0)
+        graph._expand_anchor_tokens()
+        assert "mace" in dst.tokens
+        assert "mace" in fld.tokens
+    finally:
+        graph.close()

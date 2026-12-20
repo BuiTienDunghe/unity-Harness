@@ -1082,6 +1082,27 @@ class CodeAssetGraph:
                 for t, cnt in go_comp_types[doc.file_id].items()
                 if cnt > 1 and t in _COLLIDER_TYPES
             ]
+            if self.text_fixes and dup_types:
+                # Intentional dual colliders (e.g. Coin Rigidbody2D with both a trigger
+                # and a solid BoxCollider2D referenced by its MonoBehaviour) are not faults.
+                referenced_fids: set[str] = set()
+                for cid in go_components.get(doc.file_id, ()):
+                    cdoc = docs.get(cid)
+                    if cdoc is not None and cdoc.type == "MonoBehaviour":
+                        referenced_fids.update(
+                            re.findall(r"\{fileID:\s*(-?\d+)\}", cdoc.text)
+                        )
+                filtered_dups: list[str] = []
+                for t in dup_types:
+                    type_cids = [
+                        cid
+                        for cid in go_components.get(doc.file_id, ())
+                        if docs.get(cid) is not None
+                        and self._component_label(docs[cid]) == t
+                    ]
+                    if sum(1 for cid in type_cids if cid in referenced_fids) < 2:
+                        filtered_dups.append(t)
+                dup_types = filtered_dups
             # Only create explicit GameObject nodes when interesting (inactive,
             # duplicate collider, non-Untagged tag, or root prefab object) to
             # keep graph compact.
@@ -1595,7 +1616,39 @@ class CodeAssetGraph:
                     node.anomaly = 0.0
                     node.anomaly_why = ""
 
+    def _expand_anchor_tokens(self) -> None:
+        """IR anchor-text expansion: propagate referrer object tokens across asset refs.
+
+        Bridges lexical gaps such as 'mace' -> PathPoint.speed where the target
+        component/field does not mention the referrer's name directly.
+        """
+        incoming_tokens: dict[str, set[str]] = defaultdict(set)
+        for src_id, edges in self.out_edges.items():
+            src_node = self.nodes.get(src_id)
+            if src_node is None or src_node.kind != "asset":
+                continue
+            anchor = tokenize_identifier(src_node.object_name)
+            if not anchor:
+                continue
+            for dst_id, rel, _w in edges:
+                if rel in ("references", "instantiates", "override_of"):
+                    incoming_tokens[dst_id].update(anchor)
+        # Propagate 1 hop further from referenced component/GO to its child asset_fields
+        for dst_id, toks in list(incoming_tokens.items()):
+            for child_id, rel, _w in self.out_edges.get(dst_id, ()):
+                if rel == "contains":
+                    incoming_tokens[child_id].update(toks)
+        for nid, extra in incoming_tokens.items():
+            node = self.nodes.get(nid)
+            if node is not None and extra:
+                existing = set(node.tokens)
+                added = [t for t in sorted(extra) if t not in existing]
+                if added:
+                    node.tokens.extend(added)
+
     def _compute_idf(self) -> None:
+        if self.text_fixes:
+            self._expand_anchor_tokens()
         df: Counter[str] = Counter()
         total = max(len(self.nodes), 1)
         for node in self.nodes.values():
