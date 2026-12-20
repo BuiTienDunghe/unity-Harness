@@ -392,6 +392,10 @@ class UnityConfig:
     new_failure_note: bool = False
     # v5: a full test run where every visible test passes says so and asks to finish.
     pass_note: bool = False
+    # 2026-12-20 (phase0/runs/nlp-localize-2026-12-20): F4's text processing fixed: methods
+    # without an access modifier are indexed, "speed" is not stemmed to "spe", a float
+    # Min == Max pair is not flagged as an empty range, and equal scores are ordered by node id.
+    localize_text_fixes: bool = False
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -445,6 +449,7 @@ class UnityConfig:
             strict_checks=bool(value.get("strict_checks", False)),
             new_failure_note=bool(value.get("new_failure_note", False)),
             pass_note=bool(value.get("pass_note", False)),
+            localize_text_fixes=bool(value.get("localize_text_fixes", False)),
             gui=_flag(value.get("gui", False)),
         )
         for name in (

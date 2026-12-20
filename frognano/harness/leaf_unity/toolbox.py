@@ -103,6 +103,7 @@ class UnityToolbox:
         strict_checks: bool = False,
         new_failure_note: bool = False,
         pass_note: bool = False,
+        localize_text_fixes: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -124,6 +125,8 @@ class UnityToolbox:
         # v4 P1/P3/P4: checks of the project against itself under a failing test run
         # (consistency.py): findings shown, by kind, and the runs that showed any.
         self.consistency = bool(consistency)
+        # unity.localize_text_fixes: F4's graph fixes its text processing (code_asset_graph.py).
+        self.localize_text_fixes = bool(localize_text_fixes)
         self.checks: dict[str, int] = {}
         self.check_runs = 0
         self._model: consistency.ProjectModel | None = None
@@ -198,7 +201,10 @@ class UnityToolbox:
             return None
         try:
             self._graph = CodeAssetGraph(
-                project, open_scene=self.open_scene, shared_anomalies=self.consistency
+                project,
+                open_scene=self.open_scene,
+                shared_anomalies=self.consistency,
+                text_fixes=self.localize_text_fixes,
             )
         except Exception:  # noqa: BLE001
             logger.warning("Could not build CodeAssetGraph", exc_info=True)

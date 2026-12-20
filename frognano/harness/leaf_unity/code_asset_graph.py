@@ -23,6 +23,8 @@ action space unchanged):
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
 import math
 import re
@@ -371,9 +373,16 @@ _STEM_SYNONYMS = {
 }
 
 
+# unity.localize_text_fixes: set while a graph built with text_fixes indexes or ranks.
+_TEXT_FIXES: contextvars.ContextVar[bool] = contextvars.ContextVar("_TEXT_FIXES", default=False)
+
+
 def _stem(word: str) -> str:
     if word in _STEM_SYNONYMS:
         return _STEM_SYNONYMS[word]
+    if _TEXT_FIXES.get() and len(word) > 4 and word.endswith("eed"):
+        # "speed", "need", "seed": the "-ed" rule below would leave "spe", "ne", "se".
+        return word
     if len(word) > 5 and word.endswith("ies"):
         word = word[:-3] + "y"
     elif len(word) > 5 and word.endswith("ing"):
@@ -503,8 +512,13 @@ class CodeAssetGraph:
         open_scene: str | None = None,
         sqlite_path: Path | str = ":memory:",
         shared_anomalies: bool = False,
+        text_fixes: bool = False,
     ) -> None:
         self.project = Path(project)
+        # unity.localize_text_fixes (2026-12-20, phase0/runs/nlp-localize-2026-12-20): methods
+        # declared without an access modifier are indexed, "speed"-like words keep their "-eed",
+        # a float Min == Max pair is not an empty range, and ties are broken by node id.
+        self.text_fixes = bool(text_fixes)
         # v4 P1 (unity.consistency): an "anomaly" that most objects of the same name stem
         # share is the project's norm, not a fault; its score is dropped.
         self.shared_anomalies = bool(shared_anomalies)
@@ -534,10 +548,19 @@ class CodeAssetGraph:
         self._pending_asset_refs: list[tuple[str, str]] = []
         self.reachable_files: set[str] = set()
         self.idf: dict[str, float] = {}
-        self._build()
+        with self._text_mode():
+            self._build()
 
     def close(self) -> None:
         self.conn.close()
+
+    @contextlib.contextmanager
+    def _text_mode(self):
+        token = _TEXT_FIXES.set(self.text_fixes)
+        try:
+            yield
+        finally:
+            _TEXT_FIXES.reset(token)
 
     def _init_schema(self) -> None:
         self.conn.executescript("""
@@ -684,6 +707,8 @@ class CodeAssetGraph:
     def _index_csharp(self, path: Path) -> dict[str, Any]:
         rel = path.relative_to(self.project).as_posix()
         raw = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        if self.text_fixes:
+            raw = _add_missing_modifiers(raw)
         clean = _strip_cs_comments(raw)
         lines = clean.split("\n")
         raw_lines = raw.split("\n")
@@ -1423,6 +1448,13 @@ class CodeAssetGraph:
         score = 0.0
         reasons: list[str] = []
         val = fval.strip()
+        if self.text_fixes and "max" in fname.lower() and cs_type != "int":
+            # Random.Range(float, float) includes both ends: Min == Max is a fixed value.
+            twin = fname.replace("Maximum", "Minimum").replace("Max", "Min")
+            if twin != fname and twin in doc_fields:
+                hi, lo = _to_float(val), _to_float(doc_fields[twin])
+                if hi is not None and lo is not None and hi == lo:
+                    doc_fields = {k: v for k, v in doc_fields.items() if k != twin}
 
         # 1. Null serialized reference on a gameplay reference field
         if val == "{fileID: 0}" and (
@@ -1632,6 +1664,16 @@ class CodeAssetGraph:
         """
         if scope not in ("code", "all"):
             raise ValueError(f"scope must be 'code' or 'all', got {scope!r}")
+        with self._text_mode():
+            return self._localize(counterexamples, scope=scope, k=k)
+
+    def _localize(
+        self,
+        counterexamples: list[CounterexampleInput],
+        *,
+        scope: str,
+        k: int,
+    ) -> list[RankedLocation]:
         if not counterexamples or not self.nodes:
             return []
 
@@ -1724,7 +1766,15 @@ class CodeAssetGraph:
                 )
             )
 
-        scored.sort(key=lambda item: (-item[0], item[1].file, item[1].line or 0))
+        if self.text_fixes:
+            scored.sort(
+                # Scores equal up to float noise count as tied (9 decimals).
+                key=lambda item: (
+                    -round(item[0], 9), item[1].file, item[1].line or 0, item[1].node_id
+                )
+            )
+        else:
+            scored.sort(key=lambda item: (-item[0], item[1].file, item[1].line or 0))
         return _select_top_k([loc for _, loc in scored], scope=scope, k=k)
 
     def _linked_code_symbol(self, asset_nid: str) -> str | None:
@@ -2014,6 +2064,48 @@ def _select_top_k(
         if top_code is not None:
             selected = [*selected[: k - 1], top_code]
     return selected
+
+
+_CS_MODIFIERS = frozenset({
+    "public", "private", "protected", "internal", "static", "virtual", "override",
+    "abstract", "async", "new", "sealed", "extern", "unsafe", "partial", "readonly",
+    "const", "volatile",
+})
+_CS_STATEMENT_WORDS = frozenset({
+    "return", "if", "else", "while", "for", "foreach", "switch", "using", "yield",
+    "throw", "var", "case", "do", "lock", "await", "goto", "break", "continue", "base",
+    "this", "typeof", "sizeof", "default", "get", "set", "add", "remove", "catch", "try",
+    "finally", "checked", "unchecked", "fixed", "namespace", "class", "struct", "enum",
+    "interface", "delegate", "event", "operator", "implicit", "explicit", "out", "ref",
+    "in", "is", "as", "where", "nameof",
+})
+_MODLESS_DECL_RE = re.compile(
+    r"^(?P<ind>\s*)(?P<attr>(?:\[[^\]]+\]\s*)*)"
+    r"(?P<rest>(?P<first>[A-Za-z_][\w<>,.\[\]?]*)\s+(?:[A-Za-z_][\w<>,.\[\]?]*\s+)*"
+    r"[A-Za-z_]\w*\s*\([^)]*\)?\s*(?:\{.*)?)$"
+)
+
+
+def _add_missing_modifiers(source: str) -> str:
+    """Give each `Type Name (...)` declaration line without an access modifier (Unity's
+    `void Update ()`) a `private `, keeping every line in place, so the method regex sees it."""
+    out = []
+    for line in source.split("\n"):
+        m = _MODLESS_DECL_RE.match(line.rstrip("\r"))
+        if m:
+            first = m.group("first")
+            head = m.group("rest").split("(", 1)[0]
+            if (
+                first not in _CS_MODIFIERS
+                and first not in _CS_STATEMENT_WORDS
+                and "=" not in head
+                and not line.rstrip().endswith(";")
+                and not line.lstrip().startswith(("//", "/*", "*"))
+            ):
+                cut = len(m.group("ind")) + len(m.group("attr"))
+                line = m.group("ind") + m.group("attr") + "private " + line[cut:]
+        out.append(line)
+    return "\n".join(out)
 
 
 def _name_stem(name: str) -> str:
