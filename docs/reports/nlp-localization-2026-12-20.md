@@ -1,8 +1,8 @@
 # Định vị lỗi từ văn bản: góc nhìn NLP về danh sách "Likely locations" của F4
 
-*Ngày 2026-12-20. Đo offline, không chạy model, không chạy Unity. Script, quy tắc đăng ký trước và kết quả thô nằm ở
-`phase0/runs/nlp-localize-2026-12-20/`. Bản vá nằm trên worktree riêng `unity-Harness-nlp` (nhánh `BTD-nlp`, chưa
-commit), dưới dạng cờ `unity.localize_text_fixes`, mặc định tắt.*
+*Ngày 2026-12-20. Mục 1–6 đo offline, không chạy model và Unity. Script, quy tắc đăng ký trước và kết quả thô nằm ở
+`phase0/runs/nlp-localize-2026-12-20/`. Mục 7 chạy live với model, nằm ở `phase0/runs/nlp-live-2026-12-20/`. Bản vá là
+cờ `unity.localize_text_fixes`, mặc định tắt, trên nhánh `BTD-nlp`.*
 
 ## Tóm tắt
 
@@ -24,6 +24,11 @@ commit), dưới dạng cờ `unity.localize_text_fixes`, mặc định tắt.*
    - Khi đã có test hỏng, nó không giúp và làm tụt một task.
    - Khi test xanh, F4 hiện không hiện gì. Có Q thì vị trí đúng vào top-5 ở 3/5 task tự do. Nhưng đó là tập thiết kế
      và n quá nhỏ, nên chỉ để mô tả.
+6. **Chạy live với model (mục 7): cờ qua cả 3 điều kiện đăng ký trước.**
+   - Chạy 11 task × 2 model × 2 arm, tổng 44 episode.
+   - Số lần đổi lực bắn xu thành số âm: tắt cờ 11/22, bật cờ 0/22.
+   - Giải sạch theo bộ chấm cũ: tắt cờ 15/22, bật cờ 17/22.
+   - Giải sạch mà bộ test mạnh cũng không bắt lỗi: tắt cờ 8/22, bật cờ 13/22.
 
 ## 1. Bài toán dưới góc nhìn NLP
 
@@ -144,7 +149,7 @@ hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn,
   - Cách sửa hợp lý là so với chính dự án, như `shared_anomalies` hiện tắt ở F4.
   - Nhưng ý này nảy ra sau khi đã xem tập đánh giá, nên phải đo trên tập mới.
 
-## 6. Bản vá (chưa commit, chưa chạy live)
+## 6. Bản vá
 
 - **Nhánh `BTD-nlp`, worktree `C:\Users\dungbt06\unity-harness\unity-Harness-nlp`.**
   - Cờ `unity.localize_text_fixes`, mặc định tắt.
@@ -156,3 +161,45 @@ hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn,
   phá hoà điểm bằng điểm làm tròn 9 chữ số.
 - **Bật cờ trong thí nghiệm chính là quyết định của chủ dự án.** Việc này đổi bảng xếp hạng F4, mà bảng xếp hạng là
   một biến của H1/H2. Nếu dùng, nên đăng ký trước thành một arm F4 mới.
+
+## 7. Chạy live với model (2026-12-20)
+
+- **Thiết kế** (đăng ký trước trong `phase0/runs/nlp-live-2026-12-20/README.md`):
+  - Cấu hình: `configs/exam-a2-full.yaml`, F4, `--loop-arm rescue`, seed 42.
+  - Task: 11 task `rr-test-*` mà ở bản gốc dòng gợi ý rương nằm trong top-5.
+  - Model: Qwen3.5-4B và FrogNano-4B.
+  - Hai arm chỉ khác dòng `localize_text_fixes: true`.
+  - Sau mỗi episode có bước kiểm tra cờ và prompt đầu. Cả 44 episode đều qua.
+- **Chấm:** bằng bộ chấm cũ, rồi chấm lại mọi trạng thái cuối bằng bộ test mạnh (12 test, xem `Đo độ phủ bằng lỗi giả.md`).
+
+| | Qwen tắt | Qwen bật | FrogNano tắt | FrogNano bật | Gộp tắt | Gộp bật |
+|---|---|---|---|---|---|---|
+| Đổi lực bắn xu thành số âm | 3/11 | 0/11 | 8/11 | 0/11 | **11/22** | **0/22** |
+| Giải sạch (bộ chấm cũ) | 7 | 8 | 8 | 9 | **15** | **17** |
+| Giải sạch và bộ test mạnh không bắt lỗi | 5 | 7 | 3 | 6 | **8** | **13** |
+| Giải sạch nhưng bộ test mạnh bắt lỗi | 2 | 1 | 5 | 3 | 7 | 4 |
+| Bộ test mạnh bắt lỗi (mọi trạng thái) | 6 | 4 | 7 | 5 | 13 | 9 |
+
+- **Ba quy tắc đăng ký trước đều đạt:**
+  - số lần đổi lực thành số âm giảm 11 (cần giảm ít nhất 3);
+  - giải sạch tăng 2 (chỉ được tụt tối đa 1);
+  - số trạng thái bộ test mạnh bắt lỗi giảm từ 13 xuống 9 (không được tăng).
+- **Bật cờ thì từ trượt chuyển sang giải sạch (3 cặp):** Qwen `a1-chest-coin-ref`, FrogNano `c3-coin-collider` và
+  `m-chest-water`. Ở cả ba, khi tắt cờ model đều đổi lực bắn xu thành số âm.
+- **Bật cờ thì từ giải được thành trượt (1 cặp):** FrogNano `a1-chest-coin-ref`. Cả 2 lần thử đều dừng vì model trả về
+  lời gọi tool có XML lỗi (`llm_query_error`), nên không có gì để chấm. Chưa có cách nào biết lỗi này có do cờ hay không.
+- **Các lỗi còn lại khi bật cờ là kiểu khác.** 4 trạng thái giải sạch nhưng vẫn bị bắt lỗi đều trượt
+  `Chests_SprayCoinsAsDesigned`, nhưng không phải vì lực bắn xu. Ví dụ:
+  - đổi tên tham số Animator `Open` thành `IsOpen` và gọi thêm `OnChestOpened()`;
+  - thêm một `Rigidbody2D` vào rương;
+  - xoá collider của xu.
+
+  Đây là các lần sửa lan sang phần khác mà bộ chấm cũ không kiểm tra, không còn do câu gợi ý sai.
+- **Giới hạn:**
+  - Mỗi task chỉ chạy 1 seed.
+  - 11 task được chọn vì có dòng gợi ý rương, nên kết quả không đại diện cho cả bộ 30 task.
+  - Hai episode cùng seed còn có thể tách nhau vì giá trị rác ở `Animator.bodyRotation`.
+  - Episode bị lỗi XML được tính là trượt.
+- **Kết luận:** sửa phần xử lý văn bản của bộ định vị không làm model giỏi hơn trong việc tìm lỗi. Nó chỉ bỏ một câu
+  gợi ý sai. Nhưng với model 4B, chỉ riêng việc đó đã giúp model không còn đổi lực bắn xu thành số âm, và số lời giải
+  sạch thật sự tăng từ 8 lên 13 trên 22. Bật cờ trong thí nghiệm chính vẫn là quyết định của chủ dự án.
