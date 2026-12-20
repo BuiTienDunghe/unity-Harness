@@ -1,0 +1,904 @@
+{
+  "summary": {
+    "old_f4": {
+      "n": 42,
+      "file_hit1": 17,
+      "file_hit5": 30,
+      "fine_hit5": 20,
+      "chest_false_hint": 0,
+      "coin_dup_false_hint": 0
+    },
+    "new_f4": {
+      "n": 42,
+      "file_hit1": 23,
+      "file_hit5": 32,
+      "fine_hit5": 23,
+      "chest_false_hint": 0,
+      "coin_dup_false_hint": 0
+    }
+  },
+  "tasks": [
+    {
+      "task": "rr-dev-a2-chest-narrow",
+      "split": "dev",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_6.prefab::m_MaximumCoins"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_6.prefab::m_MaximumCoins"
+      }
+    },
+    {
+      "task": "rr-dev-a2-generate-range",
+      "split": "dev",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      }
+    },
+    {
+      "task": "rr-dev-a2-jump-prefab",
+      "split": "dev",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.Jump"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.Jump"
+      }
+    },
+    {
+      "task": "rr-dev-a3-jump-override",
+      "split": "dev",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_JumpStrength"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_JumpStrength"
+      }
+    },
+    {
+      "task": "rr-dev-a3-max-override",
+      "split": "dev",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_MaxRunSpeed"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_MaxRunSpeed"
+      }
+    },
+    {
+      "task": "rr-dev-a3-run-override",
+      "split": "dev",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_RunSpeed"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_RunSpeed"
+      }
+    },
+    {
+      "task": "rr-dev-c1-air-jump",
+      "split": "dev",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      }
+    },
+    {
+      "task": "rr-dev-c1-no-jump",
+      "split": "dev",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.Jump"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.Jump"
+      }
+    },
+    {
+      "task": "rr-dev-c1-spike-normal",
+      "split": "dev",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Spike.cs::Spike.Kill"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Spike.cs::Spike.OnCollisionStay2D"
+      }
+    },
+    {
+      "task": "rr-dev-c2-chest-range",
+      "split": "dev",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_RandomForceYMaximum"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Chest.cs::Chest.OnChestOpened"
+      }
+    },
+    {
+      "task": "rr-dev-c2-fall-threshold",
+      "split": "dev",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Generation Settings.asset::m_LevelLength"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Generation Settings.asset::m_LevelLength"
+      }
+    },
+    {
+      "task": "rr-dev-c2-generate-range",
+      "split": "dev",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      }
+    },
+    {
+      "task": "rr-test-a1-chest-coin-ref",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_CoinRigidbody2D"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_CoinRigidbody2D"
+      }
+    },
+    {
+      "task": "rr-test-a1-coin-extra-collider",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Coin.cs::Coin.Collect"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_8.prefab::"
+      }
+    },
+    {
+      "task": "rr-test-a1-groundcheck-ref",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_TargetTexture"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scenes/Play.unity::m_TargetTexture"
+      }
+    },
+    {
+      "task": "rr-test-a1-saw-collider",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_10.prefab::targetRotation"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_10.prefab::targetRotation"
+      }
+    },
+    {
+      "task": "rr-test-a1-spike-collider",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Spike.cs::Spike.Kill"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Spike.cs::Spike.OnCollisionStay2D"
+      }
+    },
+    {
+      "task": "rr-test-a4-chest-trigger",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_RandomForceYMaximum"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_6.prefab::m_UseOnTriggerEnter2D"
+      }
+    },
+    {
+      "task": "rr-test-a4-coin-disabled",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_11.prefab::m_Enabled"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_11.prefab::m_Enabled"
+      }
+    },
+    {
+      "task": "rr-test-a4-generation-list",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      }
+    },
+    {
+      "task": "rr-test-a4-saw-disabled",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_8.prefab::m_Enabled"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_8.prefab::m_Enabled"
+      }
+    },
+    {
+      "task": "rr-test-a4-saw-inactive",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      }
+    },
+    {
+      "task": "rr-test-a4-start-coin-flag",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::m_UseOnTriggerEnter2D"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::m_UseOnTriggerEnter2D"
+      }
+    },
+    {
+      "task": "rr-test-a4-water-trigger",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Water.cs::Water.Kill"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Water.cs::Water.OnTriggerEnter2D"
+      }
+    },
+    {
+      "task": "rr-test-a5-chest-event",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_RandomForceYMaximum"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Chest.cs::Chest.OnChestOpened"
+      }
+    },
+    {
+      "task": "rr-test-a5-ground-tag",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.Update"
+      }
+    },
+    {
+      "task": "rr-test-c3-coin-collider",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Coin.cs::Coin.Collect"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Coin.cs::Coin.Collect"
+      }
+    },
+    {
+      "task": "rr-test-c3-mace-cleanup",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      }
+    },
+    {
+      "task": "rr-test-c3-reset-dead",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      }
+    },
+    {
+      "task": "rr-test-c3-reset-event",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      }
+    },
+    {
+      "task": "rr-test-c3-saw-kill",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_10.prefab::targetRotation"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Enemies/Mace.cs::Mace.OnCollisionEnter2D"
+      }
+    },
+    {
+      "task": "rr-test-c3-score-event",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/SaveGameFree/Examples/Save Custom/ExampleSaveCustom.cs::ExampleSaveCustom.Load"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/GameManager.cs::GameManager.DeathCrt"
+      }
+    },
+    {
+      "task": "rr-test-c3-terrain-reset",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      }
+    },
+    {
+      "task": "rr-test-c3-water-die",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      }
+    },
+    {
+      "task": "rr-test-c4-chest-ignore",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_RandomForceYMaximum"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Chest.cs::Chest.OnChestOpened"
+      }
+    },
+    {
+      "task": "rr-test-c4-end-delay",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/UI/UIScreen/EndScreen.cs::EndScreen.Start"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/GameManager.cs::GameManager.DeathCrt"
+      }
+    },
+    {
+      "task": "rr-test-cc-chest-param",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_RandomForceYMaximum"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Collectables/Chest.cs::Chest.OnChestOpened"
+      }
+    },
+    {
+      "task": "rr-test-cc-ground-layer",
+      "split": "test",
+      "kind": "code",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.EmitRunParticle"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": false,
+        "fine_hit@5": false,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs::RedCharacter.Update"
+      }
+    },
+    {
+      "task": "rr-test-m-chest-water",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_CoinRigidbody2D"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_14.prefab::m_CoinRigidbody2D"
+      }
+    },
+    {
+      "task": "rr-test-m-list-saw",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      },
+      "new_f4": {
+        "file_hit@1": false,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs::TerrainGenerator.Generate"
+      }
+    },
+    {
+      "task": "rr-test-m-saw-coin",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_8.prefab::m_UseOnTriggerEnter2D"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Middle_8.prefab::m_UseOnTriggerEnter2D"
+      }
+    },
+    {
+      "task": "rr-test-m-start-water-coin",
+      "split": "test",
+      "kind": "asset",
+      "old_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      },
+      "new_f4": {
+        "file_hit@1": true,
+        "file_hit@5": true,
+        "fine_hit@5": true,
+        "chest_false": false,
+        "coin_dup_false": false,
+        "top1": "Assets/Prefabs/Blocks/Start.prefab::"
+      }
+    }
+  ]
+}
