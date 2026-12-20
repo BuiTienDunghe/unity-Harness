@@ -19,6 +19,23 @@
 - Trên **15 bài held-out mù hoàn toàn mới** ([v5-heldout-exam-results-2026-12-15.md](docs/reports/v5-heldout-exam-results-2026-12-15.md)), `V5` giữ vững **27/30 (90,0%) giải sạch** (không overfit, **100%** trên 5 bài scene override `A2/A3`) và **giảm 50%–52,5% số bước trung vị** so với `A2`.
 - Giữ nguyên cố định **7 công cụ** (`Read`, `Write`, `Edit`, `Glob`, `Bash` + 2 công cụ Unity MCP / `run_tests`), không fine-tune lại trọng số model.
 
+### Cập nhật cải tiến NLP/IR & Quản lý ngữ cảnh trên nhánh `LTD` (20/12/2026)
+
+Nhánh `LTD` hợp nhất toàn bộ `BTD` (`v4`/`v5`, `V5-Heldout`, Demo Studio, `mutation_coverage`) và `BTD-nlp` (`unity.localize_text_fixes`), đồng thời bổ sung 3 cải tiến trọng tâm môn NLP: **Anchor-Text Graph Token Expansion** (`_expand_anchor_tokens`), **loại trừ mồi sai `duplicate BoxCollider2D`** khi script trên cùng object tham chiếu cả 2 collider, và **Context Management an toàn KV Prefix Cache (`ContextManager` + `ToolLoopGuard`)**.
+
+1. **Đo offline trên toàn bộ 42 task `RedRunner` (`Old F4` vs `New F4`)** — [btd-nlp-42task-offline-check.json](docs/reports/btd-nlp-42task-offline-check.json):
+
+| Chỉ số (42 tasks: 12 `dev` + 30 `test`) | `Old F4` (`text_fixes=False`) | `New F4` (`text_fixes=True` + `44b5d34`) | Chênh lệch |
+|---|---:|---:|---:|
+| **`file_hit@1`** | `17/42` (`40,5%`) | **`23/42` (`54,8%`)** | **`+6` tasks (`+14,3%`)** |
+| **`file_hit@5`** | `30/42` (`71,4%`) | **`32/42` (`76,2%`)** | **`+2` tasks (`+4,8%`)** |
+| **`fine_hit@5`** | `20/42` (`47,6%`) | **`23/42` (`54,8%`)** | **`+3` tasks (`+7,2%`)** |
+| **Mồi sai `duplicate BoxCollider2D` (`Coin Rigidbody2D.prefab`)** | `1` node anomaly | **`0`** | Loại bỏ hoàn toàn |
+
+2. **Đo online trên Colab Pro (không gắn Unity Editor PlayMode; kiểm chứng động lực token & hành vi model):**
+   - **Pilot Context Management trên NVIDIA L4** (`Qwen/Qwen3.5-4B` BF16, 4 task `dev` × 12 lượt, chi phí `0,83 CU`, [nlp-online-pilot-l4.json](docs/reports/nlp-online-pilot-l4.json)): `ContextManager` + `ToolLoopGuard` giảm **`-33,3%` tổng prompt tokens** (`85.709 → 57.209`), giảm **`-41,5%` đỉnh context** (`13.075 → 7.644`), bắt trúng `2` ca lặp `Glob` thực tế; ghi nhận tăng `re-read rate` từ `44,7% → 58,4%` ở `W=4` (preset [configs/redrunner-nlp-ablation.yaml](configs/redrunner-nlp-ablation.yaml) đã nâng mặc định lên `W=6`).
+   - **Kiểm chứng live `Old F4` vs `New F4` trên Tesla T4** (`Ollama qwen3.5:4b`, 5 task trọng điểm × 8 lượt, chi phí `0,69 CU`, [btd-nlp-live-verify-t4.json](docs/reports/btd-nlp-live-verify-t4.json)): tổng prompt tokens giảm **`-14,8%`** (`85.241 → 72.638`), thời gian chạy trung bình giảm từ **`91,9s → 28,7s/episode`** (`3,2×`), `0/5` ca sửa nhầm `Chest`/`Coin Rigidbody2D` và `0/5` báo giả `ToolLoopGuard`.
+
 ### Khởi chạy Real-Time Demo Studio (3 chế độ + Video TRƯỚC ↔ SAU)
 
 ```powershell
