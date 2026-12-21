@@ -223,10 +223,14 @@ class CompensationNote:
         match = _PASSED.search(observation or "")
         if not match or match.group(2) != match.group(3) or match.group(3) == "0":
             return ""
-        self.done = True
         self.stats["checked"] = True
         current = {rel: self._read(path) for rel, path in self._files().items()}
-        return self.note(self.originals, {k: v for k, v in current.items() if v is not None})
+        text = self.note(self.originals, {k: v for k, v in current.items() if v is not None})
+        # Done at the first green run with a big change (an early green run of a mode with
+        # nothing changed yet must not switch the note off).
+        if self.stats["big_changes"]:
+            self.done = True
+        return text
 
     def _label(self, kind: str) -> str:
         if kind.startswith("MonoBehaviour:"):

@@ -277,6 +277,7 @@ def test_compensation_names_the_outlier_next_to_a_big_change(tmp_path):
     project = _runner_project(tmp_path)
     note = CompensationNote(project)
     note.snapshot()
+    assert note.after_run({"mode": "EditMode"}, _GREEN) == ""  # nothing changed yet: still armed
     _set_jump(project, "20")
     assert note.after_run({"mode": "PlayMode", "test_names": ["Jump"]}, _GREEN) == ""
     assert note.after_run({"mode": "PlayMode"}, "PlayMode tests: 13/14 passed, 1 failed.") == ""
