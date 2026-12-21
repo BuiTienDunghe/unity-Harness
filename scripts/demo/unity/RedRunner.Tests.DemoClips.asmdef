@@ -1,0 +1,24 @@
+{
+    "name": "RedRunner.Tests.DemoClips",
+    "rootNamespace": "RedRunner.Tests.DemoClips",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "RedRunner",
+        "RedRunner.TestKit",
+        "UnityStandardAssets.CrossPlatformInput"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

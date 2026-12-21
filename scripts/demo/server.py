@@ -21,12 +21,14 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from scripts.demo.clip_files import LIBRARY_DIR as CLIP_LIBRARY_DIR
+from scripts.demo.clip_files import library_index, safe_join, send_file
 from scripts.demo.live_runner import LiveAgentRunner
 from scripts.demo.replay_runner import SNAPSHOT_DIR, GuidedReplayRunner
 from scripts.demo.trajectory_loader import (
@@ -189,33 +191,26 @@ def make_handler(state: DemoState):
                 )
                 return
 
-            if parsed.path.startswith("/api/clip/"):
-                parts = [p for p in parsed.path[len("/api/clip/"):].split("/") if p]
-                if len(parts) not in (2, 3) or any(".." in p or "\\" in p for p in parts):
+            if parsed.path.startswith("/api/clip/") or parsed.path.startswith("/api/faultlib/"):
+                # Fault videos (.mp4/.webm with byte ranges), stills and manifests: clips of this
+                # session under SNAPSHOT_DIR, or the offline library of make_fault_clips.
+                lib = parsed.path.startswith("/api/faultlib/")
+                prefix = "/api/faultlib/" if lib else "/api/clip/"
+                parts = [unquote(p) for p in parsed.path[len(prefix):].split("/") if p]
+                clip_file = safe_join(CLIP_LIBRARY_DIR if lib else SNAPSHOT_DIR, parts)
+                if clip_file is None or len(parts) > 5:
                     self.send_error(HTTPStatus.NOT_FOUND)
                     return
-                clip_file = SNAPSHOT_DIR.joinpath(*parts).resolve()
                 try:
-                    clip_file.relative_to(SNAPSHOT_DIR.resolve())
-                except ValueError:
-                    self.send_error(HTTPStatus.FORBIDDEN)
-                    return
-                if not clip_file.is_file():
-                    self.send_error(HTTPStatus.NOT_FOUND)
-                    return
-                ext = clip_file.suffix.lower()
-                ctype = (
-                    "image/jpeg"
-                    if ext in (".jpg", ".jpeg")
-                    else ("image/png" if ext == ".png" else "application/json; charset=utf-8")
-                )
-                data = clip_file.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", ctype)
-                self.send_header("Content-Length", str(len(data)))
-                self.send_header("Cache-Control", "public, max-age=3600")
-                self.end_headers()
-                self.wfile.write(data)
+                    send_file(self, clip_file)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
+
+            if parsed.path == "/api/faultlib":
+                qs = parse_qs(parsed.query)
+                task_id = (qs.get("task") or [""])[0]
+                self._send_json(library_index(task_id) or {"faults": []})
                 return
 
             if parsed.path.startswith("/api/snapshot/"):

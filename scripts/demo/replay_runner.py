@@ -4,12 +4,13 @@ Emits real-time events for:
   - 7-stage live pipeline flow (unity -> pretest -> diagnose -> llm -> patch -> verify -> done)
   - Real-time code/asset diffs (`code_change`) on every mutating tool call
   - Real-time PlayMode test checklist (`test_matrix`) flipping RED -> GREEN
-  - Best-effort Unity Editor GUI window screenshots (`snapshot`: before / after)
+  - One real before/after video per fault (`fault_info`, `fault_clip`): see fault_clips.py
   - Full Before/After summary (`before_after`) + keeps Unity Editor open for inspection
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import tempfile
@@ -21,15 +22,7 @@ from typing import Any, Callable
 from frognano.config import UnityConfig
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.unity.session import UnitySession
-from scripts.demo.snapshot import (
-    capture_unity_camera_fallback,
-    clear_clip_target,
-    extract_focus_from_pretest,
-    format_game_caption,
-    install_game_capture_hook,
-    read_all_clip_manifests,
-    set_clip_target,
-)
+from scripts.demo import fault_clips
 from scripts.demo.trajectory_loader import (
     DEFAULT_EX_ROOT,
     DEFAULT_TASKS_DIR,
@@ -292,6 +285,15 @@ def _recorded_after_summary(ep: dict[str, Any]) -> str:
     return f"Theo log: {visible}; {graded}; {ep.get('n_steps')} bước."
 
 
+def _final_message(ep: dict[str, Any]) -> str:
+    """The model's own closing summary from the trajectory file (shown as an unverified claim)."""
+    try:
+        raw = json.loads(Path(ep.get("trajectory_path") or "").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return fault_clips.model_claim(raw)
+
+
 def _local_mcp_package_url(library_seed: Path) -> str | None:
     """Prefer the already-cached MCP package on disk so GUI startup never hits GitHub TLS."""
     seed_dir = Path(str(library_seed).replace("{project}", "redrunner"))
@@ -370,9 +372,7 @@ class GuidedReplayRunner:
 
         expected = load_task_expected(self.task_id, tasks_dir=self.tasks_dir)
         target_tests = _visible_failing_test_names(ep.get("pretest_text") or "")
-        focus_block, focus_object = extract_focus_from_pretest(ep.get("pretest_text") or "")
         short_test_labels = [t.rsplit(".", 1)[-1] for t in target_tests]
-        video_tests_csv = ",".join(short_test_labels[:3])
         badge = f"REPLAY OF VERIFIED RUN ({self.arm_key.upper()})"
         run_tag = f"{self.task_id}-{int(time.time())}"
 
@@ -397,6 +397,8 @@ class GuidedReplayRunner:
 
         session: UnitySession | None = None
         toolbox: UnityToolbox | None = None
+        scenes: list[dict[str, Any]] = []
+        clip_id = f"{run_tag}-faults"
 
         try:
             # --- ACT 1: Reproduce bug ---
@@ -446,31 +448,46 @@ class GuidedReplayRunner:
                     {"action": "load", "path": "Assets/Scenes/Play.unity"},
                     timeout=cfg.tool_timeout_sec,
                 )
-                # Install demo-only pure-Unity Camera RenderTexture video recorder (never captures desktop)
-                if install_game_capture_hook(session.workspace):
-                    self._pipe("unity", "Cài Camera Video Recorder để quay trực tiếp trong game RedRunner…")
-                    session.call(
-                        "refresh_unity",
-                        {
-                            "mode": "force",
-                            "scope": "scripts",
-                            "compile": "request",
-                            "wait_for_ready": True,
-                        },
-                        timeout=120.0,
+                # One before/after video per fault: scenes from the real diff of this replay
+                # (its successful Edit/Write calls applied to copies) and the task metadata.
+                try:
+                    fixed = fault_clips.predict_fixed_files(
+                        session.workspace,
+                        ep["steps"],
+                        succeeded=succeeded_in_run,
+                        apply_edit=_apply_edit_to_workspace,
+                        apply_write=_apply_write_to_workspace,
                     )
+                    scenes = fault_clips.scenes_for_session(
+                        session.workspace, expected, fixed_files=fixed, pretest_text=ep.get("pretest_text") or ""
+                    )
+                    if scenes:
+                        self._pipe("unity", f"Cài bộ quay video theo từng lỗi ({len(scenes)} lỗi)…")
+                        fault_clips.install_in_session(session)
+                        self.emit(
+                            fault_clips.fault_info_event(
+                                self.task_id,
+                                scenes,
+                                expected,
+                                after_source=f"bản sửa của {ep['arm_label']} (phát lại các lệnh sửa trong log)",
+                                claim=_final_message(ep),
+                            )
+                        )
+                        self._pipe("pretest", f"Quay video TRƯỚC khi sửa cho {len(scenes)} lỗi (mỗi lỗi ~7 s)…")
+                        fault_clips.record_phase(
+                            session, toolbox, scenes, "before", clip_id, self.emit, snapshot_dir=SNAPSHOT_DIR
+                        )
+                except Exception:  # noqa: BLE001 - the videos are best-effort; the replay goes on
+                    logger.warning("Fault video recording (before) failed", exc_info=True)
+                    scenes = []
                 self._pipe(
                     "pretest",
-                    f"Chạy PlayMode test đích ({', '.join(short_test_labels) or '14 visible'}) & quay video lỗi ĐỎ…",
+                    f"Chạy PlayMode test đích ({', '.join(short_test_labels) or '14 visible'}) thật trên Unity…",
                 )
-                before_clip_id = f"{run_tag}-before"
-                before_dir = SNAPSHOT_DIR / before_clip_id
-                set_clip_target(session.workspace, before_dir, focus_block, focus_object, video_tests_csv)
                 test_args: dict[str, Any] = {"mode": "PlayMode"}
                 if target_tests:
                     test_args["test_names"] = target_tests
                 act1_obs = toolbox.execute("run_tests", test_args)
-                clear_clip_target(session.workspace)
                 self.emit(
                     {
                         "type": "live_test",
@@ -479,27 +496,11 @@ class GuidedReplayRunner:
                         "observation": act1_obs,
                     }
                 )
-                # Pure in-game RedRunner video clip(s) — 1 clean continuous clip per scene
-                before_scenes = read_all_clip_manifests(before_dir, short_test_labels)
-                if not before_scenes:
-                    fb = capture_unity_camera_fallback(session, before_dir)
-                    if fb is not None:
-                        before_scenes = [("", fb)]
-                for scene_name, manifest in before_scenes:
-                    base_url = f"/api/clip/{before_clip_id}/{scene_name}" if scene_name else f"/api/clip/{before_clip_id}"
-                    self.emit(
-                        {
-                            "type": "video_clip",
-                            "phase": "before",
-                            "scene_id": scene_name or manifest.get("test") or "scene",
-                            "clip_id": before_clip_id,
-                            "base_url": base_url,
-                            "manifest": manifest,
-                            "caption": format_game_caption("before", manifest),
-                        }
-                    )
             else:
                 self._pipe("pretest", "Đọc kết quả Pretest từ log đã kiểm chứng…")
+                # No Editor: show the per-fault videos recorded offline for this task, if any.
+                for ev in fault_clips.library_events(self.task_id):
+                    self.emit(ev)
 
             if ep["has_pretest"]:
                 self._pipe("diagnose", "Chạy đồ thị Code–Asset (F4) & Kiểm tra nhất quán (v4/v5)…")
@@ -630,14 +631,10 @@ class GuidedReplayRunner:
                     "verify",
                     f"Chạy lại PlayMode test đích ({', '.join(short_test_labels) or '14 visible'}) thật trên Unity GUI…",
                 )
-                after_clip_id = f"{run_tag}-after"
-                after_dir = SNAPSHOT_DIR / after_clip_id
-                set_clip_target(session.workspace, after_dir, focus_block, focus_object, video_tests_csv)
                 test_args = {"mode": "PlayMode"}
                 if target_tests:
                     test_args["test_names"] = target_tests
                 act3_obs = toolbox.execute("run_tests", test_args)
-                clear_clip_target(session.workspace)
                 self.emit(
                     {
                         "type": "live_test",
@@ -646,24 +643,14 @@ class GuidedReplayRunner:
                         "observation": act3_obs,
                     }
                 )
-                after_scenes = read_all_clip_manifests(after_dir, short_test_labels)
-                if not after_scenes:
-                    fb = capture_unity_camera_fallback(session, after_dir)
-                    if fb is not None:
-                        after_scenes = [("", fb)]
-                for scene_name, manifest in after_scenes:
-                    base_url = f"/api/clip/{after_clip_id}/{scene_name}" if scene_name else f"/api/clip/{after_clip_id}"
-                    self.emit(
-                        {
-                            "type": "video_clip",
-                            "phase": "after",
-                            "scene_id": scene_name or manifest.get("test") or "scene",
-                            "clip_id": after_clip_id,
-                            "base_url": base_url,
-                            "manifest": manifest,
-                            "caption": format_game_caption("after", manifest),
-                        }
-                    )
+                if scenes:
+                    self._pipe("verify", f"Quay video SAU khi sửa cho {len(scenes)} lỗi, cùng góc camera…")
+                    try:
+                        fault_clips.record_phase(
+                            session, toolbox, scenes, "after", clip_id, self.emit, snapshot_dir=SNAPSHOT_DIR
+                        )
+                    except Exception:  # noqa: BLE001
+                        logger.warning("Fault video recording (after) failed", exc_info=True)
 
             self._pipe(
                 "done",

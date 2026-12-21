@@ -262,6 +262,17 @@
   .video-bar input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--accent); }
   .video-bar select { width: auto; padding: 4px 8px; font-size: 11.5px; }
   .video-bar button { padding: 5px 10px; font-size: 11.5px; }
+  /* One before/after video pair per fault */
+  .fault-card { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; background: var(--panel-2); }
+  .fault-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 12.5px; }
+  .fault-label { font-weight: 800; color: var(--accent); }
+  .fault-where { font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+  .fault-rule { font-size: 12px; color: var(--muted); margin: 3px 0 6px; }
+  .fault-video { width: 100%; aspect-ratio: 16 / 9; border-radius: 7px; border: 1px solid var(--border); background: #0d1522; display: block; margin-top: 6px; }
+  .fault-verdict { margin-top: 5px; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+  .fault-verdict.ok { background: rgba(46,160,67,0.18); color: #7ee787; }
+  .fault-verdict.bad { background: rgba(218,54,51,0.18); color: #ffa198; }
+  .fault-note { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 
   /* In-page Image Lightbox Modal */
   .lightbox {
@@ -648,6 +659,7 @@ function resetSessionState() {
     snapBeforeCaption: "", snapAfterCaption: "",
     clipBefore: null, clipAfter: null,
     scenes: {}, activeScene: "",
+    faults: {}, faultOrder: [], faultInfo: null,
     crossArm: [], expected: null,
     reward: null, clean: null, finished: false, rawLogs: []
   };
@@ -832,8 +844,10 @@ function renderGameAndTestsPane() {
       </div>
     </div>`;
 
-  // Unity In-Game Camera RenderTexture Video Player (Before RED <-> After GREEN)
-  if (sess.clipBefore || sess.clipAfter) {
+  // One real video pair per fault (fault_info / fault_clip events); the old frame player stays as a fallback
+  if (sess.faultOrder && sess.faultOrder.length) {
+    renderFaultVideos();
+  } else if (sess.clipBefore || sess.clipAfter) {
     renderVideoPlayer();
   } else if (sess.snapBefore || sess.snapAfter) {
     $("snapBox").classList.remove("hidden");
@@ -1229,6 +1243,17 @@ function handleEvent(ev) {
     </div>`);
     renderGameAndTestsPane();
     $("leftPaneBody").scrollTop = $("leftPaneBody").scrollHeight;
+  } else if (ev.type === "fault_info") {
+    sess.faultInfo = ev;
+    for (const f of ev.faults || []) {
+      if (!sess.faults[f.id]) { sess.faults[f.id] = { meta: f, before: null, after: null }; sess.faultOrder.push(f.id); }
+      else sess.faults[f.id].meta = f;
+    }
+    renderGameAndTestsPane();
+  } else if (ev.type === "fault_clip") {
+    if (!sess.faults[ev.fault_id]) { sess.faults[ev.fault_id] = { meta: ev.fault || { id: ev.fault_id }, before: null, after: null }; sess.faultOrder.push(ev.fault_id); }
+    sess.faults[ev.fault_id][ev.phase] = { base_url: ev.base_url, manifest: ev.manifest || {} };
+    renderGameAndTestsPane();
   } else if (ev.type === "video_clip") {
     const clip = {
       phase: ev.phase,
@@ -1681,6 +1706,73 @@ window.exportBeforeAfterWebm = async function() {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = "⬇ Tải video .webm"; }
   }
+};
+
+// --- One before/after video pair per fault ---
+function faultClipHtml(clip, phase) {
+  if (!clip) {
+    return `<div style="color:var(--muted); font-size:12px; padding:24px 0; text-align:center;">${phase === "before" ? "Đang quay video trước khi sửa…" : "Đang chờ quay video sau khi sửa…"}</div>`;
+  }
+  const m = clip.manifest || {};
+  if (!m.video) {
+    const still = (m.stills || [])[0];
+    return `${still ? `<img class="snap-img" src="${clip.base_url}/${esc(still)}" />` : ""}
+      <div class="fault-note">Không quay được video${m.error ? ": " + esc(m.error) : ""}.</div>`;
+  }
+  const verdict = m.verdict ? `<div class="fault-verdict ${m.ok ? "ok" : "bad"}">${esc(m.verdict)}</div>` : "";
+  const facts = [];
+  if (typeof m.duration === "number") facts.push(`${m.duration.toFixed(1)} s`);
+  if (m.dead_at >= 0) facts.push(`chết ở giây ${Number(m.dead_at).toFixed(1)}`);
+  else if (m.scenario === "object" || m.scenario === "fall") facts.push("không chết");
+  if (m.coins_end > m.coins_start) facts.push(`xu ${m.coins_start} → ${m.coins_end}`);
+  if (m.chest_drops >= 0) facts.push(`rương rơi ${m.chest_drops} xu`);
+  if (typeof m.rise1 === "number") facts.push(`nhảy cao ${m.rise1.toFixed(2)}`);
+  if (m.check === "no_air_jump" && typeof m.rise2 === "number") facts.push(`bấm nhảy lần 2 giữa không trung: lên thêm tới ${m.rise2.toFixed(2)}`);
+  if (m.end_screen_frames >= 0) facts.push(`màn hình kết thúc mở sau ${(m.end_screen_frames * 0.02).toFixed(2)} s`);
+  if (m.scenario === "restart") facts.push(m.restart_alive ? "sau khi chơi lại: sống" : "sau khi chơi lại: vẫn chết");
+  if (Array.isArray(m.missing_blocks) && m.scenario === "terrain") facts.push(m.missing_blocks.length ? `thiếu khối ${m.missing_blocks.join(", ")}` : "đủ các loại khối");
+  if (m.error) facts.push("lỗi khi quay: " + m.error);
+  return `<video class="fault-video" data-phase="${phase}" src="${clip.base_url}/${esc(m.video)}" controls muted loop playsinline preload="auto"></video>
+    ${verdict}<div class="fault-note">Đo trong game: ${esc(facts.join(" · ") || "—")}</div>`;
+}
+
+function renderFaultVideos() {
+  const box = $("snapBox");
+  box.classList.remove("hidden");
+  const info = sess.faultInfo || {};
+  const head = `
+    <div style="padding:10px 12px; border-radius:8px; background:rgba(88,166,255,0.09); border:1px solid rgba(88,166,255,0.3); margin-bottom:8px; font-size:12.5px;">
+      <div style="font-weight:700; color:var(--accent);">Mỗi lỗi một cặp video: TRƯỚC khi sửa ↔ SAU khi sửa (${sess.faultOrder.length} lỗi)</div>
+      ${info.symptom ? `<div style="margin-top:3px;"><b>Triệu chứng (mô tả của task):</b> ${esc(info.symptom)}</div>` : ""}
+      ${info.after_source ? `<div style="margin-top:3px; color:var(--muted);">Bản SAU khi sửa lấy từ: ${esc(info.after_source)}. Camera đặt cố định đúng chỗ lỗi, giống nhau ở hai video.</div>` : ""}
+      ${info.model_claim ? `<details style="margin-top:4px;"><summary>Model tự tóm tắt bản sửa (chưa kiểm chứng)</summary><pre style="white-space:pre-wrap;">${esc(info.model_claim)}</pre></details>` : ""}
+    </div>`;
+  const cards = sess.faultOrder.map(id => {
+    const f = sess.faults[id];
+    const meta = f.meta || {};
+    return `<div class="fault-card" id="fault-${esc(id)}">
+      <div class="fault-head"><span class="fault-label">${esc(meta.label || id)}</span><span class="fault-where">${esc(meta.where_long || meta.where || "")}</span></div>
+      <div class="fault-rule">${esc(meta.rule || "")}</div>
+      <div class="ba-grid">
+        <div class="ba-box before"><div class="ba-title">TRƯỚC KHI SỬA</div>${faultClipHtml(f.before, "before")}</div>
+        <div class="ba-box after"><div class="ba-title">SAU KHI SỬA</div>${faultClipHtml(f.after, "after")}</div>
+      </div>
+      <div class="video-bar"><button class="btn-secondary" onclick="playFaultPair('${esc(id)}')">▶ Phát cả hai từ đầu</button>
+        <select onchange="setFaultSpeed('${esc(id)}', this.value)"><option value="1">1.0x</option><option value="0.5">0.5x (chậm)</option><option value="0.25">0.25x</option></select></div>
+    </div>`;
+  }).join("");
+  box.innerHTML = head + cards;
+}
+
+window.playFaultPair = function(id) {
+  const card = $("fault-" + id);
+  if (!card) return;
+  card.querySelectorAll("video").forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+};
+window.setFaultSpeed = function(id, val) {
+  const card = $("fault-" + id);
+  if (!card) return;
+  card.querySelectorAll("video").forEach(v => { v.playbackRate = parseFloat(val) || 1; });
 };
 
 // --- In-page Image Lightbox ---
