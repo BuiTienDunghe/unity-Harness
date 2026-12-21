@@ -1,3 +1,5 @@
+# v61-peer (2026-12-22): three more unity.* flags, default off elsewhere (docs/v61-peer-flags.md):
+# referenced_duplicate_filter, peer_component_template, compensation_note.
 # v61 arm (2026-12-22): configs/v6-heldout-v6.yaml plus three new unity.* flags (docs/v61-flags.md), all
 # default off elsewhere: green_minimality (first full run with every visible test green and >= 2
 # changed files: the harness re-runs the tests once per changed file, at most 3, with that file's
@@ -97,6 +99,10 @@ unity:
   audit_rank: true  # v61: audit cards ranked by overlap with the failure text and bug report
   strip_unstable_fields: true  # v61: no garbage Animator runtime values in tool results
   pretest_retry: true  # retry the pretest while the Editor answers "busy"
+  # v61-peer (docs/v61-peer-flags.md)
+  referenced_duplicate_filter: true  # no "duplicate collider" for colliders a script field points to
+  peer_component_template: true  # a missing component's check shows the peers' values to copy
+  compensation_note: true  # first green run: an outlier next to a number the agent changed a lot
 
 unity_grading:
   enabled: true
