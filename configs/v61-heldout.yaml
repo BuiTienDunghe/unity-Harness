@@ -102,6 +102,10 @@ unity:
   audit_rank: false
   strip_unstable_fields: true  # v61: no garbage Animator runtime values in tool results
   pretest_retry: true  # retry the pretest while the Editor answers "busy"
+  # v61-peer (docs/v61-peer-flags.md)
+  referenced_duplicate_filter: true  # no "duplicate collider" for colliders a script field points to
+  peer_component_template: true  # a missing component's check shows the peers' values to copy
+  compensation_note: true  # first green run: an outlier next to a number the agent changed a lot
 
 unity_grading:
   enabled: true

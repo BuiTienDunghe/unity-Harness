@@ -799,6 +799,9 @@ RUN_SETTING_KEYS = (
     "unity.green_minimality_revert",
     "unity.strip_unstable_fields",
     "unity.audit_rank",
+    "unity.referenced_duplicate_filter",
+    "unity.peer_component_template",
+    "unity.compensation_note",
     "model.repeat_abort_as_cut",
 )
 

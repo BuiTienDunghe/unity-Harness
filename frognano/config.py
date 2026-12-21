@@ -422,6 +422,15 @@ class UnityConfig:
     # v61: with audit_cards, the cards are ordered by word overlap (IDF-weighted) with the pretest
     # failure text and the bug report before the (severity, detector) order; four cards, 600 chars.
     audit_rank: bool = False
+    # v61-peer: a second collider of one type on one object that a script field points to
+    # (Coin.m_SecondCollider2D) is not reported as a duplicate in F4's Likely locations.
+    referenced_duplicate_filter: bool = False
+    # v61-peer: a check that says a component is missing where its peers have one also shows
+    # one peer's serialized values of that component (points, offset, size), to copy.
+    peer_component_template: bool = False
+    # v61-peer: on the first all-green full run, if an edit changed a number by more than 30 %,
+    # the harness names values on the same object that are outliers for the project.
+    compensation_note: bool = False
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -484,6 +493,9 @@ class UnityConfig:
             green_minimality_revert=bool(value.get("green_minimality_revert", False)),
             strip_unstable_fields=bool(value.get("strip_unstable_fields", False)),
             audit_rank=bool(value.get("audit_rank", False)),
+            referenced_duplicate_filter=bool(value.get("referenced_duplicate_filter", False)),
+            peer_component_template=bool(value.get("peer_component_template", False)),
+            compensation_note=bool(value.get("compensation_note", False)),
             gui=_flag(value.get("gui", False)),
         )
         for name in (

@@ -19,6 +19,7 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
+from frognano.harness.leaf_unity import peer_flags
 from frognano.harness.leaf_unity.audit_cards import with_audit_cards
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
@@ -90,6 +91,7 @@ class LeafExtension:
             # and the Editor should import them once, not while they change.
             self.session.start()
             unity = self.config.unity
+            peer_flags.configure(unity)  # v61-peer flags, read deep in the toolbox
             self.toolbox = UnityToolbox(
                 self.session,
                 open_scene=unity.open_scene,

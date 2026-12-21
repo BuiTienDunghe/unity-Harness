@@ -33,6 +33,8 @@ from typing import Any, TypeVar
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
 from frognano.harness.leaf.ollama_client import ensure_usage
 from frognano.harness.leaf.tool_runner import _truthy
+from frognano.harness.leaf_unity import peer_flags
+from frognano.harness.leaf_unity.compensation import CompensationNote
 from frognano.harness.leaf_unity.consistency import (
     annotate_read,
     edit_check,
@@ -264,6 +266,12 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
             if workspace is not None:
                 self.shell_changes = ShellChangeTracker(Path(str(workspace)))
+        # v61-peer (unity.compensation_note, set in peer_flags.py): compensation.py.
+        self.compensation = None
+        if peer_flags.enabled("compensation_note") and toolbox is not None:
+            workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
+            if workspace is not None:
+                self.compensation = CompensationNote(Path(str(workspace)))
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -273,6 +281,13 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         return text
 
     def execute(self, name: str, arguments: dict[str, Any]) -> str:
+        compensation = self.compensation
+        if compensation is not None:
+            try:
+                compensation.snapshot()  # once, before the agent's first tool call
+            except Exception:  # a hint must never break the episode
+                logger.warning("compensation snapshot failed", exc_info=True)
+                compensation = self.compensation = None
         shell = self.shell_changes
         if shell is not None:
             try:
@@ -293,6 +308,14 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                     shell.refresh()
             except Exception:  # a hint must never break the episode
                 logger.warning("shell change tracking failed", exc_info=True)
+        if compensation is not None and name == "run_tests":
+            try:
+                note = compensation.after_run(arguments, observation)
+            except Exception:  # a hint must never break the episode
+                logger.warning("compensation note failed", exc_info=True)
+                note = ""
+            if note:
+                observation = self._with_shell_warning(observation, note)
         return observation
 
     @staticmethod
