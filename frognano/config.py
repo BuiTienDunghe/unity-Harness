@@ -405,6 +405,10 @@ class UnityConfig:
     # v6: a duplicate-collider / odd-component anomaly is not flagged when many name-stem peers
     # show the same pattern (F4 Likely locations).
     anomaly_peer_filter: bool = False
+    # v61: on the first full run where every visible test passes and the agent has changed at
+    # least two files, the harness re-runs the tests once per changed file (at most 3, C# first)
+    # with that file's original text put back, and says which edits the green run does not need.
+    green_minimality: bool = False
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -463,6 +467,7 @@ class UnityConfig:
             pretest_retry=bool(value.get("pretest_retry", False)),
             track_shell_changes=bool(value.get("track_shell_changes", False)),
             anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
+            green_minimality=bool(value.get("green_minimality", False)),
             gui=_flag(value.get("gui", False)),
         )
         for name in (

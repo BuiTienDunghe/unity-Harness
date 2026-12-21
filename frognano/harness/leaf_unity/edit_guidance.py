@@ -654,3 +654,9 @@ PASS_NOTE = (
     f"{MARK} All {{total}} visible tests pass. If the bug report's symptoms are fixed, finish now: "
     "reply with a short summary of the fix, without a tool call. More test runs or edits are not needed."
 )
+
+# unity.green_minimality: the same run, when the note above it lists changes the tests do not need.
+PASS_NOTE_UNDO = (
+    f"{MARK} All {{total}} visible tests pass, but not every change of yours is needed (see above): "
+    "undo the changes listed above, run the tests again, then finish."
+)

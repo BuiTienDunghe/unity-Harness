@@ -17,6 +17,7 @@ from typing import Any, Protocol
 
 from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
+from frognano.harness.leaf_unity.green_minimality import GreenMinimality, note_for
 from frognano.harness.leaf_unity.feedback import (
     FEEDBACK_CONDITIONS,
     parse_counterexample,
@@ -105,6 +106,7 @@ class UnityToolbox:
         pass_note: bool = False,
         localize_text_fixes: bool = False,
         anomaly_peer_filter: bool = False,
+        green_minimality: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -148,6 +150,14 @@ class UnityToolbox:
         # agent's edits had nothing to do with).
         self._changes_total = 0
         self._changes_at_failure: int | None = None
+        # v61 (unity.green_minimality): after the first green full run with >= 2 changed files,
+        # one extra run per file with its original text back (green_minimality.py).
+        self.minimality: GreenMinimality | None = None
+        self.minimality_notes = 0
+        if green_minimality:
+            self.minimality = GreenMinimality(
+                Path(str(self.session.workspace)), self._probe_green, self._resync_now
+            )
         # The task's bug report, set by the extension: it decides which code-peer
         # findings are relevant.
         self.context = ""
@@ -178,6 +188,8 @@ class UnityToolbox:
         for group in ("testing", "docs"):
             self._call("manage_tools", {"action": "activate", "group": group})
         self._sync()
+        if self.minimality is not None:
+            self.minimality.snapshot()
 
     def mark_dirty(self) -> None:
         self._dirty = True
@@ -438,7 +450,7 @@ class UnityToolbox:
                 }
             )
         section = self._checks(failed_items) if self.feedback in ("F3", "F4") else ""
-        note = self._run_notes(failed_items, failed, total)
+        note = self._run_notes(failed_items, failed, total, mode)
         if note:
             # v5: right under the failures, above the checks and F4's list.
             section = f"{note}\n{section}" if section else note
@@ -457,7 +469,11 @@ class UnityToolbox:
         return rendered
 
     def _run_notes(
-        self, failed_items: list[dict[str, Any]], failed: int, total: int
+        self,
+        failed_items: list[dict[str, Any]],
+        failed: int,
+        total: int,
+        mode: str = "EditMode",
     ) -> str:
         """v5: the new-failure note (unity.new_failure_note) and the all-pass note
         (unity.pass_note), for a run of the whole mode; "" otherwise."""
@@ -484,14 +500,78 @@ class UnityToolbox:
         passing = total > 0 and failed == 0 and not failed_items
         if not passing:
             self._changes_at_failure = self._changes_total
-        elif (
-            self.pass_note
+        # v61: edits that the green run does not need (one check per episode).
+        unneeded = self._unneeded_changes(mode) if passing else ""
+        if unneeded:
+            notes.append(unneeded)
+        if (
+            passing
+            and self.pass_note
             and self._changes_at_failure is not None
             and self._changes_total > self._changes_at_failure
         ):
             self.pass_notes += 1
-            notes.append(edit_guidance.PASS_NOTE.format(total=total))
+            template = edit_guidance.PASS_NOTE_UNDO if unneeded else edit_guidance.PASS_NOTE
+            notes.append(template.format(total=total))
         return "\n".join(notes)
+
+    def _unneeded_changes(self, mode: str) -> str:
+        """v61 (unity.green_minimality): the note for files whose changes the green run does
+        not need, or "". Never raises; the workspace is back as the agent left it."""
+        if self.minimality is None:
+            return ""
+        try:
+            files = self.minimality.check(mode)
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("green_minimality failed", exc_info=True)
+            return ""
+        if not files:
+            return ""
+        self.minimality_notes += 1
+        return note_for(files)
+
+    def _resync_now(self) -> None:
+        """Make the Editor import the files as they are now (also drops the cached graph)."""
+        self._invalidate_graph()
+        self._dirty = True
+        self._sync()
+
+    def _probe_green(self, mode: str) -> bool:
+        """One more run of the whole mode: True when it ran and every visible test passed."""
+        if self._compile_errors():
+            return False
+        request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
+        if mode == "PlayMode":
+            request["init_timeout"] = 120000
+        started = self._call("run_tests", request)
+        if not _ok(started) and "running" in _error(started).lower():
+            self._call("run_tests", {"mode": mode, "clear_stuck": True})
+            started = self._call("run_tests", request)
+        job_id = (started.get("data") or {}).get("job_id")
+        if not _ok(started) or not job_id:
+            return False
+        deadline = time.monotonic() + self.test_timeout
+        while True:
+            status = self._call(
+                "get_test_job",
+                {"job_id": job_id, "wait_timeout": 30, "include_failed_tests": True},
+                timeout=90,
+            )
+            data = status.get("data") or {}
+            if data.get("status") in _FINISHED or data.get("error"):
+                if data.get("error"):
+                    return False
+                result = data.get("result") or {}
+                summary = result.get("summary") or {}
+                failed_items = [
+                    item
+                    for item in result.get("results") or []
+                    if str(item.get("state", "")).startswith("Failed")
+                ]
+                failed = int(summary.get("failed", len(failed_items)) or 0)
+                return bool(_total(data)) and failed == 0 and not failed_items
+            if not _ok(status) or time.monotonic() >= deadline:
+                return False
 
     def _no_match(self, mode: str, names: list[str]) -> str:
         """A test_names filter that selected nothing: say so, and how names look."""

@@ -106,6 +106,7 @@ class LeafExtension:
                 pass_note=getattr(unity, "pass_note", False),
                 localize_text_fixes=getattr(unity, "localize_text_fixes", False),
                 anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
+                green_minimality=getattr(unity, "green_minimality", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -249,6 +250,13 @@ class LeafExtension:
         shell = getattr(self.env, "shell_changes", None) if self.env else None
         if shell is not None:
             trajectory["leaf_extension"]["shell_changes"] = dict(shell.stats)
+        minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
+        if minimality is not None:
+            # v61: the green-minimality check (green_minimality.py).
+            trajectory["leaf_extension"]["green_minimality"] = {
+                **minimality.stats,
+                "notes": self.toolbox.minimality_notes,
+            }
         pretest = getattr(self, "pretest", None)
         if pretest is not None:
             # The run_tests call before the first turn; it is also counted in

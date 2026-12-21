@@ -795,6 +795,7 @@ RUN_SETTING_KEYS = (
     "unity.audit_cards",
     "unity.track_shell_changes",
     "unity.anomaly_peer_filter",
+    "unity.green_minimality",
     "model.repeat_abort_as_cut",
 )
 
