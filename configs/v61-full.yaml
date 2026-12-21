@@ -1,5 +1,3 @@
-# v61-peer (2026-12-22): three more unity.* flags, default off elsewhere (docs/v61-peer-flags.md):
-# referenced_duplicate_filter, peer_component_template, compensation_note.
 # v61 arm (2026-12-22): configs/v6-full.yaml plus three new unity.* flags (docs/v61-flags.md), all
 # default off elsewhere: green_minimality (first full run with every visible test green and >= 2
 # changed files: the harness re-runs the tests once per changed file, at most 3, with that file's
