@@ -791,6 +791,7 @@ RUN_SETTING_KEYS = (
     "unity.strict_checks",
     "unity.new_failure_note",
     "unity.pass_note",
+    "unity.localize_text_fixes",
     "model.repeat_abort_as_cut",
 )
 

@@ -103,6 +103,7 @@ class LeafExtension:
                 strict_checks=getattr(unity, "strict_checks", False),
                 new_failure_note=getattr(unity, "new_failure_note", False),
                 pass_note=getattr(unity, "pass_note", False),
+                localize_text_fixes=getattr(unity, "localize_text_fixes", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
