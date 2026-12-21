@@ -114,7 +114,11 @@ class LeafExtension:
             self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
             self._tests_before = tests_digest(self.session.workspace)
             if unity.pretest:
-                instruction, self.pretest = with_pretest(instruction, self.toolbox)
+                instruction, self.pretest = with_pretest(
+                    instruction,
+                    self.toolbox,
+                    retry_busy=getattr(unity, "pretest_retry", False),
+                )
             if getattr(unity, "audit_cards", False):
                 # v6: static-audit cards under the first prompt (audit_cards.py).
                 instruction, self.audit_record = with_audit_cards(
@@ -301,7 +305,12 @@ PRETEST_HEADER = (
 )
 
 
-def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
+_BUSY = "could not start tests: busy"
+
+
+def with_pretest(
+    instruction: str, toolbox: Any, retry_busy: bool = False, wait_sec: float = 20.0
+) -> tuple[str, dict[str, Any]]:
     """The instruction with one run_tests result under it (unity.pretest, R1).
 
     The result is exactly what the agent's own run_tests call would return at
@@ -316,6 +325,13 @@ def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
         if result.strip() == "This project has no PlayMode tests.":
             mode = "EditMode"
             result = toolbox.execute("run_tests", {"mode": mode})
+        # v6 (unity.pretest_retry): an Editor still busy (e.g. leaving play mode on a loaded
+        # machine) answers "busy"; wait and ask again, at most 3 more times.
+        tries = 0
+        while retry_busy and _BUSY in result and tries < 3:
+            tries += 1
+            time.sleep(wait_sec)
+            result = toolbox.execute("run_tests", {"mode": mode})
     except Exception:  # noqa: BLE001 - the episode must still start
         logger.exception("run_tests before the first turn failed")
         result = ""
@@ -323,7 +339,9 @@ def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
         "mode": mode,
         "sec": round(time.monotonic() - started, 1),
         "chars": len(result),
-        "shown": bool(result.strip()) and not result.startswith("ERROR"),
+        "shown": bool(result.strip())
+        and not result.startswith("ERROR")
+        and not (retry_busy and _BUSY in result),
     }
     if not record["shown"]:
         return instruction, record

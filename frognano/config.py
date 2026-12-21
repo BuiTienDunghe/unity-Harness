@@ -398,6 +398,7 @@ class UnityConfig:
     localize_text_fixes: bool = False
     # v6: up to four cards from the static audit (scripts/game_audit/static) under the first prompt.
     audit_cards: bool = False
+    pretest_retry: bool = False
     # v6: files under Assets/ changed by a Bash call are recorded in the change log, and a mass
     # replace in one file is reported in that Bash call's result.
     track_shell_changes: bool = False
@@ -459,6 +460,7 @@ class UnityConfig:
             pass_note=bool(value.get("pass_note", False)),
             localize_text_fixes=bool(value.get("localize_text_fixes", False)),
             audit_cards=bool(value.get("audit_cards", False)),
+            pretest_retry=bool(value.get("pretest_retry", False)),
             track_shell_changes=bool(value.get("track_shell_changes", False)),
             anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
             gui=_flag(value.get("gui", False)),

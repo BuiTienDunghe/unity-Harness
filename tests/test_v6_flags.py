@@ -199,3 +199,23 @@ def test_audit_cards_prompt_and_failure(monkeypatch, tmp_path):
     # a real failure (no Assets dir) is swallowed
     monkeypatch.undo()
     assert audit_cards.render(audit_cards.run_audit(tmp_path / "nope", timeout=60)) == ""
+
+
+def test_pretest_retry_busy():
+    from frognano.harness.leaf_unity.extension import with_pretest
+
+    class Box:
+        def __init__(self, answers):
+            self.answers = list(answers)
+
+        def execute(self, name, args):
+            return self.answers.pop(0)
+
+    ok = "FAIL Jump_ReachesDesignHeight\nLikely locations ..."
+    text, rec = with_pretest("Fix it.", Box(["ERROR: could not start tests: busy", ok]), retry_busy=True, wait_sec=0)
+    assert rec["shown"] and ok in text
+    warn = "WARNING: x\nERROR: could not start tests: busy"
+    text, rec = with_pretest("Fix it.", Box([warn] * 4), retry_busy=True, wait_sec=0)
+    assert not rec["shown"] and text == "Fix it."
+    text, rec = with_pretest("Fix it.", Box([warn]), retry_busy=False)
+    assert rec["shown"]  # off: unchanged v5 behaviour

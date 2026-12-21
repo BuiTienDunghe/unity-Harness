@@ -86,6 +86,7 @@ unity:
   audit_cards: true
   track_shell_changes: true
   anomaly_peer_filter: true
+  pretest_retry: true  # retry the pretest while the Editor answers "busy"
 
 unity_grading:
   enabled: true
