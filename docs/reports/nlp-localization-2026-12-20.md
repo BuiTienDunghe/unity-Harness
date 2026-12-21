@@ -155,6 +155,12 @@ hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn,
   - Trên 45 task eval, số task có gợi ý sai giảm từ 15 xuống 5. Nhưng hit@5 giữ 21, hit@1 tụt từ 15 xuống 12, nên
     không qua quy tắc.
   - Lý do: lỗi thật thường mang đúng loại bất thường hay gặp, như "unassigned reference" (11 node).
+- **Trọng số theo độ tin cậy đo trên 300 lỗi giả (arm V5R, `phase0/runs/nlp-rulecal-2026-12-21/`).**
+  - Luật nào trong game sạch có sẵn cờ giả (unique outlier, BoxCollider2D disabled) thì bị hạ điểm. Luật không đo được
+    giữ trọng số 1.
+  - Trên 45 task eval: hit@5 từ 21 lên 22, không task nào mất, tổng số gợi ý sai từ 25 xuống 16. Nhưng số task có gợi
+    ý sai vẫn là 15, nên không qua điều kiện thứ ba.
+  - Các gợi ý sai lớn nhất (duplicate collider, scene override) chưa có toán tử lỗi giả nào đo được.
 - **Gợi ý "unassigned reference ({fileID: 0})" vẫn sai nhiều.** Đây là lý do chính trong 14 task còn gợi ý sai. Ví dụ
   `targetRotation` của cưa, `m_PathDefinition` của cưa đứng yên: chúng để trống ngay ở bản gốc. Một ca agent làm
   theo kiểu gợi ý này đã được ghi lại: gán đường đi cho cưa vốn đứng yên (`saw-inactive`).
