@@ -58,10 +58,16 @@ only the file is named. The template is outside the 2200-char checks budget and 
 
 Offline (57 tasks with recorded failures, checks with `finding_fixes` + `strict_checks`
 as in v61, `eval_b.py`): the template appears on 4 faulted tasks (test-a1-saw-collider,
-test-a1-spike-collider, test-m-start-water-coin, v5ho-a1-mace-col); in all 4 its values are
-exactly those of the removed component (compared with the clean game, offline only; for
-mace-col the 8-point "Mace 256" shape from `Prefabs/Enemies/Mace 256.prefab`, not the
-11-point shape that 8 of the 9 Mace peers have). The same failures on the clean project: 0
+test-a1-spike-collider, test-m-start-water-coin, v5ho-a1-mace-col; under a "has no <Type>"
+finding for the first three, under the "Mace.m_Collider2D is a fileID that is not in the
+file" finding for mace-col). Compared with the removed component in the clean game (offline
+only), the shown values are equal in all 4 once m_AutoTiling is left out on both sides: for
+mace-col the 8-point "Mace 256" shape of `Prefabs/Enemies/Mace 256.prefab`, not the 11-point
+shape that 8 of the 9 Mace peers have. For spike-collider and start-water-coin the removed
+component had m_AutoTiling 1 (a tiled sprite in a block) and the shown peer, the prefab under
+Prefabs/Enemies, has 0; the template leaves the field out, so the model keeps whatever the
+re-added component gets. Risk: both tasks were already solved by both models; the template
+changes their prompt. The same failures on the clean project: 0
 templates. The flag never removes or changes a line of the section (57 of 57).
 
 ## unity.compensation_note (compensation.py, environment.py)
