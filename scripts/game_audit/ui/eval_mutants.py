@@ -27,12 +27,13 @@ from scripts.game_audit.ui import run as ui_run  # noqa: E402
 from scripts.mutation_coverage import BASE, apply  # noqa: E402
 
 MANIFEST = Path(r"C:\Users\dungbt06\unity-harness\phase0\runs\mutation-2026-12-19\manifest.json")  # override with --manifest
+HELDOUT_OK = False  # set by --heldout-final: the one final evaluation of the frozen layer
 UI_SYSTEMS = ("ui-screens", "ui-widgets", "game-manager", "utils")
 
 
 def select() -> list[dict]:
     ms = json.loads(MANIFEST.read_text(encoding="utf-8"))["mutants"]
-    assert "2026-12-20" not in str(MANIFEST), "the 2026-12-20 manifest is held out"
+    assert HELDOUT_OK or "2026-12-20" not in str(MANIFEST), "the 2026-12-20 manifest is held out (--heldout-final)"
     chosen = [m for m in ms if m["system"] in UI_SYSTEMS]
     seen: set[str] = set()
     for m in ms:   # one control per other system, in manifest order
@@ -53,8 +54,10 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--manifest", type=Path, default=None)
+    ap.add_argument("--heldout-final", action="store_true")
     a = ap.parse_args()
-    global MANIFEST
+    global MANIFEST, HELDOUT_OK
+    HELDOUT_OK = a.heldout_final
     if a.manifest:
         MANIFEST = a.manifest
     a.out.mkdir(parents=True, exist_ok=True)
