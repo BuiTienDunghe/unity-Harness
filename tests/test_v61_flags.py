@@ -72,7 +72,7 @@ def _state(project: Path) -> dict[str, bytes]:
 
 def _checker(project, probe, resync=None, **kw) -> GreenMinimality:
     kw.setdefault("sleep", lambda s: None)
-    check = GreenMinimality(project, probe, resync or (lambda stop_at: None), **kw)
+    check = GreenMinimality(project, probe, resync or (lambda stop_at, **kw: None), **kw)
     check.snapshot()
     return check
 
@@ -183,7 +183,7 @@ def test_resync_failure_gives_no_verdict_and_restores(tmp_path):
     project = _project(tmp_path)
     synced = {"n": 0}
 
-    def resync(stop_at):
+    def resync(stop_at, **kw):
         synced["n"] += 1
         raise OSError("editor gone")
 
@@ -394,7 +394,7 @@ def test_toolbox_revert_note_full_path_and_normal_pass_note(monkeypatch, tmp_pat
     box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True,
                pass_note=True, new_failure_note=True)
     probe, runs = _green_if(project, {RED})
-    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at, **kw: None
     _pretest_then_edit(box, project)
     out = box._format_feedback_condition("PlayMode", _data([], 2))
     assert (
@@ -416,7 +416,7 @@ def test_toolbox_note_only_keeps_undo_pass_note_and_every_file(monkeypatch, tmp_
     project = _project(tmp_path)
     box = _box(monkeypatch, project, green_minimality=True, pass_note=True)
     probe, runs = _green_if(project, {RED})
-    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at, **kw: None
     _pretest_then_edit(box, project)
     agent = _state(project)
     out = box._format_feedback_condition("PlayMode", _data([], 2))
@@ -439,7 +439,7 @@ def test_toolbox_no_check_without_an_earlier_failing_run_of_that_mode(monkeypatc
     project = _project(tmp_path)
     box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True)
     probe, runs = _green_if(project, set())
-    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at, **kw: None
     box.minimality.snapshot()
     _edit_all(project)
     assert "[harness]" not in box._format_feedback_condition("PlayMode", _data([], 2))
@@ -454,7 +454,7 @@ def test_toolbox_silent_when_needed_or_failing(monkeypatch, tmp_path):
     project = _project(tmp_path)
     box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True)
     probe, _ = _green_if(project, {HACK, OTHER, RED})
-    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at, **kw: None
     _pretest_then_edit(box, project)
     agent = _state(project)
     failing = box._format_feedback_condition("PlayMode", _data(FAILING, 2))
@@ -468,7 +468,7 @@ def test_toolbox_hides_probe_sync_warnings(monkeypatch, tmp_path):
     box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True)
     probe, _ = _green_if(project, {RED})
 
-    def resync(stop_at):
+    def resync(stop_at, **kw):
         box._sync_warning = "WARNING: Unity could not reload"
 
     box.minimality.probe, box.minimality.resync = probe, resync
@@ -479,15 +479,31 @@ def test_toolbox_hides_probe_sync_warnings(monkeypatch, tmp_path):
     assert box._sync_warning is None and box._dirty
 
 
-class _Unity:
-    """A fake MCP session: answers by tool name from lists of replies (the last one repeats)."""
+def _editor(idle=True, compiled_ms=10**15, playing=False):
+    """An mcpforunity://editor/state reply."""
+    return {
+        "success": True,
+        "data": {
+            "editor": {"play_mode": {"is_playing": playing, "is_changing": False}},
+            "compilation": {"is_compiling": not idle, "last_compile_finished_unix_ms": compiled_ms},
+            "tests": {"is_running": False},
+            "advice": {"ready_for_tools": idle, "blocking_reasons": [] if idle else ["compiling"]},
+        },
+    }
 
-    def __init__(self, project, **replies):
+
+class _Unity:
+    """A fake MCP session: answers by tool name from lists of replies (the last one repeats);
+    the editor state from `states` (default: idle)."""
+
+    def __init__(self, project, states=None, **replies):
         import json
 
         self.workspace = str(project)
         self.repo_path = "/app"
         self.replies = {k: [json.dumps(v) for v in vs] for k, vs in replies.items()}
+        self.replies.setdefault("refresh_unity", [json.dumps({"success": True, "data": {}})])
+        self.states = [json.dumps(v) for v in (states or [_editor()])]
         self.calls: list[tuple[str, dict]] = []
 
     def call(self, name, arguments, *, timeout):
@@ -501,6 +517,9 @@ class _Unity:
         return answers.pop(0) if len(answers) > 1 else answers[0]
 
     def read(self, uri, *, timeout):
+        if uri == "mcpforunity://editor/state":
+            self.calls.append(("editor_state", {}))
+            return self.states.pop(0) if len(self.states) > 1 else self.states[0]
         return "{}"
 
 
@@ -527,18 +546,66 @@ def test_resync_raises_on_scene_reload_failure_and_retries_busy_refresh(monkeypa
     project = _project(tmp_path)
     unity = _Unity(
         project,
-        refresh_unity=[{"success": False, "error": "tests_running"}, {"success": True}],
+        refresh_unity=[{"success": False, "error": "tests_running"}, {"success": True, "data": {}}],
         manage_scene=[{"success": False, "error": "unsaved changes"}],
     )
     box = _box(monkeypatch, project, session=unity, open_scene="Assets/Scenes/Play.unity")
     with pytest.raises(RuntimeError, match="could not reload"):
         box._resync_now(None)
-    assert [name for name, _ in unity.calls] == ["refresh_unity", "refresh_unity", "manage_scene"]
+    names = [name for name, _ in unity.calls if name != "editor_state"]
+    assert names == ["refresh_unity", "refresh_unity", "manage_scene"]
     assert box._dirty
     gone = _Unity(project, refresh_unity=[{"success": False, "error": "tests_running"}])
     with pytest.raises(RuntimeError, match="refresh_unity failed"):
         _box(monkeypatch, project, session=gone)._resync_now(None)
-    assert len(gone.calls) == 4  # bounded retries
+    assert sum(name == "refresh_unity" for name, _ in gone.calls) == 4  # bounded retries
+    # a tool error as plain text is not a success
+    text = _Unity(project)
+    text.replies["refresh_unity"] = ["Error executing tool refresh_unity: boom"]
+    with pytest.raises(RuntimeError, match="refresh_unity failed"):
+        _box(monkeypatch, project, session=text)._resync_now(None)
+
+
+def test_resync_waits_for_an_idle_editor_and_a_compile(monkeypatch, tmp_path):
+    import time as _time
+
+    project = _project(tmp_path)
+    unity = _Unity(
+        project,
+        states=[_editor(playing=True), _editor(), _editor(), _editor(idle=False), _editor()],
+        refresh_unity=[{"success": True, "message": "Refresh recovered after Unity disconnect/retry",
+                        "data": {"recovered_from_disconnect": True}}],
+    )
+    box = _box(monkeypatch, project, session=unity)
+    box._resync_now(None, compiled_since_ms=1)
+    names = [name for name, _ in unity.calls]
+    # leaving play mode, idle twice, refresh, compiling, idle twice
+    assert names == ["editor_state"] * 3 + ["refresh_unity"] + ["editor_state"] * 3
+    # a C# change but no compile since: no verdict
+    stale = _Unity(project, states=[_editor(compiled_ms=int(_time.time() * 1000) - 60_000)])
+    with pytest.raises(RuntimeError, match="no script compile"):
+        _box(monkeypatch, project, session=stale)._resync_now(None, compiled_since_ms=int(_time.time() * 1000))
+    # never idle: raises (bounded)
+    busy = _Unity(project, states=[_editor(idle=False)])
+    with pytest.raises(RuntimeError, match="did not become idle"):
+        _box(monkeypatch, project, session=busy)._resync_now(None)
+    assert not any(name == "refresh_unity" for name, _ in busy.calls)
+
+
+def test_toolbox_editor_never_idle_or_no_compile_no_verdict_bytes_restored(monkeypatch, tmp_path):
+    import time as _time
+
+    for states in ([_editor(idle=False)], [_editor(compiled_ms=int(_time.time() * 1000) - 60_000)]):
+        project = _project(tmp_path / str(len(list(tmp_path.iterdir()))))
+        unity = _Unity(project, states=states)
+        box = _box(monkeypatch, project, session=unity, green_minimality=True,
+                   green_minimality_revert=True, pass_note=True)
+        _pretest_then_edit(box, project)
+        agent = _state(project)
+        out = box._format_feedback_condition("PlayMode", _data([], 2))
+        assert "also pass without" not in out and _state(project) == agent
+        assert box.minimality.stats["errors"] == 1
+        assert not any(name == "run_tests" for name, _ in unity.calls)
 
 
 def test_probe_green_busy_then_compile_error_is_red(monkeypatch, tmp_path):
@@ -551,6 +618,7 @@ def test_probe_green_busy_then_compile_error_is_red(monkeypatch, tmp_path):
     box = _box(monkeypatch, project, session=unity)
     assert box._probe_green("PlayMode", None) is False
     assert [name for name, _ in unity.calls] == ["read_console", "run_tests", "read_console"]
+
 
 
 def test_probe_green_compile_error_after_the_run_is_red(monkeypatch, tmp_path):
@@ -616,6 +684,8 @@ def test_toolbox_end_to_end_with_fake_unity(monkeypatch, tmp_path):
             if name == "get_test_job":
                 failed = [] if _edited(project, RED) else FAILING
                 return json.dumps({"success": True, "data": _data(failed, 2)})
+            if name == "refresh_unity":
+                return json.dumps({"success": True, "data": {"refresh_triggered": True}})
             return json.dumps(OK)
 
     unity = Editor(project)

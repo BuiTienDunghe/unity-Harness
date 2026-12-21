@@ -123,7 +123,7 @@ class GreenMinimality:
         self,
         project: Path,
         probe: Callable[[str, float], bool],
-        resync: Callable[[float], None],
+        resync: Callable[..., None],
         *,
         revert: bool = False,
         max_files: int = MAX_FILES,
@@ -136,7 +136,9 @@ class GreenMinimality:
         # probe(mode, stop_at): True when the whole mode ran and every visible test passed;
         # False when it ran red (or could not start); raises when the outcome is unknown.
         self.probe = probe
-        # resync(stop_at): make the Editor import the files as they are now; raises on failure.
+        # resync(stop_at[, compiled_since_ms=]): make the Editor import the files as they are
+        # now (for a C# file: a script compile must finish after that wall-clock time); raises
+        # on failure.
         self.resync = resync
         self.revert = bool(revert)
         self.max_files = max_files
@@ -359,8 +361,13 @@ class GreenMinimality:
             self.stats["probes"] = int(self.stats["probes"]) + 1  # type: ignore[call-overload]
             self.touched = True
             try:
-                path.write_bytes(original)
-                self.resync(stop_at)
+                if rel.lower().endswith(".cs"):
+                    since = int(time.time() * 1000) - 50
+                    path.write_bytes(original)
+                    self.resync(stop_at, compiled_since_ms=since)
+                else:
+                    path.write_bytes(original)
+                    self.resync(stop_at)
                 green = bool(self.probe(mode, stop_at))
             except Exception:  # noqa: BLE001 - no verdict: put everything back
                 self.stats["errors"] = int(self.stats["errors"]) + 1  # type: ignore[call-overload]

@@ -79,6 +79,12 @@ _RESYNC_RETRY = ("busy", "tests_running", "timed out", "timeout", "retry", "relo
 _PROBE_START_TRIES = 5
 _PROBE_BUSY_WAIT_SEC = 10.0
 _PROBE_MIN_RUN_SEC = 20.0
+_READY_WAIT_SEC = 120.0
+_READY_POLL_SEC = 1.0
+_READY_POLLS = 200
+# Blocking reasons of mcpforunity://editor/state that mean busy ("stale_status" does not: the
+# snapshot is not rebuilt while nothing changes).
+_BUSY_REASONS = frozenset({"compiling", "domain_reload", "running_tests", "asset_refresh"})
 # Console lines that say nothing about the project: every batchmode Editor
 # started with -nographics logs the first; MCP for Unity prefixes all of its own
 # messages with the second (one gives the host OS and the bridge port); the
@@ -585,10 +591,14 @@ class UnityToolbox:
             return None
         return int(value) if isinstance(value, int) else None
 
-    def _resync_now(self, stop_at: float | None = None) -> None:
-        """v61: make the Editor import the files as they are now. Raises when the refresh or
-        the scene reload fails (the caller then gives no verdict); retries a refresh refused
-        while the Editor is busy."""
+    def _resync_now(
+        self, stop_at: float | None = None, compiled_since_ms: int | None = None
+    ) -> None:
+        """v61: make the Editor import the files as they are now. Waits for an idle Editor
+        before and after the refresh (it may still be leaving play mode, or compiling); with
+        `compiled_since_ms` (a C# file changed) a script compile must have finished since then.
+        Raises when any of it fails (the caller then gives no verdict); retries a refresh
+        refused while the Editor is busy."""
         self._invalidate_graph()
         self._dirty = True
         request = {
@@ -597,9 +607,11 @@ class UnityToolbox:
             "compile": "request",
             "wait_for_ready": True,
         }
+        self._wait_editor_ready(stop_at)
         for attempt in range(_RESYNC_TRIES):
             refreshed = self._call("refresh_unity", request)
-            if refreshed.get("success") is True:
+            # A tool error comes back as plain text, which _loads reads as a success.
+            if refreshed.get("success") is True and isinstance(refreshed.get("data"), dict):
                 break
             error = _error(refreshed)
             last = attempt == _RESYNC_TRIES - 1 or (
@@ -608,6 +620,13 @@ class UnityToolbox:
             if last or not any(marker in error.lower() for marker in _RESYNC_RETRY):
                 raise RuntimeError(f"refresh_unity failed: {error}")
             time.sleep(_RESYNC_WAIT_SEC)
+        state = self._wait_editor_ready(stop_at)
+        if compiled_since_ms is not None:
+            finished = (state.get("compilation") or {}).get("last_compile_finished_unix_ms")
+            if not isinstance(finished, int) or finished < compiled_since_ms:
+                raise RuntimeError(
+                    f"no script compile after the change (last finished: {finished})"
+                )
         if self.open_scene:
             loaded = self._call(
                 "manage_scene", {"action": "load", "path": self.open_scene}
@@ -616,6 +635,38 @@ class UnityToolbox:
                 raise RuntimeError(
                     f"could not reload {self.open_scene}: {_error(loaded)}"
                 )
+
+    def _wait_editor_ready(self, stop_at: float | None) -> dict[str, Any]:
+        """v61: the Editor's state once it is idle (not compiling, reloading, refreshing,
+        running tests or in play mode) on two reads in a row; raises if it does not settle by
+        `stop_at` (or within _READY_WAIT_SEC)."""
+        until = time.monotonic() + _READY_WAIT_SEC
+        if stop_at is not None:
+            until = min(until, stop_at)
+        streak = 0
+        for _ in range(_READY_POLLS):
+            state = self._editor_state()
+            if state is not None and _editor_idle(state):
+                streak += 1
+                if streak >= 2:
+                    return state
+            else:
+                streak = 0
+            if time.monotonic() >= until:
+                break
+            time.sleep(_READY_POLL_SEC)
+        raise RuntimeError("the Unity Editor did not become idle")
+
+    def _editor_state(self) -> dict[str, Any] | None:
+        try:
+            text = self.session.read("mcpforunity://editor/state", timeout=self.tool_timeout)
+        except Exception:  # noqa: BLE001 - not ready yet
+            return None
+        result = _loads(text)
+        data = result.get("data")
+        if result.get("success") is not True or not isinstance(data, dict):
+            return None
+        return data
 
     def _probe_green(self, mode: str, stop_at: float | None = None) -> bool:
         """v61: one more run of the whole mode. True when it ran without compile errors (before
@@ -1269,6 +1320,30 @@ def strip_unstable(value: Any, component: str = "") -> Any:
 
 def _is_animator(name: str) -> bool:
     return name.strip().rsplit(".", 1)[-1] == "Animator"
+
+
+def _editor_idle(state: dict[str, Any]) -> bool:
+    """v61: an mcpforunity://editor/state snapshot of an Editor that can take a refresh or a
+    test run now."""
+    advice = state.get("advice")
+    if not isinstance(advice, dict):
+        return False
+    if advice.get("ready_for_tools") is not True:
+        # Only a stale snapshot is tolerated; the fields below are checked anyway.
+        blocking = set(advice.get("blocking_reasons") or ())
+        if not blocking or blocking & _BUSY_REASONS:
+            return False
+    editor = state.get("editor")
+    play = editor.get("play_mode") if isinstance(editor, dict) else None
+    if isinstance(play, dict) and (play.get("is_playing") or play.get("is_changing")):
+        return False
+    compilation = state.get("compilation")
+    if isinstance(compilation, dict) and (
+        compilation.get("is_compiling") or compilation.get("is_domain_reload_pending")
+    ):
+        return False
+    tests = state.get("tests")
+    return not (isinstance(tests, dict) and tests.get("is_running"))
 
 
 def _slashes(line: str) -> str:

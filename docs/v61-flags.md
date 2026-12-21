@@ -36,9 +36,15 @@ Behaviour (`green_minimality.py`, wired in `toolbox._run_notes`):
   then. Turns: `ExtendedChatClient.turns` counts model turns, the toolbox gets `max_steps - turns`
   (the turns after the current one); auto-revert needs 1, note-only 4 (`skipped: "turns"`).
 - Probing, cumulative: candidates are the changed pre-existing files that still exist, C# first,
-  then sorted, at most 3. For each: write the original bytes, resync (`_resync_now`: its own
-  `refresh_unity`, retried while the Editor answers busy / tests_running / timeout, then the scene
-  reload; raises if either fails), run the whole mode (`_probe_green`). Green: the file stays
+  then sorted, at most 3. For each: write the original bytes, resync (`_resync_now`: waits until
+  `mcpforunity://editor/state` shows an idle Editor on two reads in a row (not compiling,
+  reloading, refreshing, running tests or in play mode; the Editor may still be leaving play mode
+  after the agent's run), its own `refresh_unity` (retried while the Editor answers busy /
+  tests_running / timeout; a plain-text tool error is not a success), the same idle wait again,
+  for a C# file a script compile that finished after the write
+  (`compilation.last_compile_finished_unix_ms`; the server reports a refresh cut by a domain
+  reload as a success, so the reply alone does not prove an import), then the scene reload;
+  raises if any of it fails), run the whole mode (`_probe_green`). Green: the file stays
   original and the next one is tried on top of that state. Red: the agent's bytes go back at once.
   A file is never tried when it is the only remaining changed pre-existing file, so the agent's
   work is never undone entirely. Every state the probing ends in has thus been run green.
