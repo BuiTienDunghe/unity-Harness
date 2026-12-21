@@ -154,6 +154,8 @@ class ExtendedChatClient:
         self.budget = budget
         self.tools_seen: list[dict[str, Any]] | None = None
         self.loop = loop
+        # Model turns so far (one per complete() call); v61 green_minimality reads it.
+        self.turns = 0
         if (
             loop is not None
             and loop.policy is not None
@@ -194,6 +196,7 @@ class ExtendedChatClient:
         *,
         tools: list[dict[str, Any]],
     ) -> Any:
+        self.turns += 1
         if self.budget is not None:
             self.budget.used += 1
         self.tools_seen = [*tools, *self.extra_tools]

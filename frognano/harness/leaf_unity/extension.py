@@ -107,6 +107,7 @@ class LeafExtension:
                 localize_text_fixes=getattr(unity, "localize_text_fixes", False),
                 anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
                 green_minimality=getattr(unity, "green_minimality", False),
+                green_minimality_revert=getattr(unity, "green_minimality_revert", False),
                 strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
             )
             self.toolbox.prepare()
@@ -121,6 +122,10 @@ class LeafExtension:
                     self.toolbox,
                     retry_busy=getattr(unity, "pretest_retry", False),
                 )
+            if self.toolbox.minimality is not None:
+                # v61: the originals are taken after the pretest, so a file Unity rewrites during
+                # the first PlayMode run is not counted as a change of the agent's.
+                self.toolbox.minimality.snapshot()
             if getattr(unity, "audit_cards", False):
                 # v6: static-audit cards under the first prompt (audit_cards.py).
                 rank = getattr(unity, "audit_rank", False)
@@ -155,6 +160,19 @@ class LeafExtension:
             loop=LoopController.from_config(self.config.loop),
         )
         agent.client = self.client
+        minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
+        if minimality is not None:
+            # v61: the probing must leave the episode time to finish, and turns to act on it.
+            # The agent's own clock starts later and leaves out queue waits, so this is early.
+            limit = getattr(agent.config, "max_total_time_sec", None) or self.task.get(
+                "agent_timeout_sec"
+            )
+            if limit:
+                minimality.deadline = time.monotonic() + float(limit)
+            max_steps = getattr(agent.config, "max_steps", None)
+            client = self.client
+            if isinstance(max_steps, int) and max_steps > 0:
+                self.toolbox.turns_left = lambda: max(max_steps - client.turns, 0)
 
     def annotate(self, trajectory: dict[str, Any]) -> None:
         """Record what the model was given; Leaf logs only its own five tools."""

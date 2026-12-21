@@ -14,11 +14,15 @@ from frognano.harness.leaf_unity.toolbox import UnityToolbox
 
 def test_flags_default_off_and_parse():
     off = UnityConfig.from_dict({})
-    assert not off.green_minimality
+    assert not off.green_minimality and not off.green_minimality_revert
     assert UnityConfig.from_dict({"green_minimality": True}).green_minimality
+    assert UnityConfig.from_dict({"green_minimality_revert": True}).green_minimality_revert
 
 
 # --- green_minimality ---------------------------------------------------------------
+
+HACK, OTHER, RED = "Assets/Scripts/Hack.cs", "Assets/Scripts/Other.cs", "Assets/Prefabs/Red.prefab"
+EDITED = {HACK: "a = 2", OTHER: "b = 2", RED: "m_RunSmoothTime: 5"}
 
 
 def _project(tmp_path: Path) -> Path:
@@ -34,25 +38,28 @@ def _project(tmp_path: Path) -> Path:
 
 
 def _edit_all(project: Path) -> None:
-    (project / "Assets/Scripts/Hack.cs").write_text("class Hack { int a = 2; }\n")
-    (project / "Assets/Scripts/Other.cs").write_text("class Other { int b = 2; }\n")
-    (project / "Assets/Prefabs/Red.prefab").write_text("m_RunSmoothTime: 5\n")
+    (project / HACK).write_text("class Hack { int a = 2; }\n")
+    (project / OTHER).write_text("class Other { int b = 2; }\n")
+    (project / RED).write_text("m_RunSmoothTime: 5\n")
+
+
+def _edited(project: Path, rel: str) -> bool:
+    return EDITED[rel] in (project / rel).read_text()
+
+
+def _green_when(project: Path, rule):
+    """A fake test run: green when rule(edited) holds; edited(rel): the file holds its edit."""
+    runs: list[dict[str, bool]] = []
+
+    def probe(mode: str, stop_at: float) -> bool:
+        runs.append({rel: _edited(project, rel) for rel in EDITED})
+        return bool(rule(lambda rel: _edited(project, rel)))
+
+    return probe, runs
 
 
 def _green_if(project: Path, needed: set[str]):
-    """A fake test run: green when every file in `needed` holds its edited text."""
-    edited = {
-        "Assets/Scripts/Hack.cs": "a = 2",
-        "Assets/Scripts/Other.cs": "b = 2",
-        "Assets/Prefabs/Red.prefab": "m_RunSmoothTime: 5",
-    }
-    runs: list[str] = []
-
-    def probe(mode: str) -> bool:
-        runs.append(mode)
-        return all(edited[rel] in (project / rel).read_text() for rel in needed)
-
-    return probe, runs
+    return _green_when(project, lambda edited: all(edited(rel) for rel in needed))
 
 
 def _state(project: Path) -> dict[str, bytes]:
@@ -63,98 +70,283 @@ def _state(project: Path) -> dict[str, bytes]:
     }
 
 
-def test_minimality_lists_the_unneeded_file_and_restores(tmp_path):
-    project = _project(tmp_path)
-    probe, runs = _green_if(project, {"Assets/Prefabs/Red.prefab"})
-    synced: list[int] = []
-    check = GreenMinimality(project, probe, lambda: synced.append(1))
+def _checker(project, probe, resync=None, **kw) -> GreenMinimality:
+    kw.setdefault("sleep", lambda s: None)
+    check = GreenMinimality(project, probe, resync or (lambda stop_at: None), **kw)
     check.snapshot()
+    return check
+
+
+def test_redundant_fix_pair_only_one_restored_and_final_state_green(tmp_path):
+    project = _project(tmp_path)
+    # Hack.cs and Other.cs are two fixes of the same bug: either one is enough; Red.prefab is junk.
+    rule = lambda edited: edited(HACK) or edited(OTHER)  # noqa: E731
+    probe, runs = _green_when(project, rule)
+    check = _checker(project, probe, revert=True)
     _edit_all(project)
-    after = _state(project)
-    assert check.check("PlayMode") == ["Assets/Scripts/Hack.cs", "Assets/Scripts/Other.cs"]
-    assert runs == ["PlayMode"] * 3 and _state(project) == after and synced
-    assert check.check("PlayMode") == [] and len(runs) == 3  # once per episode
+    agent = _state(project)
+    verdict = check.check("PlayMode")
+    assert verdict is not None and verdict.restored
+    assert verdict.files == (HACK, RED)  # Other.cs is needed once Hack.cs is back
+    assert len(runs) == 3 and runs[1] == {HACK: False, OTHER: False, RED: True}  # red: put back
+    assert _edited(project, OTHER) and not _edited(project, HACK) and not _edited(project, RED)
+    assert rule(lambda rel: _edited(project, rel))  # the final state is one that ran green
+    assert runs[2] == {rel: _edited(project, rel) for rel in EDITED}
+    assert (project / OTHER).read_bytes() == agent[OTHER]
+    assert check.stats["restored"] == [HACK, RED] and check.stats["checks"] == 1
 
 
-def test_minimality_silent_when_every_file_is_needed(tmp_path):
+def test_redundant_pair_note_only_lists_a_set_that_is_green_together(tmp_path):
     project = _project(tmp_path)
-    probe, _ = _green_if(project, {"Assets/Scripts/Hack.cs", "Assets/Scripts/Other.cs", "Assets/Prefabs/Red.prefab"})
-    check = GreenMinimality(project, probe, lambda: None)
-    check.snapshot()
+    probe, runs = _green_when(project, lambda edited: edited(HACK) or edited(OTHER))
+    check = _checker(project, probe)
     _edit_all(project)
-    after = _state(project)
-    assert check.check("PlayMode") == [] and _state(project) == after
+    agent = _state(project)
+    verdict = check.check("PlayMode")
+    assert verdict is not None and not verdict.restored and verdict.files == (HACK, RED)
+    assert _state(project) == agent  # note-only: every file back as the agent left it
 
 
-def test_minimality_silent_with_one_changed_file_then_still_armed(tmp_path):
+def test_never_every_changed_file_reverted(tmp_path):
     project = _project(tmp_path)
-    probe, runs = _green_if(project, {"Assets/Prefabs/Red.prefab", "Assets/Scripts/Hack.cs"})
-    check = GreenMinimality(project, probe, lambda: None)
-    check.snapshot()
-    (project / "Assets/Prefabs/Red.prefab").write_text("m_RunSmoothTime: 5\n")
-    assert check.check("PlayMode") == [] and runs == [] and not check.done
-    (project / "Assets/Scripts/Hack.cs").write_text("class Hack { int a = 2; }\n")
-    # the second changed file arms it; the probe is red, so nothing is unneeded
-    assert check.check("PlayMode") == [] and check.done and len(runs) == 2
+    probe, runs = _green_if(project, set())  # the tests pass whatever happens
+    check = _checker(project, probe, revert=True)
+    _edit_all(project)
+    verdict = check.check("PlayMode")
+    assert verdict.files == (HACK, OTHER) and len(runs) == 2
+    assert _edited(project, RED)  # the last changed file is never tried
+    # two changed files: only one is ever tried
+    project2 = _project(tmp_path / "two")
+    probe2, runs2 = _green_if(project2, set())
+    check2 = _checker(project2, probe2, revert=True)
+    (project2 / HACK).write_text("class Hack { int a = 2; }\n")
+    (project2 / RED).write_text("m_RunSmoothTime: 5\n")
+    assert check2.check("PlayMode").files == (HACK,) and len(runs2) == 1
+    assert _edited(project2, RED)
 
 
-def test_minimality_restores_after_an_exception(tmp_path):
+def test_one_changed_file_no_check_and_still_armed(tmp_path):
+    project = _project(tmp_path)
+    probe, runs = _green_if(project, {RED, HACK})
+    check = _checker(project, probe)
+    (project / RED).write_text("m_RunSmoothTime: 5\n")
+    assert check.check("PlayMode") is None and runs == [] and not check.done
+    (project / HACK).write_text("class Hack { int a = 2; }\n")
+    # both are tried (either one may go while the other stays); both are red: needed
+    assert check.check("PlayMode") is None and check.done and len(runs) == 2
+
+
+def test_created_files_are_not_counted_or_probed(tmp_path):
+    project = _project(tmp_path)
+    probe, runs = _green_if(project, set())
+    check = _checker(project, probe, revert=True)
+    (project / "Assets/Scripts/New.cs").write_text("class New {}\n")
+    (project / HACK).write_text("class Hack { int a = 2; }\n")
+    assert check.check("PlayMode") is None and runs == []  # one pre-existing file changed
+    (project / OTHER).write_text("class Other { int b = 2; }\n")
+    assert check.check("PlayMode").files == (HACK,)
+    assert (project / "Assets/Scripts/New.cs").read_text() == "class New {}\n"
+
+
+def test_at_most_three_files_csharp_first(tmp_path):
+    project = _project(tmp_path)
+    for i in range(4):
+        (project / f"Assets/Scripts/S{i}.cs").write_text("a\n")
+    check = _checker(project, lambda mode, stop_at: True, revert=True)
+    for i in range(4):
+        (project / f"Assets/Scripts/S{i}.cs").write_text("b\n")
+    (project / RED).write_text("v2\n")
+    verdict = check.check("EditMode")
+    assert verdict.files == ("Assets/Scripts/S0.cs", "Assets/Scripts/S1.cs", "Assets/Scripts/S2.cs")
+    assert check.stats["probes"] == 3
+
+
+def test_probe_exception_stops_restores_and_gives_no_verdict(tmp_path):
     project = _project(tmp_path)
     calls = {"n": 0}
 
-    def probe(mode):
+    def probe(mode, stop_at):
         calls["n"] += 1
         if calls["n"] == 2:
             raise RuntimeError("bridge lost")
         return True
 
-    check = GreenMinimality(project, probe, lambda: None)
-    check.snapshot()
+    check = _checker(project, probe, revert=True)
     _edit_all(project)
-    after = _state(project)
-    found = check.check("PlayMode")
-    assert found == ["Assets/Scripts/Hack.cs", "Assets/Prefabs/Red.prefab"]  # the 2nd probe raised
-    assert _state(project) == after and check.stats["errors"] == 1
+    agent = _state(project)
+    assert check.check("PlayMode") is None
+    assert calls["n"] == 2 and _state(project) == agent and check.stats["errors"] == 1
+    assert check.restored == []
 
 
-def test_minimality_restores_when_resync_fails(tmp_path):
+def test_resync_failure_gives_no_verdict_and_restores(tmp_path):
     project = _project(tmp_path)
+    synced = {"n": 0}
 
-    def resync():
+    def resync(stop_at):
+        synced["n"] += 1
         raise OSError("editor gone")
 
-    check = GreenMinimality(project, lambda mode: True, resync)
-    check.snapshot()
+    probe, runs = _green_if(project, set())
+    check = _checker(project, probe, resync, revert=True)
     _edit_all(project)
-    after = _state(project)
-    assert check.check("PlayMode") == []
-    assert _state(project) == after
+    agent = _state(project)
+    assert check.check("PlayMode") is None and runs == []
+    assert _state(project) == agent and synced["n"] == 2  # the probe's and the final one
 
 
-def test_minimality_created_files_count_but_are_not_probed(tmp_path):
+def test_deadline_skip_with_little_time_left(tmp_path):
+    project = _project(tmp_path)
+    now = {"t": 1000.0}
+    probe, runs = _green_if(project, set())
+    check = _checker(project, probe, revert=True, clock=lambda: now["t"])
+    check.deadline = 1000.0 + 239.0
+    _edit_all(project)
+    agent = _state(project)
+    assert check.check("PlayMode") is None and runs == []
+    assert check.stats["skipped"] == "time" and check.done and _state(project) == agent
+
+
+def test_budget_stops_before_a_probe(tmp_path):
+    project = _project(tmp_path)
+    now = {"t": 0.0}
+    stops: list[float] = []
+
+    def probe(mode, stop_at):
+        stops.append(stop_at)
+        now["t"] += 100.0  # each run takes 100 s
+        return False
+
+    check = _checker(project, probe, revert=True, clock=lambda: now["t"])
+    check.deadline = 400.0  # remaining 400: budget min(300, 400 - 180) = 220
+    _edit_all(project)
+    agent = _state(project)
+    verdict = check.check("PlayMode")
+    # probes start at t=0 and t=100 (120 s left); at t=200 only 20 s are left (< 60)
+    assert stops == [220.0, 220.0] and check.stats["stopped"] == "budget"
+    assert verdict is None and _state(project) == agent
+
+
+def test_default_budget_without_deadline(tmp_path):
+    project = _project(tmp_path)
+    stops: list[float] = []
+
+    def probe(mode, stop_at):
+        stops.append(stop_at)
+        return False
+
+    check = _checker(project, probe, clock=lambda: 50.0)
+    _edit_all(project)
+    assert check.check("PlayMode") is None and stops == [350.0] * 3
+
+
+def test_put_back_failure_no_verdict_and_restore_failed(tmp_path, monkeypatch):
+    project = _project(tmp_path)
+    blocked = {"on": False}
+    real = Path.write_bytes
+
+    def write_bytes(self, data):
+        if blocked["on"] and self.name == "Hack.cs":
+            raise PermissionError("locked")
+        return real(self, data)
+
+    def probe(mode, stop_at):
+        blocked["on"] = True  # from now on Hack.cs cannot be written
+        return False
+
+    monkeypatch.setattr(Path, "write_bytes", write_bytes)
+    check = _checker(project, probe, revert=True)
+    _edit_all(project)
+    assert check.check("PlayMode") is None
+    assert check.stats["restore_failed"] == [HACK] and check.stats["probes"] == 1
+
+
+def test_turn_gate(tmp_path):
     project = _project(tmp_path)
     probe, runs = _green_if(project, set())
-    check = GreenMinimality(project, probe, lambda: None)
-    check.snapshot()
-    (project / "Assets/Scripts/New.cs").write_text("class New {}\n")
-    (project / "Assets/Scripts/Hack.cs").write_text("class Hack { int a = 2; }\n")
-    assert check.check("PlayMode") == ["Assets/Scripts/Hack.cs"]
-    assert (project / "Assets/Scripts/New.cs").read_text() == "class New {}\n"
-    assert len(runs) == 1
+    revert = _checker(project, probe, revert=True)
+    _edit_all(project)
+    assert revert.check("PlayMode", turns_left=0) is None and revert.stats["skipped"] == "turns"
+    assert runs == []
+    project2 = _project(tmp_path / "b")
+    note = _checker(project2, _green_if(project2, set())[0])
+    _edit_all(project2)
+    assert note.check("PlayMode", turns_left=3) is None and note.stats["skipped"] == "turns"
+    project3 = _project(tmp_path / "c")
+    ok = _checker(project3, _green_if(project3, set())[0], revert=True)
+    _edit_all(project3)
+    assert ok.check("PlayMode", turns_left=1) is not None
+    project4 = _project(tmp_path / "d")
+    ok4 = _checker(project4, _green_if(project4, set())[0])
+    _edit_all(project4)
+    assert ok4.check("PlayMode", turns_left=4) is not None
 
 
-def test_minimality_at_most_three_files_csharp_first(tmp_path):
+def test_recheck_when_the_agent_reapplies_a_restored_file(tmp_path):
     project = _project(tmp_path)
-    for i in range(4):
-        (project / f"Assets/Scripts/S{i}.cs").write_text("a\n")
-    (project / "Assets/Prefabs/Red.prefab").write_text("v1\n")
-    check = GreenMinimality(project, lambda mode: True, lambda: None)
-    check.snapshot()
-    for i in range(4):
-        (project / f"Assets/Scripts/S{i}.cs").write_text("b\n")
-    (project / "Assets/Prefabs/Red.prefab").write_text("v2\n")
-    found = check.check("EditMode")
-    assert found == [f"Assets/Scripts/S{i}.cs" for i in range(3)]
+    probe, runs = _green_if(project, {RED})
+    check = _checker(project, probe, revert=True)
+    _edit_all(project)
+    assert check.check("PlayMode").files == (HACK, OTHER) and len(runs) == 2
+    # a later green run with nothing re-applied: nothing to do
+    assert check.check("PlayMode") is None and len(runs) == 2 and check.checks == 1
+    (project / HACK).write_text("class Hack { int a = 3; }\n")  # the agent edits it again
+    again = check.check("PlayMode")
+    assert again is not None and again.restored and again.files == (HACK,) and len(runs) == 3
+    assert "a = 1" in (project / HACK).read_text() and check.checks == 2
+    (project / HACK).write_text("class Hack { int a = 4; }\n")
+    assert check.check("PlayMode") is None and len(runs) == 3  # at most two checks
+    assert check.stats["restored"] == [HACK, OTHER, HACK]
+
+
+def test_recheck_red_keeps_the_reapplied_file(tmp_path):
+    project = _project(tmp_path)
+    needed = {RED}
+    probe, runs = _green_if(project, needed)
+    check = _checker(project, probe, revert=True)
+    _edit_all(project)
+    check.check("PlayMode")
+    (project / HACK).write_text("class Hack { int a = 2; }\n")
+    needed.add(HACK)  # now the agent's Hack.cs edit is needed
+    agent = _state(project)
+    assert check.check("PlayMode") is None and _state(project) == agent and len(runs) == 3
+
+
+def test_note_only_repeats_once_while_the_files_are_untouched(tmp_path):
+    project = _project(tmp_path)
+    probe, runs = _green_if(project, {RED})
+    check = _checker(project, probe)
+    _edit_all(project)
+    assert check.check("PlayMode").files == (HACK, OTHER)
+    again = check.check("PlayMode")
+    assert again.files == (HACK, OTHER) and not again.restored and len(runs) == 2
+    assert check.check("PlayMode") is None  # once
+    project2 = _project(tmp_path / "b")
+    probe2, _ = _green_if(project2, {RED})
+    check2 = _checker(project2, probe2)
+    _edit_all(project2)
+    check2.check("PlayMode")
+    (project2 / HACK).write_text("class Hack { int a = 1; }\n")  # the agent undid Hack.cs
+    assert check2.check("PlayMode").files == (OTHER,)
+
+
+def test_note_texts_use_full_paths():
+    from frognano.harness.leaf_unity.green_minimality import note_for, revert_note
+
+    assert revert_note([HACK]) == (
+        "[harness] The visible tests also pass without your changes to Assets/Scripts/Hack.cs, "
+        "so the harness restored that file to its original content (your edits there are gone; "
+        "Read it again before editing it). Do not re-apply them."
+    )
+    assert (
+        "Assets/Scripts/Hack.cs and Assets/Prefabs/Red.prefab, so the harness restored those files"
+        in revert_note([HACK, RED])
+    )
+    assert "restore the original Assets/Scripts/Hack.cs" in note_for([HACK])
+    assert "Assets/Scripts/Hack.cs, Assets/Prefabs/Red.prefab." in note_for([HACK, RED])
+
+
+# --- the toolbox ----------------------------------------------------------------------
 
 
 def _data(failed: list[dict], total: int) -> dict:
@@ -167,7 +359,10 @@ def _data(failed: list[dict], total: int) -> dict:
     }
 
 
-def _box(monkeypatch, project, **flags):
+FAILING = [{"fullName": "A.T", "state": "Failed", "message": "boom"}]
+
+
+def _box(monkeypatch, project, session=None, **flags):
     monkeypatch.setattr(
         toolbox_module,
         "render_test_feedback",
@@ -176,92 +371,266 @@ def _box(monkeypatch, project, **flags):
             [],
         ),
     )
-    session = SimpleNamespace(workspace=str(project), repo_path="/app")
+    monkeypatch.setattr(toolbox_module.time, "sleep", lambda s: None)
+    session = session or SimpleNamespace(workspace=str(project), repo_path="/app")
     box = UnityToolbox(session, feedback="F4", **flags)
     box._get_graph = lambda: None
     box._full_run = True
+    if box.minimality is not None:
+        box.minimality.sleep = lambda s: None
     return box
 
 
-def _fail_then_edit(box, project):
-    box._format_feedback_condition(
-        "PlayMode", _data([{"fullName": "A.T", "state": "Failed", "message": "boom"}], 2)
-    )
-    if box.minimality is not None:
-        box.minimality.snapshot()
+def _pretest_then_edit(box, project, mode="PlayMode"):
+    """The pretest fails on the faulted project; the snapshot follows it; the agent edits."""
+    box._format_feedback_condition(mode, _data(FAILING, 2))
+    box.minimality.snapshot()
     _edit_all(project)
     box.note_change("Red.prefab line 1: edited")
 
 
-def test_toolbox_note_and_reworded_pass_note(monkeypatch, tmp_path):
+def test_toolbox_revert_note_full_path_and_normal_pass_note(monkeypatch, tmp_path):
+    project = _project(tmp_path)
+    box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True,
+               pass_note=True, new_failure_note=True)
+    probe, runs = _green_if(project, {RED})
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    _pretest_then_edit(box, project)
+    out = box._format_feedback_condition("PlayMode", _data([], 2))
+    assert (
+        "[harness] The visible tests also pass without your changes to Assets/Scripts/Hack.cs and "
+        "Assets/Scripts/Other.cs, so the harness restored those files to their original content"
+        in out
+    )
+    assert out.rstrip().endswith(eg.PASS_NOTE.format(total=2)) and "finish now" in out
+    assert out.index("also pass without") < out.index("All 2 visible tests pass")
+    assert not _edited(project, HACK) and not _edited(project, OTHER) and _edited(project, RED)
+    assert box.minimality_notes == 1 and box._dirty
+    assert box.changes.pending == [
+        "harness restored Assets/Scripts/Hack.cs",
+        "harness restored Assets/Scripts/Other.cs",
+    ]
+
+
+def test_toolbox_note_only_keeps_undo_pass_note_and_every_file(monkeypatch, tmp_path):
     project = _project(tmp_path)
     box = _box(monkeypatch, project, green_minimality=True, pass_note=True)
-    probe, runs = _green_if(project, {"Assets/Prefabs/Red.prefab"})
-    box.minimality.probe, box.minimality.resync = probe, lambda: None
-    # the pretest failed; the snapshot is the faulted project
-    box.minimality.snapshot()
-    box._format_feedback_condition(
-        "PlayMode", _data([{"fullName": "A.T", "state": "Failed", "message": "boom"}], 2)
-    )
-    _edit_all(project)
-    box.note_change("Red.prefab line 1: edited")
-    after = _state(project)
+    probe, runs = _green_if(project, {RED})
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    _pretest_then_edit(box, project)
+    agent = _state(project)
     out = box._format_feedback_condition("PlayMode", _data([], 2))
     assert (
-        "[harness] The visible tests also pass without your changes to each of these files "
-        "(tried one at a time): Hack.cs, Other.cs." in out
+        "[harness] The visible tests also pass without your changes to these files (all of them "
+        "undone together): Assets/Scripts/Hack.cs, Assets/Scripts/Other.cs." in out
     )
-    assert "finish now" not in out
-    assert "undo the changes listed above, run the tests again, then finish." in out
-    assert out.index("also pass without") < out.index("All 2 visible tests pass")
-    assert box.minimality_notes == 1 and box.pass_notes == 1 and _state(project) == after
-    # once per episode: the next green run gets the ordinary pass note
+    assert "finish now" not in out and out.rstrip().endswith(eg.PASS_NOTE_UNDO.format(total=2))
+    assert _state(project) == agent and len(runs) == 2
+    # the agent ignores it: the note once more, then the ordinary pass note
     box.note_change("x: edited")
     again = box._format_feedback_condition("PlayMode", _data([], 2))
-    assert "also pass without" not in again and len(runs) == 3
+    assert "also pass without" in again
+    assert again.rstrip().endswith(eg.PASS_NOTE_UNDO.format(total=2))
+    third = box._format_feedback_condition("PlayMode", _data([], 2))
+    assert "also pass without" not in third and len(runs) == 2
 
 
-def test_toolbox_single_file_note_text(monkeypatch, tmp_path):
+def test_toolbox_no_check_without_an_earlier_failing_run_of_that_mode(monkeypatch, tmp_path):
     project = _project(tmp_path)
-    box = _box(monkeypatch, project, green_minimality=True)
-    probe, _ = _green_if(project, {"Assets/Scripts/Other.cs", "Assets/Prefabs/Red.prefab"})
-    box.minimality.probe, box.minimality.resync = probe, lambda: None
+    box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True)
+    probe, runs = _green_if(project, set())
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
     box.minimality.snapshot()
     _edit_all(project)
-    out = box._format_feedback_condition("PlayMode", _data([], 2))
-    assert (
-        "[harness] The visible tests also pass without your changes to Hack.cs. Those changes "
-        "are not needed: undo them (restore the original Hack.cs) before you finish." in out
-    )
+    assert "[harness]" not in box._format_feedback_condition("PlayMode", _data([], 2))
+    box._format_feedback_condition("EditMode", _data(FAILING, 2))  # another mode failed
+    assert "[harness]" not in box._format_feedback_condition("PlayMode", _data([], 2))
+    assert runs == [] and not box.minimality.done
+    box._format_feedback_condition("PlayMode", _data(FAILING, 2))
+    assert "[harness]" in box._format_feedback_condition("PlayMode", _data([], 2))
 
 
 def test_toolbox_silent_when_needed_or_failing(monkeypatch, tmp_path):
     project = _project(tmp_path)
-    box = _box(monkeypatch, project, green_minimality=True)
-    probe, _ = _green_if(project, {"Assets/Scripts/Hack.cs", "Assets/Scripts/Other.cs", "Assets/Prefabs/Red.prefab"})
-    box.minimality.probe, box.minimality.resync = probe, lambda: None
-    box.minimality.snapshot()
-    _edit_all(project)
-    failing = box._format_feedback_condition(
-        "PlayMode", _data([{"fullName": "A.T", "state": "Failed", "message": "boom"}], 2)
-    )
+    box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True)
+    probe, _ = _green_if(project, {HACK, OTHER, RED})
+    box.minimality.probe, box.minimality.resync = probe, lambda stop_at: None
+    _pretest_then_edit(box, project)
+    agent = _state(project)
+    failing = box._format_feedback_condition("PlayMode", _data(FAILING, 2))
     assert "[harness]" not in failing and not box.minimality.done  # only green runs
     assert "[harness]" not in box._format_feedback_condition("PlayMode", _data([], 2))
+    assert _state(project) == agent
 
 
-def test_toolbox_probe_error_gives_no_note(monkeypatch, tmp_path):
+def test_toolbox_hides_probe_sync_warnings(monkeypatch, tmp_path):
     project = _project(tmp_path)
-    box = _box(monkeypatch, project, green_minimality=True)
+    box = _box(monkeypatch, project, green_minimality=True, green_minimality_revert=True)
+    probe, _ = _green_if(project, {RED})
 
-    def boom(mode):
-        raise RuntimeError("x")
+    def resync(stop_at):
+        box._sync_warning = "WARNING: Unity could not reload"
 
-    box.minimality.probe, box.minimality.resync = boom, lambda: None
-    box.minimality.snapshot()
-    _edit_all(project)
-    after = _state(project)
-    assert "[harness]" not in box._format_feedback_condition("PlayMode", _data([], 2))
-    assert _state(project) == after
+    box.minimality.probe, box.minimality.resync = probe, resync
+    _pretest_then_edit(box, project)
+    box._sync_warning = None
+    box._dirty = False
+    box._format_feedback_condition("PlayMode", _data([], 2))
+    assert box._sync_warning is None and box._dirty
+
+
+class _Unity:
+    """A fake MCP session: answers by tool name from lists of replies (the last one repeats)."""
+
+    def __init__(self, project, **replies):
+        import json
+
+        self.workspace = str(project)
+        self.repo_path = "/app"
+        self.replies = {k: [json.dumps(v) for v in vs] for k, vs in replies.items()}
+        self.calls: list[tuple[str, dict]] = []
+
+    def call(self, name, arguments, *, timeout):
+        import json
+
+        self.calls.append((name, dict(arguments)))
+        key = "clear_stuck" if name == "run_tests" and "clear_stuck" in arguments else name
+        answers = self.replies.get(key)
+        if not answers:
+            return json.dumps({"success": True, "data": []})
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    def read(self, uri, *, timeout):
+        return "{}"
+
+
+OK = {"success": True, "data": []}
+COMPILE = {"success": True, "data": ["Assets/Scripts/Hack.cs(1,1): error CS1002: ; expected"]}
+
+
+def test_toolbox_refresh_failure_no_verdict_and_bytes_restored(monkeypatch, tmp_path):
+    project = _project(tmp_path)
+    unity = _Unity(project, refresh_unity=[{"success": False, "error": "refresh_failed: boom"}])
+    box = _box(monkeypatch, project, session=unity, green_minimality=True,
+               green_minimality_revert=True, pass_note=True)
+    box.open_scene = "Assets/Scenes/Play.unity"
+    _pretest_then_edit(box, project)
+    agent = _state(project)
+    out = box._format_feedback_condition("PlayMode", _data([], 2))
+    assert "also pass without" not in out and out.rstrip().endswith(eg.PASS_NOTE.format(total=2))
+    assert _state(project) == agent and box.minimality.stats["errors"] == 1
+    assert not any(name == "run_tests" for name, _ in unity.calls)  # no verdict from a stale Editor
+    assert box._dirty
+
+
+def test_resync_raises_on_scene_reload_failure_and_retries_busy_refresh(monkeypatch, tmp_path):
+    project = _project(tmp_path)
+    unity = _Unity(
+        project,
+        refresh_unity=[{"success": False, "error": "tests_running"}, {"success": True}],
+        manage_scene=[{"success": False, "error": "unsaved changes"}],
+    )
+    box = _box(monkeypatch, project, session=unity, open_scene="Assets/Scenes/Play.unity")
+    with pytest.raises(RuntimeError, match="could not reload"):
+        box._resync_now(None)
+    assert [name for name, _ in unity.calls] == ["refresh_unity", "refresh_unity", "manage_scene"]
+    assert box._dirty
+    gone = _Unity(project, refresh_unity=[{"success": False, "error": "tests_running"}])
+    with pytest.raises(RuntimeError, match="refresh_unity failed"):
+        _box(monkeypatch, project, session=gone)._resync_now(None)
+    assert len(gone.calls) == 4  # bounded retries
+
+
+def test_probe_green_busy_then_compile_error_is_red(monkeypatch, tmp_path):
+    project = _project(tmp_path)
+    unity = _Unity(
+        project,
+        read_console=[OK, COMPILE],
+        run_tests=[{"success": False, "error": "busy"}, {"success": True, "data": {"job_id": "j"}}],
+    )
+    box = _box(monkeypatch, project, session=unity)
+    assert box._probe_green("PlayMode", None) is False
+    assert [name for name, _ in unity.calls] == ["read_console", "run_tests", "read_console"]
+
+
+def test_probe_green_compile_error_after_the_run_is_red(monkeypatch, tmp_path):
+    project = _project(tmp_path)
+    unity = _Unity(
+        project,
+        read_console=[OK, COMPILE],
+        run_tests=[{"success": True, "data": {"job_id": "j"}}],
+        get_test_job=[{"success": True, "data": _data([], 3)}],
+    )
+    box = _box(monkeypatch, project, session=unity)
+    assert box._probe_green("PlayMode", None) is False
+    green = _Unity(project, run_tests=[{"success": True, "data": {"job_id": "j"}}],
+                   get_test_job=[{"success": True, "data": _data([], 3)}])
+    assert _box(monkeypatch, project, session=green)._probe_green("PlayMode", None) is True
+    red = _Unity(project, run_tests=[{"success": True, "data": {"job_id": "j"}}],
+                 get_test_job=[{"success": True, "data": _data(FAILING, 3)}])
+    assert _box(monkeypatch, project, session=red)._probe_green("PlayMode", None) is False
+    empty = _Unity(project, run_tests=[{"success": True, "data": {"job_id": "j"}}],
+                   get_test_job=[{"success": True, "data": _data([], 0)}])
+    assert _box(monkeypatch, project, session=empty)._probe_green("PlayMode", None) is False
+
+
+def test_probe_green_running_clears_stuck_and_lost_or_late_runs_raise(monkeypatch, tmp_path):
+    import time as _time
+
+    project = _project(tmp_path)
+    unity = _Unity(
+        project,
+        run_tests=[{"success": False, "error": "a test run is already running"},
+                   {"success": True, "data": {"job_id": "j"}}],
+        get_test_job=[{"success": True, "data": _data([], 3)}],
+    )
+    box = _box(monkeypatch, project, session=unity)
+    assert box._probe_green("PlayMode", None) is True
+    assert unity.calls[2][0] == "run_tests" and "clear_stuck" in unity.calls[2][1]
+    lost = _Unity(project, run_tests=[{"success": True, "data": {"job_id": "j"}}],
+                  get_test_job=[{"success": False, "error": "no such job"}])
+    with pytest.raises(RuntimeError, match="lost"):
+        _box(monkeypatch, project, session=lost)._probe_green("PlayMode", None)
+    late = _Unity(project, run_tests=[{"success": True, "data": {"job_id": "j"}}],
+                  get_test_job=[{"success": True, "data": {"status": "running"}}])
+    with pytest.raises(TimeoutError):
+        _box(monkeypatch, project, session=late)._probe_green("PlayMode", _time.monotonic() - 1)
+    # still busy with no time left to wait: red (could not start)
+    busy = _Unity(project, run_tests=[{"success": False, "error": "busy"}])
+    box = _box(monkeypatch, project, session=busy)
+    assert box._probe_green("PlayMode", _time.monotonic() + 5) is False
+
+
+def test_toolbox_end_to_end_with_fake_unity(monkeypatch, tmp_path):
+    """The real _probe_green and _resync_now against a fake Editor: a run is green while
+    Red.prefab holds its edit."""
+    import json
+
+    project = _project(tmp_path)
+
+    class Editor(_Unity):
+        def call(self, name, arguments, *, timeout):
+            self.calls.append((name, dict(arguments)))
+            if name == "run_tests":
+                return json.dumps({"success": True, "data": {"job_id": "j"}})
+            if name == "get_test_job":
+                failed = [] if _edited(project, RED) else FAILING
+                return json.dumps({"success": True, "data": _data(failed, 2)})
+            return json.dumps(OK)
+
+    unity = Editor(project)
+    box = _box(monkeypatch, project, session=unity, green_minimality=True,
+               green_minimality_revert=True, pass_note=True, open_scene="Assets/Scenes/Play.unity")
+    box.turns_left = lambda: 5
+    _pretest_then_edit(box, project)
+    out = box._format_feedback_condition("PlayMode", _data([], 2))
+    assert "restored those files" in out and "finish now" in out
+    assert not _edited(project, HACK) and not _edited(project, OTHER) and _edited(project, RED)
+    names = [name for name, _ in unity.calls]
+    assert names.count("get_test_job") == 2 and names.count("refresh_unity") == 3
+    assert names.count("manage_scene") == 3
+    stats = box.minimality.stats
+    assert stats["restored"] == [HACK, OTHER] and stats["errors"] == 0
 
 
 def test_flag_off_is_the_old_behaviour(monkeypatch, tmp_path):
@@ -269,42 +638,64 @@ def test_flag_off_is_the_old_behaviour(monkeypatch, tmp_path):
     on = _box(monkeypatch, project, pass_note=True)
     assert on.minimality is None
     on.note_change("a")
-    on._format_feedback_condition(
-        "PlayMode", _data([{"fullName": "A.T", "state": "Failed", "message": "boom"}], 2)
-    )
+    on._format_feedback_condition("PlayMode", _data(FAILING, 2))
     on.note_change("b: edited")
+    _edit_all(project)
     out = on._format_feedback_condition("PlayMode", _data([], 2))
     assert out.endswith(eg.PASS_NOTE.format(total=2))
     assert "also pass without" not in out
 
 
-def test_probe_green_reads_a_test_job(tmp_path):
+def test_prepare_no_longer_snapshots(tmp_path):
     project = _project(tmp_path)
-    answers = {"n": 0}
+    box = UnityToolbox(_Unity(project), green_minimality=True)
+    box.prepare()
+    assert box.minimality.originals is None
 
-    class Session:
-        workspace = str(project)
-        repo_path = "/app"
 
-        def call(self, name, arguments, *, timeout):
-            import json
+def test_attach_sets_deadline_and_turns_left(tmp_path):
+    import time as _time
 
-            if name == "read_console":
-                return json.dumps({"success": True, "data": []})
-            if name == "run_tests":
-                return json.dumps({"success": True, "data": {"job_id": "j"}})
-            if name == "get_test_job":
-                answers["n"] += 1
-                return json.dumps({"success": True, "data": _data([], 3)})
-            return json.dumps({"success": True})
+    from frognano.harness.leaf_unity.extension import LeafExtension
 
-    box = UnityToolbox(Session(), green_minimality=True)
-    assert box._probe_green("PlayMode") is True
-    bad = _data([{"fullName": "A.T", "state": "Failed"}], 3)
-    Session.call = lambda self, name, arguments, *, timeout: __import__("json").dumps(
-        {"success": True, "data": bad if name == "get_test_job" else {"job_id": "j", "items": []}}
-    )
-    assert box._probe_green("PlayMode") is False
+    project = _project(tmp_path)
+
+    def extension(task, flag=True):
+        ext = LeafExtension.__new__(LeafExtension)
+        ext.config, ext.task, ext.budget = SimpleNamespace(loop=None), task, None
+        ext.toolbox = UnityToolbox(_Unity(project), green_minimality=flag)
+        return ext
+
+    inner = SimpleNamespace(complete=lambda messages, tools: "reply")
+    ext = extension({"agent_timeout_sec": 999})
+    agent = SimpleNamespace(client=inner, config=SimpleNamespace(max_total_time_sec=1800, max_steps=50))
+    before = _time.monotonic()
+    ext.attach(agent)
+    assert before + 1800 <= ext.toolbox.minimality.deadline <= _time.monotonic() + 1800
+    assert ext.toolbox._turns_left() == 50
+    agent.client.complete([], tools=[])  # turn 1: its tool calls run with 49 turns after it
+    assert ext.toolbox._turns_left() == 49
+    for _ in range(60):
+        agent.client.complete([], tools=[])
+    assert ext.toolbox._turns_left() == 0
+    # no max_total_time_sec: the task's agent timeout
+    ext2 = extension({"agent_timeout_sec": 900})
+    ext2.attach(SimpleNamespace(client=inner, config=SimpleNamespace(max_total_time_sec=None, max_steps=50)))
+    assert ext2.toolbox.minimality.deadline <= _time.monotonic() + 900
+    # flag off: nothing set
+    ext3 = extension({}, flag=False)
+    ext3.attach(SimpleNamespace(client=inner, config=SimpleNamespace(max_total_time_sec=1800, max_steps=50)))
+    assert ext3.toolbox.turns_left is None
+
+
+def test_v61_configs_load():
+    from frognano.config import load_config
+
+    for name in ("configs/v61-heldout.yaml", "configs/v61-full.yaml"):
+        config = load_config(Path(__file__).resolve().parents[1] / name)
+        unity = config.unity
+        assert unity.green_minimality and unity.green_minimality_revert
+        assert not unity.audit_rank and unity.strip_unstable_fields
 
 
 # --- strip_unstable_fields ---------------------------------------------------------------
@@ -337,13 +728,19 @@ def test_strip_unstable_animator_and_garbage():
         "rootPosition": {"x": 7.24, "y": 12.59, "z": 0.0},
         "layerCount": 1,
     }
-    # not an Animator: runtime keys stay; only the garbage vector goes
+    # not an Animator: kept as it is (real sentinels such as float.MaxValue stay)
     other = toolbox_module.strip_unstable(_ANIMATOR, "UnityEngine.Rigidbody2D")
-    assert "velocity" in other and "deltaPosition" in other and "bodyRotation" not in other
-    # NaN, Inf, big scalars and lists, in nested data
+    assert other == _ANIMATOR
+    sentinel = {"maxDistance": 3.4028234663852886e38, "speed": float("inf")}
+    assert toolbox_module.strip_unstable(sentinel, "MyScript") == sentinel
+    assert toolbox_module.strip_unstable(sentinel) == sentinel
+    # Animator: NaN, Inf, big scalars and lists, in nested data
     value = {"a": float("nan"), "b": float("inf"), "c": 2e30, "d": [1.0, 1e31], "e": 3.0,
              "n": {"x": -1e35, "y": 1}, "ok": {"x": 1e29}}
-    assert toolbox_module.strip_unstable(value) == {"e": 3.0, "ok": {"x": 1e29}}
+    assert toolbox_module.strip_unstable(value, "Animator") == {"e": 3.0, "ok": {"x": 1e29}}
+    # nested under an Animator found by typeName
+    nested = {"typeName": "UnityEngine.Animator", "properties": {"bodyRotation": {"x": 1e38}, "x": 1e31, "k": 2}}
+    assert toolbox_module.strip_unstable(nested) == {"typeName": "UnityEngine.Animator", "properties": {"k": 2}}
     # typeName inside the data marks an Animator
     wrapped = {"data": {"components": [{"typeName": "UnityEngine.Animator", "velocity": {"x": 0}, "speed": 1}]}}
     assert toolbox_module.strip_unstable(wrapped) == {"data": {"components": [{"typeName": "UnityEngine.Animator", "speed": 1}]}}

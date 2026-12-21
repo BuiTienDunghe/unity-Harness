@@ -1,10 +1,12 @@
-# v61 arm (2026-12-22): configs/v6-heldout-v6.yaml plus three new unity.* flags (docs/v61-flags.md), all
-# default off elsewhere: green_minimality (first full run with every visible test green and >= 2
-# changed files: the harness re-runs the tests once per changed file, at most 3, with that file's
-# original text back, and says which edits are not needed; the pass note then asks to undo them),
-# audit_rank (the [audit] cards ordered by word overlap with the pretest failure and bug report),
-# strip_unstable_fields (find_gameobjects / manage_components: no garbage runtime numbers, no
-# Animator runtime-state keys, so same-seed replays see the same text).
+# v61 arm (2026-12-22): configs/v6-heldout-v6.yaml plus new unity.* flags (docs/v61-flags.md), all default off
+# elsewhere: green_minimality + green_minimality_revert (a full run with every visible test green,
+# after a failing full run of the same mode, with >= 2 pre-existing files changed: the harness
+# re-runs the tests with changed files put back to their original text, cumulatively, at most 3,
+# C# first, never the last changed file; files the green run does not need stay restored and the
+# result says so), strip_unstable_fields (find_gameobjects / manage_components: no garbage runtime
+# numbers and no runtime-state keys for an Animator, so same-seed replays see the same text).
+# audit_rank stays off: zero measured gain on the 45 RedRunner tasks, and it reorders the cards on
+# 4 tasks, which would change the first prompt vs v6.
 # v6 arm (2026-12-21): configs/v5-heldout-v5.yaml plus three new unity.* flags, all default off elsewhere:
 # audit_cards (up to four [audit] cards from scripts/game_audit/static under the first prompt;
 # host-side, time-boxed 90 s, needs dotnet for the compile gate, failures swallowed),
@@ -93,8 +95,11 @@ unity:
   audit_cards: true
   track_shell_changes: true
   anomaly_peer_filter: true
-  green_minimality: true  # v61: tests re-run without each changed file; unneeded edits are named
-  audit_rank: true  # v61: audit cards ranked by overlap with the failure text and bug report
+  green_minimality: true  # v61: tests re-run with changed files put back; unneeded edits are found
+  green_minimality_revert: true  # v61: the unneeded files stay restored to their original text
+  # v61 audit_rank: zero measured gain (docs/v61-flags.md); it reorders the cards on 4 tasks, which
+  # would change the first prompt vs v6.
+  audit_rank: false
   strip_unstable_fields: true  # v61: no garbage Animator runtime values in tool results
   pretest_retry: true  # retry the pretest while the Editor answers "busy"
 

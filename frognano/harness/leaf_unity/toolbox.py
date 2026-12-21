@@ -18,7 +18,12 @@ from typing import Any, Protocol
 
 from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
-from frognano.harness.leaf_unity.green_minimality import GreenMinimality, note_for
+from frognano.harness.leaf_unity.green_minimality import (
+    GreenMinimality,
+    Verdict,
+    note_for,
+    revert_note,
+)
 from frognano.harness.leaf_unity.feedback import (
     FEEDBACK_CONDITIONS,
     parse_counterexample,
@@ -67,6 +72,13 @@ _READ_ONLY_ACTIONS = frozenset({"get_info", "get_hierarchy", "list_groups"})
 # v5 (unity.new_failure_note): manage_* actions that change the project.
 _MUTATING_ACTIONS = frozenset({"modify_contents", "add", "remove", "set_property"})
 _COMPILE_ERROR = re.compile(r"error CS\d+")
+# v61 (unity.green_minimality): retries of the probes' refresh and test start.
+_RESYNC_TRIES = 4
+_RESYNC_WAIT_SEC = 5.0
+_RESYNC_RETRY = ("busy", "tests_running", "timed out", "timeout", "retry", "reloading")
+_PROBE_START_TRIES = 5
+_PROBE_BUSY_WAIT_SEC = 10.0
+_PROBE_MIN_RUN_SEC = 20.0
 # Console lines that say nothing about the project: every batchmode Editor
 # started with -nographics logs the first; MCP for Unity prefixes all of its own
 # messages with the second (one gives the host OS and the bridge port); the
@@ -108,6 +120,7 @@ class UnityToolbox:
         localize_text_fixes: bool = False,
         anomaly_peer_filter: bool = False,
         green_minimality: bool = False,
+        green_minimality_revert: bool = False,
         strip_unstable_fields: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
@@ -152,15 +165,24 @@ class UnityToolbox:
         # agent's edits had nothing to do with).
         self._changes_total = 0
         self._changes_at_failure: int | None = None
-        # v61 (unity.green_minimality): after the first green full run with >= 2 changed files,
-        # one extra run per file with its original text back (green_minimality.py).
+        # v61 (unity.green_minimality): on a green full run after a failing one of the same
+        # mode, with >= 2 changed files, extra runs with changed files put back to their original
+        # text, cumulatively (green_minimality.py); with unity.green_minimality_revert the
+        # unneeded files stay restored.
         self.minimality: GreenMinimality | None = None
         self.minimality_notes = 0
+        # Modes with a failing full run so far (the pretest included).
+        self._failed_modes: set[str] = set()
+        # Set by the extension: the agent's turns after the current one (None: unknown).
+        self.turns_left: Any = None
         # v61 (unity.strip_unstable_fields): runtime fields that return garbage memory.
         self.strip_unstable_fields = bool(strip_unstable_fields)
         if green_minimality:
             self.minimality = GreenMinimality(
-                Path(str(self.session.workspace)), self._probe_green, self._resync_now
+                Path(str(self.session.workspace)),
+                self._probe_green,
+                self._resync_now,
+                revert=bool(green_minimality_revert),
             )
         # The task's bug report, set by the extension: it decides which code-peer
         # findings are relevant.
@@ -192,8 +214,6 @@ class UnityToolbox:
         for group in ("testing", "docs"):
             self._call("manage_tools", {"action": "activate", "group": group})
         self._sync()
-        if self.minimality is not None:
-            self.minimality.snapshot()
 
     def mark_dirty(self) -> None:
         self._dirty = True
@@ -504,10 +524,18 @@ class UnityToolbox:
         passing = total > 0 and failed == 0 and not failed_items
         if not passing:
             self._changes_at_failure = self._changes_total
-        # v61: edits that the green run does not need (one check per episode).
-        unneeded = self._unneeded_changes(mode) if passing else ""
-        if unneeded:
-            notes.append(unneeded)
+        if failed > 0 or failed_items:
+            self._failed_modes.add(mode)
+        # v61: edits that the green run does not need (only after a failing run of this mode).
+        verdict = (
+            self._unneeded_changes(mode)
+            if passing and mode in self._failed_modes
+            else None
+        )
+        if verdict is not None:
+            notes.append(
+                revert_note(verdict.files) if verdict.restored else note_for(verdict.files)
+            )
         if (
             passing
             and self.pass_note
@@ -515,50 +543,121 @@ class UnityToolbox:
             and self._changes_total > self._changes_at_failure
         ):
             self.pass_notes += 1
-            template = edit_guidance.PASS_NOTE_UNDO if unneeded else edit_guidance.PASS_NOTE
+            template = (
+                edit_guidance.PASS_NOTE_UNDO
+                if verdict is not None and not verdict.restored
+                else edit_guidance.PASS_NOTE
+            )
             notes.append(template.format(total=total))
         return "\n".join(notes)
 
-    def _unneeded_changes(self, mode: str) -> str:
-        """v61 (unity.green_minimality): the note for files whose changes the green run does
-        not need, or "". Never raises; the workspace is back as the agent left it."""
+    def _unneeded_changes(self, mode: str) -> Verdict | None:
+        """v61 (unity.green_minimality): files whose changes the green run does not need, or
+        None. Never raises. The Unity warnings of the probes are not shown to the agent, and
+        the agent's next tool call makes the Editor import the files again."""
         if self.minimality is None:
-            return ""
+            return None
+        warning = self._sync_warning
+        verdict = None
         try:
-            files = self.minimality.check(mode)
+            verdict = self.minimality.check(mode, turns_left=self._turns_left())
         except Exception:  # noqa: BLE001 - a hint must never break the episode
             logger.warning("green_minimality failed", exc_info=True)
-            return ""
-        if not files:
-            return ""
+        finally:
+            self._sync_warning = warning
+            if self.minimality.touched:
+                self._invalidate_graph()
+                self._dirty = True
+        if verdict is None or not verdict.files:
+            return None
         self.minimality_notes += 1
-        return note_for(files)
+        if verdict.restored:
+            for rel in verdict.files:
+                self.note_change(f"harness restored {rel}")
+        return verdict
 
-    def _resync_now(self) -> None:
-        """Make the Editor import the files as they are now (also drops the cached graph)."""
+    def _turns_left(self) -> int | None:
+        if self.turns_left is None:
+            return None
+        try:
+            value = self.turns_left()
+        except Exception:  # noqa: BLE001
+            return None
+        return int(value) if isinstance(value, int) else None
+
+    def _resync_now(self, stop_at: float | None = None) -> None:
+        """v61: make the Editor import the files as they are now. Raises when the refresh or
+        the scene reload fails (the caller then gives no verdict); retries a refresh refused
+        while the Editor is busy."""
         self._invalidate_graph()
         self._dirty = True
-        self._sync()
+        request = {
+            "mode": "if_dirty",
+            "scope": "all",
+            "compile": "request",
+            "wait_for_ready": True,
+        }
+        for attempt in range(_RESYNC_TRIES):
+            refreshed = self._call("refresh_unity", request)
+            if refreshed.get("success") is True:
+                break
+            error = _error(refreshed)
+            last = attempt == _RESYNC_TRIES - 1 or (
+                stop_at is not None and time.monotonic() + _RESYNC_WAIT_SEC > stop_at
+            )
+            if last or not any(marker in error.lower() for marker in _RESYNC_RETRY):
+                raise RuntimeError(f"refresh_unity failed: {error}")
+            time.sleep(_RESYNC_WAIT_SEC)
+        if self.open_scene:
+            loaded = self._call(
+                "manage_scene", {"action": "load", "path": self.open_scene}
+            )
+            if not _ok(loaded):
+                raise RuntimeError(
+                    f"could not reload {self.open_scene}: {_error(loaded)}"
+                )
 
-    def _probe_green(self, mode: str) -> bool:
-        """One more run of the whole mode: True when it ran and every visible test passed."""
-        if self._compile_errors():
-            return False
+    def _probe_green(self, mode: str, stop_at: float | None = None) -> bool:
+        """v61: one more run of the whole mode. True when it ran without compile errors (before
+        and after) and every visible test passed; False when it was red or could not start;
+        raises when the run was lost or did not finish by `stop_at` / the test timeout."""
         request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
         if mode == "PlayMode":
             request["init_timeout"] = 120000
-        started = self._call("run_tests", request)
-        if not _ok(started) and "running" in _error(started).lower():
-            self._call("run_tests", {"mode": mode, "clear_stuck": True})
+        job_id = None
+        for _ in range(_PROBE_START_TRIES):
+            # Unity keeps running the last good assemblies while scripts fail to compile.
+            if self._compile_errors():
+                return False
             started = self._call("run_tests", request)
-        job_id = (started.get("data") or {}).get("job_id")
-        if not _ok(started) or not job_id:
+            job_id = (started.get("data") or {}).get("job_id") if _ok(started) else None
+            if job_id:
+                break
+            error = _error(started).lower()
+            if "running" in error:
+                self._call("run_tests", {"mode": mode, "clear_stuck": True})
+                continue
+            if "busy" in error and (
+                stop_at is None
+                or time.monotonic() + _PROBE_BUSY_WAIT_SEC + _PROBE_MIN_RUN_SEC < stop_at
+            ):
+                time.sleep(_PROBE_BUSY_WAIT_SEC)
+                continue
             return False
-        deadline = time.monotonic() + self.test_timeout
+        if not job_id:
+            return False
+        wait_until = time.monotonic() + self.test_timeout
+        if stop_at is not None:
+            wait_until = min(wait_until, stop_at)
         while True:
+            left = wait_until - time.monotonic()
             status = self._call(
                 "get_test_job",
-                {"job_id": job_id, "wait_timeout": 30, "include_failed_tests": True},
+                {
+                    "job_id": job_id,
+                    "wait_timeout": int(max(1, min(30, left))),
+                    "include_failed_tests": True,
+                },
                 timeout=90,
             )
             data = status.get("data") or {}
@@ -573,9 +672,14 @@ class UnityToolbox:
                     if str(item.get("state", "")).startswith("Failed")
                 ]
                 failed = int(summary.get("failed", len(failed_items)) or 0)
-                return bool(_total(data)) and failed == 0 and not failed_items
-            if not _ok(status) or time.monotonic() >= deadline:
-                return False
+                if not (bool(_total(data)) and failed == 0 and not failed_items):
+                    return False
+                # Compile errors that appeared meanwhile mean the run used stale assemblies.
+                return not self._compile_errors()
+            if not _ok(status):
+                raise RuntimeError(f"test run lost: {_error(status)}")
+            if time.monotonic() >= wait_until:
+                raise TimeoutError(f"{mode} probe did not finish in time")
 
     def _no_match(self, mode: str, names: list[str]) -> str:
         """A test_names filter that selected nothing: say so, and how names look."""
@@ -1146,18 +1250,17 @@ def _garbage_value(value: Any) -> bool:
 
 
 def strip_unstable(value: Any, component: str = "") -> Any:
-    """`value` without garbage numbers and vectors, and (for an Animator) without the runtime
-    state keys; a copy, nested dicts and lists included. `component` is the component's type
-    name; a dict whose typeName is an Animator counts as one too."""
+    """`value` without, for an Animator, the runtime state keys and garbage numbers and vectors;
+    a copy, nested dicts and lists included. `component` is the component's type name; a dict
+    whose typeName is an Animator counts as one too. Other components are kept as they are
+    (they can hold real sentinels such as float.MaxValue)."""
     if isinstance(value, dict):
         animator = _is_animator(component) or _is_animator(str(value.get("typeName", "")))
         out: dict[Any, Any] = {}
         for key, item in value.items():
-            if animator and key in _ANIMATOR_RUNTIME:
+            if animator and (key in _ANIMATOR_RUNTIME or _garbage_value(item)):
                 continue
-            if _garbage_value(item):
-                continue
-            out[key] = strip_unstable(item, component if animator else "")
+            out[key] = strip_unstable(item, "Animator" if animator else "")
         return out
     if isinstance(value, list):
         return [strip_unstable(item, component) for item in value]

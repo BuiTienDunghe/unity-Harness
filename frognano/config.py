@@ -405,12 +405,17 @@ class UnityConfig:
     # v6: a duplicate-collider / odd-component anomaly is not flagged when many name-stem peers
     # show the same pattern (F4 Likely locations).
     anomaly_peer_filter: bool = False
-    # v61: on the first full run where every visible test passes and the agent has changed at
-    # least two files, the harness re-runs the tests once per changed file (at most 3, C# first)
-    # with that file's original text put back, and says which edits the green run does not need.
+    # v61: on a full run where every visible test passes, after a failing full run of the same
+    # mode, with at least two pre-existing files changed, the harness re-runs the tests with
+    # changed files put back to their original text, cumulatively (at most 3, C# first, never the
+    # last changed file), and says which edits the green run does not need.
     green_minimality: bool = False
-    # v61: find_gameobjects / manage_components results drop runtime fields that hold garbage
-    # memory (numbers over 1e30, NaN/Inf) and the Animator's runtime-state keys (bodyRotation,
+    # v61: with green_minimality, the files found unneeded stay restored to their original text
+    # (the note says so and the pass note says "finish now"); without it the harness only asks
+    # the agent to undo them.
+    green_minimality_revert: bool = False
+    # v61: find_gameobjects / manage_components results drop, for an Animator only, runtime
+    # fields that hold garbage memory (numbers over 1e30, NaN/Inf) and its runtime-state keys (bodyRotation,
     # bodyPosition, deltaPosition, deltaRotation, velocity, angularVelocity), so that two runs
     # with the same seed and prompt see the same text.
     strip_unstable_fields: bool = False
@@ -476,6 +481,7 @@ class UnityConfig:
             track_shell_changes=bool(value.get("track_shell_changes", False)),
             anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
             green_minimality=bool(value.get("green_minimality", False)),
+            green_minimality_revert=bool(value.get("green_minimality_revert", False)),
             strip_unstable_fields=bool(value.get("strip_unstable_fields", False)),
             audit_rank=bool(value.get("audit_rank", False)),
             gui=_flag(value.get("gui", False)),
