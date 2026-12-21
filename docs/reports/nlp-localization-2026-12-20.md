@@ -149,6 +149,12 @@ hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn,
     - Không qua quy tắc (cần hit@5 tăng ít nhất 1), nên không làm cờ.
     - Lý do chưa vào top-5: "mace" giờ có ở quá nhiều node nên IDF giảm, và trường `m_Speed` của chính chuỳ là một
       ứng viên sai rất hợp lý.
+- **Hạ trọng số gợi ý theo tần suất luật ("rule IDF", đo offline trên nền v5,
+  `phase0/runs/nlp-hintcal-2026-12-21/`).** Một loại bất thường càng xuất hiện ở nhiều node trong project thì càng bị
+  hạ điểm.
+  - Trên 45 task eval, số task có gợi ý sai giảm từ 15 xuống 5. Nhưng hit@5 giữ 21, hit@1 tụt từ 15 xuống 12, nên
+    không qua quy tắc.
+  - Lý do: lỗi thật thường mang đúng loại bất thường hay gặp, như "unassigned reference" (11 node).
 - **Gợi ý "unassigned reference ({fileID: 0})" vẫn sai nhiều.** Đây là lý do chính trong 14 task còn gợi ý sai. Ví dụ
   `targetRotation` của cưa, `m_PathDefinition` của cưa đứng yên: chúng để trống ngay ở bản gốc. Một ca agent làm
   theo kiểu gợi ý này đã được ghi lại: gán đường đi cho cưa vốn đứng yên (`saw-inactive`).
