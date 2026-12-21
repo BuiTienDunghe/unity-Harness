@@ -414,6 +414,9 @@ class UnityConfig:
     # bodyPosition, deltaPosition, deltaRotation, velocity, angularVelocity), so that two runs
     # with the same seed and prompt see the same text.
     strip_unstable_fields: bool = False
+    # v61: with audit_cards, the cards are ordered by word overlap (IDF-weighted) with the pretest
+    # failure text and the bug report before the (severity, detector) order; four cards, 600 chars.
+    audit_rank: bool = False
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -474,6 +477,7 @@ class UnityConfig:
             anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
             green_minimality=bool(value.get("green_minimality", False)),
             strip_unstable_fields=bool(value.get("strip_unstable_fields", False)),
+            audit_rank=bool(value.get("audit_rank", False)),
             gui=_flag(value.get("gui", False)),
         )
         for name in (

@@ -123,8 +123,12 @@ class LeafExtension:
                 )
             if getattr(unity, "audit_cards", False):
                 # v6: static-audit cards under the first prompt (audit_cards.py).
+                rank = getattr(unity, "audit_rank", False)
                 instruction, self.audit_record = with_audit_cards(
-                    instruction, Path(str(self.session.workspace))
+                    instruction,
+                    Path(str(self.session.workspace)),
+                    context=rank_context(self.toolbox.context, instruction) if rank else "",
+                    rank=rank,
                 )
         self.env = ExtendedLeafEnvironment(
             runtime,
@@ -356,6 +360,14 @@ def with_pretest(
         return instruction, record
     header = PRETEST_HEADER.replace("PlayMode", mode)
     return f"{instruction.rstrip()}\n\n{header}\n{result.rstrip()}\n", record
+
+
+def rank_context(bug_report: str, instruction: str) -> str:
+    """v61 (unity.audit_rank): the bug report and the pretest result under the instruction
+    (from PRETEST_HEADER on); the bug report alone when there is no pretest result."""
+    start = instruction.find(PRETEST_HEADER[: PRETEST_HEADER.index(" on the project")])
+    pretest = instruction[start:] if start >= 0 else ""
+    return f"{bug_report}\n{pretest}".strip()
 
 
 def unity_instruction(task: dict[str, Any]) -> str:

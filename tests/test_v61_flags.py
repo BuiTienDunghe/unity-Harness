@@ -388,3 +388,104 @@ def test_toolbox_strips_in_find_gameobjects_and_manage_components(tmp_path):
             "property": "speed", "value": 1}
     assert "bodyRotation" not in on.execute("manage_components", args)
     assert "bodyRotation" in off.execute("manage_components", args)
+
+
+# --- audit_rank -----------------------------------------------------------------------
+
+
+def _finding(detector, severity, file, obj="", field="", message="m", component=""):
+    return SimpleNamespace(
+        detector=detector,
+        severity=severity,
+        message=message,
+        evidence={},
+        anchor=SimpleNamespace(file=file, object=obj, field=field, script=None, component=component),
+    )
+
+
+def _synthetic():
+    return [
+        _finding("static.dangling_file_id", "error", "Assets/Prefabs/Blocks/Middle_5.prefab", "Saw Left", "m_Collider2D", "'Saw Left' points to a fileID not in the file"),
+        _finding("static.dangling_file_id", "error", "Assets/Prefabs/Blocks/Middle_6.prefab", "Spike Up", "m_Collider2D", "'Spike Up' points to a fileID not in the file"),
+        _finding("static.trigger_flag_mismatch", "warning", "Assets/Prefabs/Blocks/Middle_7.prefab", "Chest Big", "m_IsTrigger", "Chest.m_UseOnTriggerEnter2D is on but none of its colliders is a trigger"),
+        _finding("static.callback_collider_disabled", "warning", "Assets/Prefabs/Blocks/Middle_8.prefab", "Coin (65)", "m_Enabled", "has Coin callbacks but all its 2D colliders are disabled"),
+        _finding("static.zz_null_field", "warning", "Assets/Prefabs/RedRunner.prefab", "RedRunner", "m_GroundCheck", "leaves RedCharacter.m_GroundCheck empty", "RedCharacter"),
+        _finding("static.not_covered", "warning", "Assets"),
+    ]
+
+
+def test_audit_rank_flag_parses():
+    assert not UnityConfig.from_dict({}).audit_rank
+    assert UnityConfig.from_dict({"audit_rank": True}).audit_rank
+
+
+def test_tokens_split_camel_snake_and_drop_noise():
+    from frognano.harness.leaf_unity.audit_cards import tokens
+
+    assert tokens("m_GroundCheck RedCharacter.Awake") == {"ground", "check", "red", "character", "awake"}
+    assert tokens("the Coins are 12 in a go") == {"coin"}  # stopwords, numbers, short words dropped
+    assert "http" in tokens("HTTPServer") and "server" in tokens("HTTPServer")
+
+
+def test_rank_puts_the_finding_that_overlaps_the_failure_first():
+    from frognano.harness.leaf_unity import audit_cards as ac
+
+    findings = _synthetic()
+    plain = ac.select(findings)
+    assert [f.anchor.object for f in plain] == ["Saw Left", "Spike Up", "Coin (65)", "Chest Big"]
+    context = "Pressing Play fills the console with NullReferenceException in RedCharacter.Awake: m_GroundCheck is empty"
+    ranked = ac.select(findings, context, rank=True)
+    assert ranked[0].anchor.object == "RedRunner"  # was cut off by the 4-card cap
+    assert len(ranked) == ac.MAX_CARDS
+    # flag off: the context changes nothing
+    assert ac.select(findings, context, rank=False) == plain
+
+
+def test_rank_without_overlap_keeps_todays_order_and_caps():
+    from frognano.harness.leaf_unity import audit_cards as ac
+
+    findings = _synthetic()
+    assert ac.select(findings, "zebra quartz", rank=True) == ac.select(findings)
+    assert ac.select(findings, "", rank=True) == ac.select(findings)
+    text = ac.render(findings, "RedCharacter m_GroundCheck", rank=True)
+    assert text.splitlines()[0].startswith("[audit] Prefabs/RedRunner.prefab RedRunner.m_GroundCheck")
+    assert len(text) <= ac.MAX_CHARS and len(text.splitlines()) <= ac.MAX_CARDS
+    assert ac.render(findings) == ac.render(findings, "RedCharacter", rank=False)
+
+
+def test_rank_idf_weights_rare_words_higher():
+    from frognano.harness.leaf_unity import audit_cards as ac
+
+    # "collider" is in every finding (weak); "chest" only in one (strong)
+    findings = [
+        _finding("static.a", "warning", "Assets/A.prefab", "Saw", "m_Collider", "collider off"),
+        _finding("static.b", "warning", "Assets/B.prefab", "Spike", "m_Collider", "collider off"),
+        _finding("static.c", "warning", "Assets/C.prefab", "Chest", "m_Collider", "collider off"),
+    ]
+    ranked = ac.select(findings, "collider chest", rank=True)
+    assert ranked[0].anchor.object == "Chest"
+    assert [f.anchor.object for f in ac.select(findings, "collider", rank=True)] == ["Saw", "Spike", "Chest"]
+
+
+def test_with_audit_cards_passes_context(monkeypatch, tmp_path):
+    from frognano.harness.leaf_unity import audit_cards as ac
+
+    monkeypatch.setattr(ac, "run_audit", lambda ws, timeout=0: _synthetic())
+    on, _ = ac.with_audit_cards("Fix it.", tmp_path, context="RedCharacter m_GroundCheck", rank=True)
+    off, _ = ac.with_audit_cards("Fix it.", tmp_path, context="RedCharacter m_GroundCheck")
+    assert on.splitlines()[2].startswith("[audit] Prefabs/RedRunner.prefab")
+    assert off.splitlines()[2].startswith("[audit] Prefabs/Blocks/Middle_5.prefab")
+
+
+def test_rank_context_is_bug_report_plus_pretest():
+    from frognano.harness.leaf_unity.extension import rank_context, with_pretest
+
+    class Box:
+        def execute(self, name, args):
+            return "PlayMode tests: 0/2 passed.\n- T: NullReferenceException in RedCharacter.Awake"
+
+    text, _ = with_pretest("Bug report: runner cannot play.\n\nMore boilerplate.", Box())
+    context = rank_context("Bug report: runner cannot play.", text)
+    assert context.startswith("Bug report: runner cannot play.\nBefore your first turn")
+    assert "RedCharacter.Awake" in context and "boilerplate" not in context
+    assert rank_context("Bug report.", "no pretest here") == "Bug report."

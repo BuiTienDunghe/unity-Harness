@@ -797,6 +797,7 @@ RUN_SETTING_KEYS = (
     "unity.anomaly_peer_filter",
     "unity.green_minimality",
     "unity.strip_unstable_fields",
+    "unity.audit_rank",
     "model.repeat_abort_as_cut",
 )
 
