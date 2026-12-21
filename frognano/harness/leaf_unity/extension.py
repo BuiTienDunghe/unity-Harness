@@ -107,6 +107,7 @@ class LeafExtension:
                 localize_text_fixes=getattr(unity, "localize_text_fixes", False),
                 anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
                 green_minimality=getattr(unity, "green_minimality", False),
+                strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)

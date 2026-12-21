@@ -305,3 +305,86 @@ def test_probe_green_reads_a_test_job(tmp_path):
         {"success": True, "data": bad if name == "get_test_job" else {"job_id": "j", "items": []}}
     )
     assert box._probe_green("PlayMode") is False
+
+
+# --- strip_unstable_fields ---------------------------------------------------------------
+
+
+def test_strip_unstable_flag_parses():
+    assert not UnityConfig.from_dict({}).strip_unstable_fields
+    assert UnityConfig.from_dict({"strip_unstable_fields": True}).strip_unstable_fields
+
+
+_ANIMATOR = {
+    "isInitialized": True,
+    "deltaPosition": {"x": 0.0, "y": 0.0, "z": 0.0},
+    "velocity": {"x": 0.0, "y": 0.0, "z": 0.0},
+    "rootPosition": {"x": 7.24, "y": 12.59, "z": 0.0},
+    "bodyRotation": {
+        "x": 1.1227963689642457e38,
+        "y": 7.244713060559304e-43,
+        "z": 4.058366997241796e-22,
+        "w": 7.244713060559304e-43,
+    },
+    "layerCount": 1,
+}
+
+
+def test_strip_unstable_animator_and_garbage():
+    out = toolbox_module.strip_unstable(_ANIMATOR, "UnityEngine.Animator")
+    assert out == {
+        "isInitialized": True,
+        "rootPosition": {"x": 7.24, "y": 12.59, "z": 0.0},
+        "layerCount": 1,
+    }
+    # not an Animator: runtime keys stay; only the garbage vector goes
+    other = toolbox_module.strip_unstable(_ANIMATOR, "UnityEngine.Rigidbody2D")
+    assert "velocity" in other and "deltaPosition" in other and "bodyRotation" not in other
+    # NaN, Inf, big scalars and lists, in nested data
+    value = {"a": float("nan"), "b": float("inf"), "c": 2e30, "d": [1.0, 1e31], "e": 3.0,
+             "n": {"x": -1e35, "y": 1}, "ok": {"x": 1e29}}
+    assert toolbox_module.strip_unstable(value) == {"e": 3.0, "ok": {"x": 1e29}}
+    # typeName inside the data marks an Animator
+    wrapped = {"data": {"components": [{"typeName": "UnityEngine.Animator", "velocity": {"x": 0}, "speed": 1}]}}
+    assert toolbox_module.strip_unstable(wrapped) == {"data": {"components": [{"typeName": "UnityEngine.Animator", "speed": 1}]}}
+    assert wrapped["data"]["components"][0]["velocity"] == {"x": 0}  # a copy
+
+
+def _fake_session(project, components):
+    import json
+
+    class Session:
+        workspace = str(project)
+        repo_path = "/app"
+
+        def call(self, name, arguments, *, timeout):
+            if name == "find_gameobjects":
+                return json.dumps({"success": True, "data": {"instanceIDs": [7], "totalCount": 1}})
+            if name == "manage_components":
+                return json.dumps({"success": True, "message": "ok", "data": components})
+            return json.dumps({"success": True})
+
+        def read(self, uri, *, timeout):
+            if uri.endswith("/components"):
+                return json.dumps({"data": {"components": [
+                    {"typeName": "UnityEngine.Animator", "properties": _ANIMATOR},
+                    {"typeName": "UnityEngine.Rigidbody2D", "properties": {"velocity": {"x": 0.0, "y": 1.5}}},
+                ]}})
+            return json.dumps({"data": {"path": "Red/Body"}})
+
+    return Session()
+
+
+def test_toolbox_strips_in_find_gameobjects_and_manage_components(tmp_path):
+    project = _project(tmp_path)
+    on = UnityToolbox(_fake_session(project, _ANIMATOR), strip_unstable_fields=True)
+    off = UnityToolbox(_fake_session(project, _ANIMATOR))
+    shown = on.execute("find_gameobjects", {"search_term": "Body"})
+    assert "bodyRotation" not in shown and "deltaPosition" not in shown
+    assert '"y":1.5' in shown and '"layerCount":1' in shown  # Rigidbody2D velocity stays
+    old = off.execute("find_gameobjects", {"search_term": "Body"})
+    assert "1.1227963689642457e+38" in old and "bodyRotation" in old
+    args = {"action": "set_property", "target": "Body", "component_type": "Animator",
+            "property": "speed", "value": 1}
+    assert "bodyRotation" not in on.execute("manage_components", args)
+    assert "bodyRotation" in off.execute("manage_components", args)

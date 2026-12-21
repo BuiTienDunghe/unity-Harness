@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import time
 from pathlib import Path
@@ -107,6 +108,7 @@ class UnityToolbox:
         localize_text_fixes: bool = False,
         anomaly_peer_filter: bool = False,
         green_minimality: bool = False,
+        strip_unstable_fields: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -154,6 +156,8 @@ class UnityToolbox:
         # one extra run per file with its original text back (green_minimality.py).
         self.minimality: GreenMinimality | None = None
         self.minimality_notes = 0
+        # v61 (unity.strip_unstable_fields): runtime fields that return garbage memory.
+        self.strip_unstable_fields = bool(strip_unstable_fields)
         if green_minimality:
             self.minimality = GreenMinimality(
                 Path(str(self.session.workspace)), self._probe_green, self._resync_now
@@ -690,7 +694,10 @@ class UnityToolbox:
                     for key, value in component.items()
                     if key in ("localPosition", "localScale")
                 }
-            rows.append(f"  {name}: {_compact(_serialized_fields(fields))}")
+            shown = _serialized_fields(fields)
+            if self.strip_unstable_fields:
+                shown = strip_unstable(shown, name)
+            rows.append(f"  {name}: {_compact(shown)}")
         return "\n".join(rows)
 
     def _manage_prefabs(self, arguments: dict[str, Any]) -> str:
@@ -823,6 +830,8 @@ class UnityToolbox:
             else:
                 return "ERROR: set_property needs property and value, or properties"
         result = self._call("manage_components", request)
+        if self.strip_unstable_fields:
+            result = strip_unstable(result, component)
         self._invalidate_graph()
         observation = self._observe(result)
         if _ok(result):
@@ -1098,6 +1107,65 @@ def _serialized_fields(fields: Any) -> Any:
         if key not in _TRANSFORM_NOISE
         and not (key[:1].isupper() and key[:1].lower() + key[1:] in lowered)
     }
+
+
+# v61 (unity.strip_unstable_fields): runtime-state keys of an Animator; their values are
+# uninitialised memory when the Animator has not run (UnityEngine.Animator.bodyRotation).
+_ANIMATOR_RUNTIME = frozenset(
+    {
+        "bodyRotation",
+        "bodyPosition",
+        "deltaPosition",
+        "deltaRotation",
+        "velocity",
+        "angularVelocity",
+    }
+)
+_GARBAGE_ABOVE = 1e30
+
+
+def _garbage_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return not math.isfinite(value) or abs(value) > _GARBAGE_ABOVE
+
+
+def _numeric(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _garbage_value(value: Any) -> bool:
+    """A number, or a vector / quaternion of numbers (dict or list), with a garbage entry."""
+    if _numeric(value):
+        return _garbage_number(value)
+    if isinstance(value, dict) and value and all(_numeric(v) for v in value.values()):
+        return any(_garbage_number(v) for v in value.values())
+    if isinstance(value, list) and value and all(_numeric(v) for v in value):
+        return any(_garbage_number(v) for v in value)
+    return False
+
+
+def strip_unstable(value: Any, component: str = "") -> Any:
+    """`value` without garbage numbers and vectors, and (for an Animator) without the runtime
+    state keys; a copy, nested dicts and lists included. `component` is the component's type
+    name; a dict whose typeName is an Animator counts as one too."""
+    if isinstance(value, dict):
+        animator = _is_animator(component) or _is_animator(str(value.get("typeName", "")))
+        out: dict[Any, Any] = {}
+        for key, item in value.items():
+            if animator and key in _ANIMATOR_RUNTIME:
+                continue
+            if _garbage_value(item):
+                continue
+            out[key] = strip_unstable(item, component if animator else "")
+        return out
+    if isinstance(value, list):
+        return [strip_unstable(item, component) for item in value]
+    return value
+
+
+def _is_animator(name: str) -> bool:
+    return name.strip().rsplit(".", 1)[-1] == "Animator"
 
 
 def _slashes(line: str) -> str:
