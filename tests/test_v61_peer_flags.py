@@ -1,6 +1,7 @@
 """v61-peer flags: unity.referenced_duplicate_filter, unity.peer_component_template."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -226,3 +227,118 @@ def test_template_not_for_a_transform_reference(tmp_path):
     peer_flags.configure(_On)
     on = cs.render(cs.check(cs.ProjectModel(project), []))
     assert "points to fileID 777" in on and "Re-adding" not in on
+
+
+# --- compensation_note -------------------------------------------------------------------
+
+_CHAR = "cccccccccccccccccccccccccccccccc"
+
+
+def _body(go: int, gravity: str, jump: str | None = None, mass: str = "1") -> str:
+    text = (
+        f"--- !u!1 &{go}\nGameObject:\n  m_Component:\n  - component: {{fileID: {go + 1}}}\n"
+        f"  m_Name: Body{go}\n  m_IsActive: 1\n"
+        f"--- !u!50 &{go + 1}\nRigidbody2D:\n  m_GameObject: {{fileID: {go}}}\n"
+        f"  m_BodyType: 0\n  m_Mass: {mass}\n  m_GravityScale: {gravity}\n  m_Constraints: 4\n"
+    )
+    if jump is not None:
+        text += (
+            f"--- !u!114 &{go + 2}\nMonoBehaviour:\n  m_GameObject: {{fileID: {go}}}\n"
+            f"  m_Script: {{fileID: 11500000, guid: {_CHAR}, type: 3}}\n"
+            f"  m_RunSpeed: 5\n  m_JumpStrength: {jump}\n"
+        )
+    return text
+
+
+def _runner_project(tmp_path: Path) -> Path:
+    assets = tmp_path / "Assets"
+    (assets / "Prefabs").mkdir(parents=True)
+    (assets / "Scripts").mkdir()
+    (assets / "Scripts" / "RedCharacter.cs").write_text("public class RedCharacter {}\n")
+    (assets / "Scripts" / "RedCharacter.cs.meta").write_text(f"fileFormatVersion: 2\nguid: {_CHAR}\n")
+    for i, g in enumerate(["0", "1", "1", "0.5", "1", "0"]):
+        (assets / "Prefabs" / f"Coin{i}.prefab").write_text("%YAML 1.1\n" + _body(100, g))
+    (assets / "Prefabs" / "Runner.prefab").write_text("%YAML 1.1\n" + _body(500, "4", "12"))
+    return tmp_path
+
+
+def _set_jump(project: Path, value: str) -> None:
+    path = project / "Assets" / "Prefabs" / "Runner.prefab"
+    path.write_text(path.read_text().replace("m_JumpStrength: 12", f"m_JumpStrength: {value}"))
+
+
+_GREEN = "PlayMode tests: 14/14 passed, 0 failed."
+
+
+def test_compensation_names_the_outlier_next_to_a_big_change(tmp_path):
+    from frognano.harness.leaf_unity.compensation import CompensationNote
+
+    project = _runner_project(tmp_path)
+    note = CompensationNote(project)
+    note.snapshot()
+    _set_jump(project, "20")
+    assert note.after_run({"mode": "PlayMode", "test_names": ["Jump"]}, _GREEN) == ""
+    assert note.after_run({"mode": "PlayMode"}, "PlayMode tests: 13/14 passed, 1 failed.") == ""
+    text = note.after_run({"mode": "PlayMode"}, _GREEN)
+    assert "You changed RedCharacter.m_JumpStrength a lot (12 -> 20)" in text
+    assert "Rigidbody2D.m_GravityScale = 4" in text and "have 0 to 1)" in text
+    assert "undo your change to m_JumpStrength" in text
+    assert "m_Constraints" not in text and "m_Mass" not in text
+    assert note.after_run({"mode": "PlayMode"}, _GREEN) == ""  # once per episode
+
+
+def test_compensation_silent_for_small_changes_or_a_fixed_outlier(tmp_path):
+    from frognano.harness.leaf_unity.compensation import CompensationNote
+
+    project = _runner_project(tmp_path)
+    small = CompensationNote(project)
+    small.snapshot()
+    _set_jump(project, "13")  # +8 %: not a big change
+    assert small.after_run({"mode": "PlayMode"}, _GREEN) == ""
+    project2 = _runner_project(tmp_path / "b")
+    fixed = CompensationNote(project2)
+    fixed.snapshot()
+    path = project2 / "Assets" / "Prefabs" / "Runner.prefab"
+    path.write_text(path.read_text().replace("m_GravityScale: 4", "m_GravityScale: 1.5"))
+    assert fixed.after_run({"mode": "PlayMode"}, _GREEN) == ""  # the agent fixed the outlier
+
+
+def test_environment_appends_the_compensation_note(tmp_path):
+    from frognano.harness.leaf_unity.environment import ExtendedLeafEnvironment
+
+    project = _runner_project(tmp_path)
+    toolbox = SimpleNamespace(
+        session=SimpleNamespace(workspace=str(project), repo_path="/app"),
+        names=("run_tests",),
+        note_change=lambda _d: None,
+        mark_dirty=lambda: None,
+    )
+
+    class Env(ExtendedLeafEnvironment):
+        def _execute_unity(self, name, arguments):
+            if name == "Edit":
+                _set_jump(project, "20")
+                return "Edited\n[5 turns left]"
+            return _GREEN + "\n[4 turns left]"
+
+    def make(flag: bool):
+        peer_flags.reset()
+        if flag:
+            peer_flags.configure(SimpleNamespace(compensation_note=True))
+        env = object.__new__(Env)
+        try:
+            env.__init__(SimpleNamespace(), toolbox=toolbox)
+        except Exception:  # the upstream constructor needs a real runtime
+            pass
+        env.toolbox = toolbox
+        env.shell_changes = None
+        return env
+
+    off = make(False)
+    assert off.compensation is None
+    on = make(True)
+    assert on.compensation is not None
+    on.execute("Edit", {})
+    out = on.execute("run_tests", {"mode": "PlayMode"})
+    assert "Rigidbody2D.m_GravityScale = 4" in out
+    assert out.splitlines()[-1] == "[4 turns left]"
