@@ -24,21 +24,13 @@ from scripts.demo.replay_runner import (
     SNAPSHOT_DIR,
     _apply_edit_to_workspace,
     _apply_write_to_workspace,
+    _final_message,
     _local_mcp_package_url,
-    _visible_failing_test_names,
     build_before_after_changes,
     extract_step_changes,
     succeeded_in_run,
 )
-from scripts.demo.snapshot import (
-    capture_unity_camera_fallback,
-    clear_clip_target,
-    extract_focus_from_pretest,
-    format_game_caption,
-    install_game_capture_hook,
-    read_all_clip_manifests,
-    set_clip_target,
-)
+from scripts.demo import fault_clips
 from scripts.demo.trajectory_loader import (
     DEFAULT_EX_ROOT,
     REPO_ROOT,
@@ -184,16 +176,13 @@ class LiveAgentRunner:
             time.sleep(1.5)
 
     def _record_live_video_clips(self, ep: dict[str, Any]) -> None:
-        """Record pure in-game Before/After video clips from the freshly completed Live run."""
+        """One before/after video per fault, from the freshly completed Live run (see fault_clips.py)."""
         if self._stop.is_set():
             return
-        target_tests = _visible_failing_test_names(ep.get("pretest_text") or "")
-        focus_block, focus_object = extract_focus_from_pretest(ep.get("pretest_text") or "")
-        short_labels = [t.rsplit(".", 1)[-1] for t in target_tests]
-        video_tests_csv = ",".join(short_labels[:2])
         run_tag = f"live-{self.task_id}-{int(time.time())}"
+        clip_id = f"{run_tag}-faults"
 
-        self._pipe("verify", "Đang quay Video TRƯỚC ↔ SAU trong game từ bản vá vừa chạy Live…")
+        self._pipe("verify", "Đang quay video TRƯỚC ↔ SAU cho từng lỗi từ bản vá vừa chạy Live…")
         warm_seed = Path(r"C:\Users\dungbt06\uw\s\_seed-{project}")
         local_pkg = _local_mcp_package_url(warm_seed)
         cfg = UnityConfig(
@@ -226,42 +215,32 @@ class LiveAgentRunner:
                 feedback="F4",
             )
             session.call("manage_scene", {"action": "load", "path": "Assets/Scenes/Play.unity"}, timeout=120.0)
-            if install_game_capture_hook(session.workspace):
-                session.call(
-                    "refresh_unity",
-                    {"mode": "force", "scope": "scripts", "compile": "request", "wait_for_ready": True},
-                    timeout=120.0,
+            expected = load_task_expected(self.task_id)
+            fixed = fault_clips.predict_fixed_files(
+                session.workspace,
+                ep.get("steps") or [],
+                succeeded=succeeded_in_run,
+                apply_edit=_apply_edit_to_workspace,
+                apply_write=_apply_write_to_workspace,
+            )
+            scenes = fault_clips.scenes_for_session(
+                session.workspace, expected, fixed_files=fixed, pretest_text=ep.get("pretest_text") or ""
+            )
+            if not scenes:
+                return
+            fault_clips.install_in_session(session)
+            self.emit(
+                fault_clips.fault_info_event(
+                    self.task_id,
+                    scenes,
+                    expected,
+                    after_source=f"bản sửa vừa chạy Live của {self.model_name}",
+                    claim=_final_message(ep),
                 )
+            )
 
-            test_args: dict[str, Any] = {"mode": "PlayMode"}
-            if target_tests:
-                test_args["test_names"] = target_tests
-
-            # 1. BEFORE video
-            before_id = f"{run_tag}-before"
-            before_dir = SNAPSHOT_DIR / before_id
-            set_clip_target(session.workspace, before_dir, focus_block, focus_object, video_tests_csv)
-            toolbox.execute("run_tests", test_args)
-            clear_clip_target(session.workspace)
-            before_scenes = read_all_clip_manifests(before_dir, short_labels)
-            if not before_scenes:
-                fb = capture_unity_camera_fallback(session, before_dir)
-                if fb is not None:
-                    before_scenes = [("", fb)]
-            for sname, manifest in before_scenes:
-                burl = f"/api/clip/{before_id}/{sname}" if sname else f"/api/clip/{before_id}"
-                self.emit(
-                    {
-                        "type": "video_clip",
-                        "phase": "before",
-                        "scene_id": sname or manifest.get("test") or "scene",
-                        "clip_id": before_id,
-                        "base_url": burl,
-                        "manifest": manifest,
-                        "caption": format_game_caption("before", manifest),
-                    }
-                )
-
+            # 1. BEFORE videos
+            fault_clips.record_phase(session, toolbox, scenes, "before", clip_id, self.emit, snapshot_dir=SNAPSHOT_DIR)
             if self._stop.is_set():
                 return
 
@@ -289,30 +268,8 @@ class LiveAgentRunner:
                     timeout=120.0,
                 )
 
-            # 3. AFTER video
-            after_id = f"{run_tag}-after"
-            after_dir = SNAPSHOT_DIR / after_id
-            set_clip_target(session.workspace, after_dir, focus_block, focus_object, video_tests_csv)
-            toolbox.execute("run_tests", test_args)
-            clear_clip_target(session.workspace)
-            after_scenes = read_all_clip_manifests(after_dir, short_labels)
-            if not after_scenes:
-                fb = capture_unity_camera_fallback(session, after_dir)
-                if fb is not None:
-                    after_scenes = [("", fb)]
-            for sname, manifest in after_scenes:
-                burl = f"/api/clip/{after_id}/{sname}" if sname else f"/api/clip/{after_id}"
-                self.emit(
-                    {
-                        "type": "video_clip",
-                        "phase": "after",
-                        "scene_id": sname or manifest.get("test") or "scene",
-                        "clip_id": after_id,
-                        "base_url": burl,
-                        "manifest": manifest,
-                        "caption": format_game_caption("after", manifest),
-                    }
-                )
+            # 3. AFTER videos: same scenes, same camera
+            fault_clips.record_phase(session, toolbox, scenes, "after", clip_id, self.emit, snapshot_dir=SNAPSHOT_DIR)
         except Exception:  # noqa: BLE001 - video recording is strictly best-effort
             logger.warning("Live video capture skipped", exc_info=True)
         finally:
