@@ -104,6 +104,7 @@ class UnityToolbox:
         new_failure_note: bool = False,
         pass_note: bool = False,
         localize_text_fixes: bool = False,
+        anomaly_peer_filter: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -127,6 +128,7 @@ class UnityToolbox:
         self.consistency = bool(consistency)
         # unity.localize_text_fixes: F4's graph fixes its text processing (code_asset_graph.py).
         self.localize_text_fixes = bool(localize_text_fixes)
+        self.anomaly_peer_filter = bool(anomaly_peer_filter)
         self.checks: dict[str, int] = {}
         self.check_runs = 0
         self._model: consistency.ProjectModel | None = None
@@ -205,6 +207,7 @@ class UnityToolbox:
                 open_scene=self.open_scene,
                 shared_anomalies=self.consistency,
                 text_fixes=self.localize_text_fixes,
+                anomaly_peer_filter=self.anomaly_peer_filter,
             )
         except Exception:  # noqa: BLE001
             logger.warning("Could not build CodeAssetGraph", exc_info=True)

@@ -512,6 +512,7 @@ class CodeAssetGraph:
         open_scene: str | None = None,
         sqlite_path: Path | str = ":memory:",
         shared_anomalies: bool = False,
+        anomaly_peer_filter: bool = False,
         text_fixes: bool = False,
     ) -> None:
         self.project = Path(project)
@@ -522,6 +523,8 @@ class CodeAssetGraph:
         # v4 P1 (unity.consistency): an "anomaly" that most objects of the same name stem
         # share is the project's norm, not a fault; its score is dropped.
         self.shared_anomalies = bool(shared_anomalies)
+        # v6 (unity.anomaly_peer_filter): see _identical_stack and _discount_shared_anomalies.
+        self.anomaly_peer_filter = bool(anomaly_peer_filter)
         self._stem_counts: Counter[str] = Counter()
         self.open_scene = (
             open_scene.replace("\\", "/").lstrip("/") if open_scene else None
@@ -1057,6 +1060,7 @@ class CodeAssetGraph:
         # Pre-scan collider trigger states and component counts per GameObject
         go_collider_triggers: dict[str, list[str]] = defaultdict(list)
         go_comp_types: dict[str, Counter[str]] = defaultdict(Counter)
+        go_collider_fields: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
         for go_id, comp_ids in go_components.items():
             for cid in comp_ids:
                 cdoc = docs.get(cid)
@@ -1067,6 +1071,7 @@ class CodeAssetGraph:
                 if cdoc.type in _COLLIDER_TYPES:
                     cfields = dict(_fields(cdoc.text))
                     go_collider_triggers[go_id].append(cfields.get("m_IsTrigger", "0"))
+                    go_collider_fields[(go_id, ctype)].append(cfields)
 
         # Index GameObjects (inactive state / duplicate components / tag / layer)
         for doc in docs.values():
@@ -1080,7 +1085,12 @@ class CodeAssetGraph:
             dup_types = [
                 t
                 for t, cnt in go_comp_types[doc.file_id].items()
-                if cnt > 1 and t in _COLLIDER_TYPES
+                if cnt > 1
+                and t in _COLLIDER_TYPES
+                and not (
+                    self.anomaly_peer_filter
+                    and _identical_stack(go_collider_fields.get((doc.file_id, t), []))
+                )
             ]
             # Only create explicit GameObject nodes when interesting (inactive,
             # duplicate collider, non-Untagged tag, or root prefab object) to
@@ -1590,7 +1600,10 @@ class CodeAssetGraph:
             groups[key].append(node)
         for (stem, _component, _field, _signature), members in groups.items():
             peers = self._stem_counts.get(stem, 0)
-            if len(members) >= 3 and peers and len(members) >= 0.5 * peers:
+            # v6: with the peer filter, 3 peers with the same reason are enough (not half).
+            if len(members) >= 3 and peers and (
+                len(members) >= 0.5 * peers or self.anomaly_peer_filter
+            ):
                 for node in members:
                     node.anomaly = 0.0
                     node.anomaly_why = ""
@@ -2106,6 +2119,12 @@ def _add_missing_modifiers(source: str) -> str:
                 line = m.group("ind") + m.group("attr") + "private " + line[cut:]
         out.append(line)
     return "\n".join(out)
+
+
+def _identical_stack(fields: list[dict[str, str]]) -> bool:
+    """v6: three or more colliders of one type on one object with all fields equal: a
+    tile whose collider was copied several times, not one added by a fault."""
+    return len(fields) >= 3 and all(f == fields[0] for f in fields[1:])
 
 
 def _name_stem(name: str) -> str:

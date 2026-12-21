@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import logging
 import posixpath
 from collections.abc import Callable
 from pathlib import Path
@@ -42,6 +43,7 @@ from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_ed
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.shell_changes import ShellChangeTracker
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.value_notes import (
@@ -50,6 +52,8 @@ from frognano.harness.leaf_unity.value_notes import (
     note_for_prefab,
 )
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
+
+logger = logging.getLogger(__name__)
 
 _Result = TypeVar("_Result")
 
@@ -221,6 +225,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         test_reminder: bool = False,
         read_annotations: bool = False,
         yaml_edit_guard: bool = False,
+        track_shell_changes: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
@@ -250,6 +255,12 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.yaml_guard = (
             YamlEditGuard() if yaml_edit_guard and toolbox is not None else None
         )
+        # v6 (unity.track_shell_changes): files a Bash call changed (shell_changes.py).
+        self.shell_changes = None
+        if track_shell_changes and toolbox is not None:
+            workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
+            if workspace is not None:
+                self.shell_changes = ShellChangeTracker(Path(str(workspace)))
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -259,6 +270,37 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         return text
 
     def execute(self, name: str, arguments: dict[str, Any]) -> str:
+        shell = self.shell_changes
+        if shell is not None:
+            try:
+                shell.baseline()
+            except Exception:  # a hint must never break the episode
+                logger.warning("shell change baseline failed", exc_info=True)
+                shell = self.shell_changes = None
+        observation = self._execute_unity(name, arguments)
+        if shell is not None:
+            try:
+                if name == "Bash":
+                    descriptions, warning = shell.after_bash()
+                    for description in descriptions:
+                        self.toolbox.note_change(description)
+                    if warning:
+                        observation = self._with_shell_warning(observation, warning)
+                else:
+                    shell.refresh()
+            except Exception:  # a hint must never break the episode
+                logger.warning("shell change tracking failed", exc_info=True)
+        return observation
+
+    @staticmethod
+    def _with_shell_warning(observation: str, warning: str) -> str:
+        # Before the "[N turns left]" line the budget appends, so it stays last.
+        head, sep, tail = observation.rpartition("\n[")
+        if sep and tail.endswith(" turns left]"):
+            return f"{head}\n{warning}\n[{tail}"
+        return f"{observation.rstrip()}\n{warning}"
+
+    def _execute_unity(self, name: str, arguments: dict[str, Any]) -> str:
         if (
             self.toolbox is not None
             and name in ("Write", "Edit")

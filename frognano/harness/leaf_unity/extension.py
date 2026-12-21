@@ -19,6 +19,7 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
+from frognano.harness.leaf_unity.audit_cards import with_audit_cards
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
@@ -104,6 +105,7 @@ class LeafExtension:
                 new_failure_note=getattr(unity, "new_failure_note", False),
                 pass_note=getattr(unity, "pass_note", False),
                 localize_text_fixes=getattr(unity, "localize_text_fixes", False),
+                anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -113,6 +115,11 @@ class LeafExtension:
             self._tests_before = tests_digest(self.session.workspace)
             if unity.pretest:
                 instruction, self.pretest = with_pretest(instruction, self.toolbox)
+            if getattr(unity, "audit_cards", False):
+                # v6: static-audit cards under the first prompt (audit_cards.py).
+                instruction, self.audit_record = with_audit_cards(
+                    instruction, Path(str(self.session.workspace))
+                )
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
@@ -126,6 +133,7 @@ class LeafExtension:
             test_reminder=getattr(self.config.unity, "test_reminder", False),
             read_annotations=getattr(self.config.unity, "read_annotations", False),
             yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
+            track_shell_changes=getattr(self.config.unity, "track_shell_changes", False),
         )
         return self.env
 
@@ -231,6 +239,12 @@ class LeafExtension:
             trajectory["leaf_extension"]["fixation_notes"] = sorted(
                 self.env.fixation.fired_for
             )
+        audit_record = getattr(self, "audit_record", None)
+        if audit_record is not None:
+            trajectory["leaf_extension"]["audit_cards"] = dict(audit_record)
+        shell = getattr(self.env, "shell_changes", None) if self.env else None
+        if shell is not None:
+            trajectory["leaf_extension"]["shell_changes"] = dict(shell.stats)
         pretest = getattr(self, "pretest", None)
         if pretest is not None:
             # The run_tests call before the first turn; it is also counted in

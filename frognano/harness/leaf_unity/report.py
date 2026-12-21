@@ -792,6 +792,9 @@ RUN_SETTING_KEYS = (
     "unity.new_failure_note",
     "unity.pass_note",
     "unity.localize_text_fixes",
+    "unity.audit_cards",
+    "unity.track_shell_changes",
+    "unity.anomaly_peer_filter",
     "model.repeat_abort_as_cut",
 )
 

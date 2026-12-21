@@ -396,6 +396,14 @@ class UnityConfig:
     # without an access modifier are indexed, "speed" is not stemmed to "spe", a float
     # Min == Max pair is not flagged as an empty range, and equal scores are ordered by node id.
     localize_text_fixes: bool = False
+    # v6: up to four cards from the static audit (scripts/game_audit/static) under the first prompt.
+    audit_cards: bool = False
+    # v6: files under Assets/ changed by a Bash call are recorded in the change log, and a mass
+    # replace in one file is reported in that Bash call's result.
+    track_shell_changes: bool = False
+    # v6: a duplicate-collider / odd-component anomaly is not flagged when many name-stem peers
+    # show the same pattern (F4 Likely locations).
+    anomaly_peer_filter: bool = False
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -450,6 +458,9 @@ class UnityConfig:
             new_failure_note=bool(value.get("new_failure_note", False)),
             pass_note=bool(value.get("pass_note", False)),
             localize_text_fixes=bool(value.get("localize_text_fixes", False)),
+            audit_cards=bool(value.get("audit_cards", False)),
+            track_shell_changes=bool(value.get("track_shell_changes", False)),
+            anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
             gui=_flag(value.get("gui", False)),
         )
         for name in (
