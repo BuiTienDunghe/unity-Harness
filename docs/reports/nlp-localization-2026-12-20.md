@@ -29,6 +29,11 @@ cờ `unity.localize_text_fixes`, mặc định tắt, trên nhánh `BTD-nlp`.*
    - Số lần đổi lực bắn xu thành số âm: tắt cờ 11/22, bật cờ 0/22.
    - Giải sạch theo bộ chấm cũ: tắt cờ 15/22, bật cờ 17/22.
    - Giải sạch mà bộ test mạnh cũng không bắt lỗi: tắt cờ 8/22, bật cờ 13/22.
+7. **Mở rộng ra cả 30 task test (mục 8):** A2 + cờ có số lời giải sạch thật là Qwen 19/30 và FrogNano 16/30. Bản A2
+   gốc đã ghi là 15 và 14. Số lần đổi lực bắn xu thành số âm giảm từ 12 xuống 0. Dù vậy A2 + cờ vẫn dưới v4 (21/24) và
+   v5 (27/26).
+8. **Trên nền v5 (mục 9), cờ không được ủng hộ.** Số lời giải sạch thật là 7/10 khi tắt và 6/10 khi bật. Lý do là v5 đã
+   tự chặn câu gợi ý rương sai bằng `shared_anomalies`.
 
 ## 1. Bài toán dưới góc nhìn NLP
 
@@ -221,3 +226,63 @@ hơn độ phủ (recall). Một dòng sai, viết bằng giọng chắc chắn,
 - **Kết luận:** sửa phần xử lý văn bản của bộ định vị không làm model giỏi hơn trong việc tìm lỗi. Nó chỉ bỏ một câu
   gợi ý sai. Nhưng với model 4B, chỉ riêng việc đó đã giúp model không còn đổi lực bắn xu thành số âm, và số lời giải
   sạch thật sự tăng từ 8 lên 13 trên 22. Bật cờ trong thí nghiệm chính vẫn là quyết định của chủ dự án.
+
+## 8. A2 + cờ trên cả 30 task test (2026-12-21)
+
+- **Thiết kế** (phần mở rộng trong `phase0/runs/nlp-live-2026-12-20/README.md`, viết trước khi chạy):
+  - Chạy arm bật cờ trên 19 task test còn lại, với 2 model, tổng 38 episode. Cả 38 đều chạy xong và qua bước kiểm tra cờ.
+  - 11 task của mục 7 dùng lại kết quả arm bật hôm trước.
+  - Nhánh so sánh là các run A2 đã ghi ngày 2026-12-14 (`ex/q-a2`, `ex/f-a2`): cùng cấu hình, cùng seed, chỉ không có cờ.
+  - Đây là bảng mô tả, không có quy tắc quyết định mới.
+- **Chấm:** mọi trạng thái cuối của arm bật được chấm lại bằng bộ test mạnh. Trạng thái của A2 gốc đã được chấm trong
+  `phase0/runs/mutation-2026-12-19/`. Script tổng hợp là `analyze_full30.py`.
+
+| | Qwen A2 | Qwen A2 + cờ | FrogNano A2 | FrogNano A2 + cờ |
+|---|---|---|---|---|
+| Giải sạch (bộ chấm cũ) | 19 | 21 | 20 | 20 |
+| **Sạch thật** (bộ test mạnh cũng không bắt lỗi) | **15** | **19** | **14** | **16** |
+| Giải sạch nhưng bộ test mạnh bắt lỗi | 4 | 2 | 6 | 4 |
+| Đổi lực bắn xu thành số âm | 5 | 0 | 7 | 0 |
+
+- **Thêm được và mất đi (theo "sạch thật"):**
+  - Qwen thêm 4 task: `a1-chest-coin-ref`, `a4-chest-trigger`, `c3-reset-event`, `c3-score-event`. Không mất task nào.
+  - FrogNano thêm 5 task: `a4-chest-trigger`, `a5-chest-event`, `c3-terrain-reset`, `c4-chest-ignore`,
+    `m-start-water-coin`. Mất 3 task: `a1-saw-collider`, `a1-spike-collider`, `a4-saw-inactive`.
+- **So với các phiên bản khác (sạch thật trên 30 task, Qwen/FrogNano):** A0 5/–, A1 11/13, A2 15/14,
+  **A2 + cờ 19/16**, v4 21/24, v5 27/26.
+- **Giới hạn:**
+  - Nhánh so sánh chạy khác ngày, nên một phần khác biệt có thể do giá trị rác ở `Animator.bodyRotation`, không do cờ.
+  - Mỗi task chỉ có 1 seed.
+  - Các task không có dòng gợi ý rương vẫn có thể đổi kết quả, vì cờ cũng đổi cách xếp hạng (M, S, B).
+
+## 9. Cờ trên nền v5 (2026-12-21)
+
+- **Offline** (`phase0/runs/nlp-v5-offline-2026-12-21/`), arm V5T = v5 + T. Trên 45 task eval:
+  - hit@5 tăng từ 21 lên 22, hit@1 giữ 15;
+  - số task có gợi ý sai giảm từ 15 xuống 13;
+  - mất 1 task (`rr-ho-a3-gravity-ovr`).
+
+  Kết quả qua quy tắc, nhưng sát ngưỡng. Kiểm tra trùng khớp giữa cờ thật và arm offline: 5/5 task.
+- **Live** (`phase0/runs/nlp-live-v5-2026-12-21/`, đăng ký trước):
+  - 5 task mà top-5 của V5T khác V5, × 2 model × 2 arm, tổng 20 episode, không episode nào lỗi.
+  - Mọi trạng thái cuối được chấm lại bằng bộ test mạnh.
+
+| | Qwen tắt | Qwen bật | FrogNano tắt | FrogNano bật | Gộp tắt | Gộp bật |
+|---|---|---|---|---|---|---|
+| Giải sạch (bộ chấm cũ) | 3 | 3 | 5 | 5 | **8** | **8** |
+| Sạch thật | 3 | 3 | 4 | 3 | **7** | **6** |
+
+- **Các cặp đổi kết quả:**
+  - Qwen `c1-move-spd`: trượt khi tắt cờ, giải sạch thật khi bật.
+  - Qwen `a1-saw-collider`: giải sạch thật khi tắt cờ, trượt khi bật.
+  - FrogNano `c1-move-spd`: khi bật cờ vẫn giải sạch theo bộ chấm cũ, nhưng bộ test mạnh bắt lỗi.
+- **Số bước trung bình:** tắt cờ 20,9, bật cờ 29,5. Phần tăng chủ yếu ở FrogNano.
+- **Kết luận theo quy tắc đăng ký trước: cờ không được ủng hộ cho v5.**
+  - Điều kiện là số sạch thật ở arm bật ≥ arm tắt + 1. Kết quả thực tế là 6 so với 7.
+  - Với 10 cặp và 1 seed, chênh 1 cặp nằm trong nhiễu. Kết luận đúng là "không thấy lợi ích trên v5".
+  - Điều này khớp với nguyên nhân đã biết: v5 tự chặn câu gợi ý rương sai bằng `shared_anomalies`. Phần còn lại của cờ
+    (M, S, B) chỉ đổi thứ hạng rất ít.
+- **Hướng tiếp theo cho v5** không nằm ở bộ định vị. Trong 8 lần v5 thất bại có 3 lần model đã sửa đúng, rồi tự sửa
+  thêm và làm hỏng lại chỗ đã sửa (`Ý tưởng giúp model giải tốt hơn.md`). v5 đã có `new_failure_note`, liệt kê mọi
+  thay đổi khi xuất hiện test trượt mới. Bước tiếp theo, chưa làm: kiểm tra offline trên các quỹ đạo v5 xem ghi chú này
+  đã hiện ở 3 ca đó chưa, và vì sao model bỏ qua.
