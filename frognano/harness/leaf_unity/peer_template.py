@@ -45,6 +45,8 @@ _SKIP_KEYS = {
     "m_ContactCaptureLayers",
     "m_CallbackLayers",
     "m_SpriteTilingProperty",
+    # Tiled copies in the blocks have 1, the prefab in Prefabs/Enemies 0; the shape is the same.
+    "m_AutoTiling",
     "serializedVersion",
 }
 _KEY = re.compile(r"^  (\w+):")

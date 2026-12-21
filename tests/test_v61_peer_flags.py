@@ -132,7 +132,8 @@ def _poly(points: list[tuple[float, float]]) -> str:
     )
     return (
         "  m_ObjectHideFlags: 0\n  m_IncludeLayers:\n    serializedVersion: 2\n    m_Bits: 0\n"
-        "  m_IsTrigger: 0\n  m_Offset: {x: 0, y: 0}\n  m_Points:\n    m_Paths:\n" + rows
+        "  m_IsTrigger: 0\n  m_Offset: {x: 0, y: 0}\n  m_AutoTiling: 1\n"
+        "  m_Points:\n    m_Paths:\n" + rows
     )
 
 
@@ -189,7 +190,7 @@ def test_template_copies_the_same_named_peer(tmp_path):
     on = cs.render(cs.check(cs.ProjectModel(project), []))
     assert "copy these values from Assets/Prefabs/Small.prefab:" in on
     assert "{x: 1.2, y: -0.5}" in on and "{x: 2.4" not in on
-    assert "m_ObjectHideFlags" not in on and "m_Bits" not in on
+    assert "m_ObjectHideFlags" not in on and "m_Bits" not in on and "m_AutoTiling" not in on
     # the old lines are all still there, and the template adds no "- " finding line
     assert all(line in on.split("\n") for line in off.split("\n"))
     assert on.count("\n- ") == off.count("\n- ")
