@@ -22,6 +22,7 @@ observation says where it was applied.
 
 from __future__ import annotations
 
+import re
 import hashlib
 import inspect
 import logging
@@ -35,6 +36,15 @@ from frognano.harness.leaf.ollama_client import ensure_usage
 from frognano.harness.leaf.tool_runner import _truthy
 from frognano.harness.leaf_unity import peer_flags
 from frognano.harness.leaf_unity.compensation import CompensationNote
+
+_PASS_FINISH = re.compile(
+    r"\[harness\] All (\d+) visible tests pass\. If the bug report's symptoms are fixed, finish now: "
+    r"reply with a short summary of the fix, without a tool call\. More test runs or edits are not needed\."
+)
+_PASS_NOT_YET = (
+    r"[harness] All \1 visible tests pass, but do not finish yet: read the [harness] note below first. "
+    r"The tests may pass for the wrong reason."
+)
 from frognano.harness.leaf_unity.consistency import (
     annotate_read,
     edit_check,
@@ -315,6 +325,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 logger.warning("compensation note failed", exc_info=True)
                 note = ""
             if note:
+                # The pass note must not say "finish now" next to a note that asks for a fix
+                # (seen live: FrogNano gravity-pfb finished on the pass note and ignored this one).
+                observation = _PASS_FINISH.sub(_PASS_NOT_YET, observation)
                 observation = self._with_shell_warning(observation, note)
         return observation
 

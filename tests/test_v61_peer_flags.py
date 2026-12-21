@@ -344,3 +344,14 @@ def test_environment_appends_the_compensation_note(tmp_path):
     out = on.execute("run_tests", {"mode": "PlayMode"})
     assert "Rigidbody2D.m_GravityScale = 4" in out
     assert out.splitlines()[-1] == "[4 turns left]"
+
+
+def test_compensation_note_rewords_the_pass_note():
+    from frognano.harness.leaf_unity import environment as env
+    from frognano.harness.leaf_unity import edit_guidance as eg
+
+    obs = "PlayMode tests: 14/14 passed, 0 failed.\n" + eg.PASS_NOTE.format(total=14)
+    out = env._PASS_FINISH.sub(env._PASS_NOT_YET, obs)
+    assert "finish now" not in out
+    assert "All 14 visible tests pass, but do not finish yet" in out
+    assert env._PASS_FINISH.sub(env._PASS_NOT_YET, "no pass note") == "no pass note"
