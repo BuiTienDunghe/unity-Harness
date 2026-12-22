@@ -178,3 +178,14 @@ def test_only_a_running_unity_or_model_run_is_held(monkeypatch):
     assert state.held_by_this_machine() is False
     state._runner = gui
     assert state.held_by_this_machine() is True
+
+
+def test_a_link_visitor_never_sees_the_account_name_in_a_path(server, monkeypatch):
+    from scripts.demo import server as srv
+
+    url, _ = server
+    monkeypatch.setattr(srv, "ACCOUNT_NAME", "somebody")
+    monkeypatch.setattr(srv, "load_latest_benchmark", lambda: {"note": r"C:\Users\somebody\uw\p"})
+    away = call(url + "/api/meta", **{"Cf-Connecting-Ip": "1.2.3.4"})[1]
+    assert away["latest"]["note"] == r"C:\Users\user\uw\p"
+    assert call(url + "/api/meta")[1]["latest"]["note"] == r"C:\Users\somebody\uw\p"

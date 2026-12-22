@@ -186,6 +186,7 @@ class DemoState:
 
 
 LATEST_BENCHMARK = Path(__file__).resolve().parent / "benchmark_latest.json"
+ACCOUNT_NAME = Path.home().name  # appears in stored paths; hidden from link visitors
 
 
 def load_latest_benchmark() -> dict[str, Any]:
@@ -202,8 +203,15 @@ def make_handler(state: DemoState):
         def log_message(self, fmt: str, *args: Any) -> None:  # noqa: D401
             logger.debug(fmt, *args)
 
+        def _text_for_caller(self, obj: Any) -> str:
+            """JSON for the caller; a link visitor never sees this machine's account name in a path."""
+            text = json.dumps(obj, ensure_ascii=False)
+            if not self._on_this_machine() and ACCOUNT_NAME:
+                text = text.replace(ACCOUNT_NAME, "user")
+            return text
+
         def _send_json(self, obj: Any, status: int = HTTPStatus.OK) -> None:
-            body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            body = self._text_for_caller(obj).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -310,9 +318,7 @@ def make_handler(state: DemoState):
                     while True:
                         try:
                             ev = q.get(timeout=15)
-                            msg = f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode(
-                                "utf-8"
-                            )
+                            msg = f"data: {self._text_for_caller(ev)}\n\n".encode("utf-8")
                             self.wfile.write(msg)
                             self.wfile.flush()
                         except queue.Empty:
