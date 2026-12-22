@@ -189,3 +189,20 @@ def test_a_link_visitor_never_sees_the_account_name_in_a_path(server, monkeypatc
     away = call(url + "/api/meta", **{"Cf-Connecting-Ip": "1.2.3.4"})[1]
     assert away["latest"]["note"] == r"C:\Users\user\uw\p"
     assert call(url + "/api/meta")[1]["latest"]["note"] == r"C:\Users\somebody\uw\p"
+
+
+def test_poll_returns_the_events_after_a_number(server):
+    from scripts.demo import server as srv
+
+    url, _ = server
+    state = srv.DemoState()
+    for i in range(srv.MAX_HISTORY + 5):
+        state.emit({"n": i})
+    seq, events = state.events_since(srv.MAX_HISTORY + 3)
+    assert seq == srv.MAX_HISTORY + 5 and [e["n"] for e in events] == [srv.MAX_HISTORY + 3, srv.MAX_HISTORY + 4]
+    assert len(state.events_since(0)[1]) == srv.MAX_HISTORY  # bounded
+
+    reply = call(url + "/api/poll?since=abc")[1]
+    assert reply == {"seq": 0, "events": []}
+    status, started = call(url + "/api/start", {"mode": "prompt", "prompt": "Tăng tốc độ tối đa lên 12."})
+    assert status == 200 and started["since"] == 0

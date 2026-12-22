@@ -746,6 +746,28 @@ const PIPE_ORDER = ["unity", "pretest", "diagnose", "llm", "patch", "verify", "d
 
 let featuredTasks = [];
 let eventSource = null;
+let pollTimer = null, pollSince = 0, pollBusy = false;
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+  pollBusy = false;
+}
+function startPolling(since) {
+  stopPolling();
+  pollSince = since;
+  const timer = pollTimer = setInterval(async () => {
+    if (pollBusy) return;
+    pollBusy = true;
+    try {
+      const data = await fetch(`/api/poll?since=${pollSince}`, {cache: "no-store"}).then(r => r.json());
+      if (timer !== pollTimer) return;  // a newer run took over while this request was out
+      if (typeof data.seq === "number") pollSince = data.seq;
+      for (const ev of data.events || []) handleEvent(ev);
+      if (!sess.running) stopPolling();
+    } catch (e) { /* the next tick tries again */ }
+    finally { if (timer === pollTimer) pollBusy = false; }
+  }, 700);
+}
 let isPaused = false;
 let timerHandle = null;
 let startedAt = 0;
@@ -1432,8 +1454,11 @@ $("btnStart").onclick = async () => {
   $("leftStatusPill").className = "pill warn";
 
   if (eventSource) eventSource.close();
-  eventSource = new EventSource("/api/events");
-  eventSource.onmessage = (ev) => handleEvent(JSON.parse(ev.data));
+  stopPolling();
+  if (promptAllowed) {  // on this machine: a live event stream
+    eventSource = new EventSource("/api/events");
+    eventSource.onmessage = (ev) => handleEvent(JSON.parse(ev.data));
+  }
 
   const resp = await fetch("/api/start", {
     method: "POST",
@@ -1450,6 +1475,10 @@ $("btnStart").onclick = async () => {
     handleEvent({ type: "error", message: `Không khởi động được: ${msg}` });
     $("btnStart").disabled = false;
     $("btnStop").disabled = true;
+  } else if (!promptAllowed) {  // a public link does not carry the stream: ask for new events
+    let since = 0;
+    try { since = (await resp.json()).since || 0; } catch (e) {}
+    startPolling(since);
   }
 };
 

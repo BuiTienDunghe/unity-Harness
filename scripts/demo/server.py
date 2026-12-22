@@ -66,6 +66,9 @@ class DemoState:
         self._subscribers: list[queue.Queue[dict[str, Any]]] = []
         self._runner: GuidedReplayRunner | LiveAgentRunner | None = None
         self._thread: threading.Thread | None = None
+        # the last events, numbered, for pages that cannot hold an event stream open
+        self._history: list[tuple[int, dict[str, Any]]] = []
+        self._seq = 0
 
     def subscribe(self) -> queue.Queue[dict[str, Any]]:
         q: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=256)
@@ -78,8 +81,20 @@ class DemoState:
             if q in self._subscribers:
                 self._subscribers.remove(q)
 
+    def latest_seq(self) -> int:
+        with self._lock:
+            return self._seq
+
+    def events_since(self, since: int) -> tuple[int, list[dict[str, Any]]]:
+        """The number of the newest event and every kept event after number `since`."""
+        with self._lock:
+            return self._seq, [ev for seq, ev in self._history if seq > since]
+
     def emit(self, event: dict[str, Any]) -> None:
         with self._lock:
+            self._seq += 1
+            self._history.append((self._seq, event))
+            del self._history[:-MAX_HISTORY]
             subs = list(self._subscribers)
         for q in subs:
             try:
@@ -179,12 +194,14 @@ class DemoState:
         self.stop_current()
         with self._lock:
             self._runner = runner
+            self._history.clear()  # numbers keep counting, so a page's `since` stays valid
         t = threading.Thread(target=runner.run, name=f"demo-{mode}", daemon=True)
         with self._lock:
             self._thread = t
         t.start()
 
 
+MAX_HISTORY = 500
 LATEST_BENCHMARK = Path(__file__).resolve().parent / "benchmark_latest.json"
 ACCOUNT_NAME = Path.home().name  # appears in stored paths; hidden from link visitors
 
@@ -214,6 +231,7 @@ def make_handler(state: DemoState):
             body = self._text_for_caller(obj).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -307,6 +325,16 @@ def make_handler(state: DemoState):
                 self.wfile.write(data)
                 return
 
+            if parsed.path == "/api/poll":
+                # the same events as /api/events, for a link that does not carry an event stream
+                try:
+                    since = int((parse_qs(parsed.query).get("since") or ["0"])[0])
+                except ValueError:
+                    since = 0
+                seq, events = state.events_since(since)
+                self._send_json({"seq": seq, "events": events})
+                return
+
             if parsed.path == "/api/events":
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -367,12 +395,13 @@ def make_handler(state: DemoState):
                 payload = {}
 
             if self.path == "/api/start":
+                since = state.latest_seq()
                 try:
                     state.start(payload)
                 except (ValueError, TypeError) as exc:
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                     return
-                self._send_json({"ok": True})
+                self._send_json({"ok": True, "since": since})
                 return
             if (
                 self.path in ("/api/pause", "/api/stop")
