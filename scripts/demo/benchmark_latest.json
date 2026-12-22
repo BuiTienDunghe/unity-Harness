@@ -1,0 +1,40 @@
+{
+  "updated": "2026-12-23",
+  "headline": "Bản mới so với A2 trên lỗi chưa từng thấy: 32/44 so với 29/44 (Qwen3.5-4B, một lượt; hai bộ đầu chạy v6.1, bộ cuối chạy v6.2). Nhỉnh hơn, chưa có ý nghĩa thống kê (p = 0,51).",
+  "versions": {
+    "title": "Các phiên bản trên bộ giữ kín đầu tiên (15 lỗi × 2 model = 30 lượt, sạch thật)",
+    "note": "Sạch thật = bộ chấm báo sạch và bộ test mạnh không thấy hỏng chỗ khác. v6 và v6.1 được làm sau khi đã thấy bộ này, nên phần tăng từ v5 lên v6.1 không tính là bằng chứng sạch.",
+    "rows": [
+      {"name": "A0", "what": "Leaf gốc, không mở Unity", "clean": 7, "n": 30, "fake": 0, "blind": true},
+      {"name": "A2", "what": "Công cụ Unity + chạy test trước lượt đầu + 5 chỗ nghi ngờ", "clean": 17, "n": 30, "fake": 10, "blind": true},
+      {"name": "A2 + NLP", "what": "A2 + gợi ý vị trí từ câu báo lỗi", "clean": 18, "n": 30, "fake": null, "blind": true},
+      {"name": "v5", "what": "A2 + tự soát dự án + sửa sẵn", "clean": 23, "n": 30, "fake": 4, "blind": true},
+      {"name": "v6", "what": "v5 + thẻ kiểm toán + chạy lại test đầu", "clean": 25, "n": 30, "fake": 4, "blind": false},
+      {"name": "v6.1", "what": "v6 + giữ sửa đổi tối thiểu khi đã xanh", "clean": 26, "n": 30, "fake": 1, "blind": false}
+    ]
+  },
+  "unseen": {
+    "title": "Bản mới nhất so với A2 trên ba bộ lỗi chưa từng thấy (Qwen3.5-4B, một lượt, sạch thật)",
+    "note": "Bộ 22 lỗi cuối: v6.2 = v6.1 + tự hoàn tác sửa đổi vô ích. Ô A2 ở lỗi a-audio-off là lượt chạy lại seed 43 (lượt seed 42 bị máy chủ model từ chối lệnh). Coin Arena: ô c5 của v6.1 tính thua theo đánh giá tay.",
+    "rows": [
+      {"set": "12 lỗi ngẫu nhiên mới (RedRunner)", "n": 12, "new_name": "v6.1", "new": 9, "a2": 9, "only_new": 1, "only_a2": 1},
+      {"set": "Coin Arena (game thứ hai)", "n": 10, "new_name": "v6.1", "new": 9, "a2": 9, "only_new": 1, "only_a2": 1},
+      {"set": "22 lỗi cuối (RedRunner: 16 code, 6 asset)", "n": 22, "new_name": "v6.2", "new": 14, "a2": 11, "only_new": 4, "only_a2": 1}
+    ],
+    "total": {"n": 44, "new": 32, "a2": 29, "only_new": 6, "only_a2": 3, "p": 0.508}
+  },
+  "second_attempt": {
+    "title": "Lượt thử thứ hai khi test còn đỏ (làm lại từ dự án gốc, chat trống, cùng giới hạn 1800 giây)",
+    "note": "Cứu 5 trong 7 lượt chạy lại trên hai bộ đầu. Giúp cả hai bản như nhau, nên đây là cải tiến chung chứ không phải lợi thế riêng của bản mới. Trên bộ 22 lỗi cuối chỉ kịp chạy 4 trong 19 lượt cần chạy (v6.2 cứu 1 trong 2, A2 cứu 0 trong 2), không tính là kết quả.",
+    "rows": [
+      {"set": "12 lỗi ngẫu nhiên mới", "n": 12, "arm": "v6.1", "one": 9, "two": 10},
+      {"set": "12 lỗi ngẫu nhiên mới", "n": 12, "arm": "A2", "one": 9, "two": 11},
+      {"set": "Coin Arena", "n": 10, "arm": "v6.1", "one": 9, "two": 10},
+      {"set": "Coin Arena", "n": 10, "arm": "A2", "one": 9, "two": 9}
+    ]
+  },
+  "sources": [
+    "docs/reports/v61-ket-qua-2026-12-22.md",
+    "docs/reports/v62-ket-qua-2026-12-23.md"
+  ]
+}

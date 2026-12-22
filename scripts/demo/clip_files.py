@@ -73,7 +73,12 @@ def send_file(handler: Any, path: Path, *, cache: str = "public, max-age=3600") 
             chunk = f.read(min(256 * 1024, left))
             if not chunk:
                 break
-            handler.wfile.write(chunk)
+            try:
+                handler.wfile.write(chunk)
+            except ConnectionError:
+                # a <video> element drops a range request as soon as it seeks elsewhere
+                handler.close_connection = True
+                return
             left -= len(chunk)
 
 

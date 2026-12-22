@@ -29,6 +29,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from scripts.demo.clip_files import LIBRARY_DIR as CLIP_LIBRARY_DIR
 from scripts.demo.clip_files import library_index, safe_join, send_file
+from scripts.demo import prompt_runner
 from scripts.demo.live_runner import LiveAgentRunner
 from scripts.demo.replay_runner import SNAPSHOT_DIR, GuidedReplayRunner
 from scripts.demo.trajectory_loader import (
@@ -86,6 +87,14 @@ class DemoState:
             except queue.Full:
                 pass
 
+    def held_by_this_machine(self) -> bool:
+        """True while a run that uses Unity or a model is going: a link visitor must not end it."""
+        with self._lock:
+            runner, thread = self._runner, self._thread
+        if runner is None or thread is None or not thread.is_alive():
+            return False
+        return not (isinstance(runner, GuidedReplayRunner) and runner.dry_run)
+
     def stop_current(self) -> None:
         with self._lock:
             runner = self._runner
@@ -107,6 +116,35 @@ class DemoState:
         step_delay = min(max(float(payload.get("step_delay", 1.5)), 0.1), 30.0)
         model_name = str(payload.get("model_name") or "qwen3.5-4b")
         gpu_pause_c = min(int(payload.get("gpu_pause_c", MAX_GPU_PAUSE_C)), MAX_GPU_PAUSE_C)
+        with self._lock:
+            busy = (
+                isinstance(self._runner, prompt_runner.PromptRunner)
+                and self._thread is not None
+                and self._thread.is_alive()
+            )
+        if busy:
+            raise ValueError("đang có một lệnh chạy, hãy đợi nó xong hoặc bấm Dừng trước")
+        if payload.get("on_this_machine") is not True:
+            # a public link shows stored runs only: nothing that opens Unity or calls a model
+            if mode == "prompt":
+                raise ValueError("chỉ ra lệnh được trên chính máy chạy Unity, không qua link public")
+            if mode != "replay" or not dry_run:
+                raise ValueError("qua link public chỉ xem lại được lượt đã lưu, không mở Unity hay chạy model")
+            if self.held_by_this_machine():
+                raise ValueError("máy chủ đang chạy một lượt có Unity, hãy thử lại sau")
+        if mode == "prompt":
+            self._launch(
+                prompt_runner.PromptRunner(
+                    prompt=payload.get("prompt"),
+                    start=str(payload.get("start") or ""),
+                    model_name=model_name,
+                    gui=bool(payload.get("gui", False)),
+                    gpu_pause_c=gpu_pause_c,
+                    emit=self.emit,
+                ),
+                mode,
+            )
+            return
         if mode not in ("replay", "live"):
             raise ValueError(f"unknown mode {mode!r}")
         if task_id not in list_available_tasks(ex_root=self.ex_root, tasks_dir=self.tasks_dir):
@@ -115,7 +153,6 @@ class DemoState:
             raise ValueError(f"unknown arm {arm_key!r}")
         if not _MODEL_NAME_RE.match(model_name):
             raise ValueError(f"bad model name {model_name!r}")
-        self.stop_current()
 
         if mode == "live":
             runner: GuidedReplayRunner | LiveAgentRunner = LiveAgentRunner(
@@ -136,12 +173,28 @@ class DemoState:
                 emit=self.emit,
             )
 
+        self._launch(runner, mode)
+
+    def _launch(self, runner: GuidedReplayRunner | LiveAgentRunner, mode: str) -> None:
+        self.stop_current()
         with self._lock:
             self._runner = runner
         t = threading.Thread(target=runner.run, name=f"demo-{mode}", daemon=True)
         with self._lock:
             self._thread = t
         t.start()
+
+
+LATEST_BENCHMARK = Path(__file__).resolve().parent / "benchmark_latest.json"
+
+
+def load_latest_benchmark() -> dict[str, Any]:
+    """The newest result tables (one hand-kept file); empty when it is missing or broken."""
+    try:
+        data = json.loads(LATEST_BENCHMARK.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def make_handler(state: DemoState):
@@ -177,6 +230,20 @@ def make_handler(state: DemoState):
                         ),
                         "benchmark": load_benchmark_summary(state.versions_json),
                         "v5_heldout": load_v5_heldout_summary(),
+                        "latest": load_latest_benchmark(),
+                    }
+                )
+                return
+
+            if parsed.path == "/api/prompts":
+                allowed = self._on_this_machine()
+                self._send_json(
+                    {
+                        "allowed": allowed,
+                        "presets": prompt_runner.presets(),
+                        "models": prompt_runner.MODELS,
+                        "max_chars": prompt_runner.MAX_PROMPT,
+                        "runs": prompt_runner.list_runs() if allowed else [],
                     }
                 )
                 return
@@ -259,6 +326,20 @@ def make_handler(state: DemoState):
 
             self.send_error(HTTPStatus.NOT_FOUND)
 
+        def _on_this_machine(self) -> bool:
+            """True for a page opened on this machine, not through a tunnel or a proxy.
+
+            A prompt makes the model write C# that the Unity Editor here compiles and runs, so a
+            public link to the studio must not accept one.
+            """
+            host = urlparse(f"//{self.headers.get('Host') or ''}").hostname
+            forwarded = ("Cf-Connecting-Ip", "X-Forwarded-For", "X-Forwarded-Host", "Forwarded")
+            return (
+                host in ("localhost", "127.0.0.1", "::1")
+                and self.client_address[0] in ("127.0.0.1", "::1")
+                and not any(self.headers.get(name) for name in forwarded)
+            )
+
         def _same_origin(self) -> bool:
             """Refuse POSTs a web page on another origin sends to this local server."""
             origin = self.headers.get("Origin")
@@ -275,6 +356,7 @@ def make_handler(state: DemoState):
             raw = self.rfile.read(length) if length > 0 else b"{}"
             try:
                 payload = json.loads(raw.decode("utf-8"))
+                payload["on_this_machine"] = self._on_this_machine()  # never the client's word
             except Exception:
                 payload = {}
 
@@ -285,6 +367,16 @@ def make_handler(state: DemoState):
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                     return
                 self._send_json({"ok": True})
+                return
+            if (
+                self.path in ("/api/pause", "/api/stop")
+                and payload.get("on_this_machine") is not True
+                and state.held_by_this_machine()
+            ):
+                self._send_json(
+                    {"ok": False, "error": "chỉ dừng được lượt này trên chính máy chạy Unity"},
+                    HTTPStatus.FORBIDDEN,
+                )
                 return
             if self.path == "/api/pause":
                 state.set_paused(bool(payload.get("paused", False)))

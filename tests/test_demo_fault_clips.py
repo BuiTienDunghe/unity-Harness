@@ -109,3 +109,30 @@ def test_send_file_answers_byte_ranges(tmp_path: Path):
     finally:
         srv.shutdown()
     assert safe_join(tmp_path, ["..", "x"]) is None
+
+
+def test_send_file_stops_quietly_when_the_browser_drops_the_request(tmp_path: Path):
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(bytes(100))
+
+    class Gone:
+        def write(self, chunk):
+            raise ConnectionAbortedError(10053, "aborted")
+
+    class Handler:
+        headers: dict[str, str] = {}
+        wfile = Gone()
+        close_connection = False
+
+        def send_response(self, status):
+            self.status = status
+
+        def send_header(self, *a):
+            pass
+
+        def end_headers(self):
+            pass
+
+    h = Handler()
+    send_file(h, clip)  # must not raise
+    assert h.close_connection is True
