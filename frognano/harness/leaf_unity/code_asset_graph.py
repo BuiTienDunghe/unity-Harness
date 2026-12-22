@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from frognano.harness.leaf_unity import peer_flags
 from frognano.harness.leaf_unity.prefab_fields import GuidIndex, _fields
 from frognano.unity import yaml_edits as ye
 
@@ -512,9 +513,17 @@ class CodeAssetGraph:
         open_scene: str | None = None,
         sqlite_path: Path | str = ":memory:",
         shared_anomalies: bool = False,
+        anomaly_peer_filter: bool = False,
         text_fixes: bool = False,
+        referenced_duplicate_filter: bool | None = None,
     ) -> None:
         self.project = Path(project)
+        # v61-peer (unity.referenced_duplicate_filter): a second collider of one type that a
+        # script field points to is by design, not a duplicate; see _all_referenced. None:
+        # as set for the episode (peer_flags.py).
+        if referenced_duplicate_filter is None:
+            referenced_duplicate_filter = peer_flags.enabled("referenced_duplicate_filter")
+        self.referenced_duplicate_filter = bool(referenced_duplicate_filter)
         # unity.localize_text_fixes (2026-12-20, phase0/runs/nlp-localize-2026-12-20): methods
         # declared without an access modifier are indexed, "speed"-like words keep their "-eed",
         # a float Min == Max pair is not an empty range, and ties are broken by node id.
@@ -522,6 +531,8 @@ class CodeAssetGraph:
         # v4 P1 (unity.consistency): an "anomaly" that most objects of the same name stem
         # share is the project's norm, not a fault; its score is dropped.
         self.shared_anomalies = bool(shared_anomalies)
+        # v6 (unity.anomaly_peer_filter): see _identical_stack and _discount_shared_anomalies.
+        self.anomaly_peer_filter = bool(anomaly_peer_filter)
         self._stem_counts: Counter[str] = Counter()
         self.open_scene = (
             open_scene.replace("\\", "/").lstrip("/") if open_scene else None
@@ -1057,6 +1068,11 @@ class CodeAssetGraph:
         # Pre-scan collider trigger states and component counts per GameObject
         go_collider_triggers: dict[str, list[str]] = defaultdict(list)
         go_comp_types: dict[str, Counter[str]] = defaultdict(Counter)
+        go_collider_fields: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
+        go_collider_ids: dict[tuple[str, str], list[str]] = defaultdict(list)
+        script_refs: set[str] = (
+            _script_refs(docs.values()) if self.referenced_duplicate_filter else set()
+        )
         for go_id, comp_ids in go_components.items():
             for cid in comp_ids:
                 cdoc = docs.get(cid)
@@ -1067,6 +1083,8 @@ class CodeAssetGraph:
                 if cdoc.type in _COLLIDER_TYPES:
                     cfields = dict(_fields(cdoc.text))
                     go_collider_triggers[go_id].append(cfields.get("m_IsTrigger", "0"))
+                    go_collider_fields[(go_id, ctype)].append(cfields)
+                    go_collider_ids[(go_id, ctype)].append(cid)
 
         # Index GameObjects (inactive state / duplicate components / tag / layer)
         for doc in docs.values():
@@ -1080,7 +1098,16 @@ class CodeAssetGraph:
             dup_types = [
                 t
                 for t, cnt in go_comp_types[doc.file_id].items()
-                if cnt > 1 and t in _COLLIDER_TYPES
+                if cnt > 1
+                and t in _COLLIDER_TYPES
+                and not (
+                    self.anomaly_peer_filter
+                    and _identical_stack(go_collider_fields.get((doc.file_id, t), []))
+                )
+                and not (
+                    self.referenced_duplicate_filter
+                    and _all_referenced(go_collider_ids.get((doc.file_id, t), []), script_refs)
+                )
             ]
             # Only create explicit GameObject nodes when interesting (inactive,
             # duplicate collider, non-Untagged tag, or root prefab object) to
@@ -1590,7 +1617,10 @@ class CodeAssetGraph:
             groups[key].append(node)
         for (stem, _component, _field, _signature), members in groups.items():
             peers = self._stem_counts.get(stem, 0)
-            if len(members) >= 3 and peers and len(members) >= 0.5 * peers:
+            # v6: with the peer filter, 3 peers with the same reason are enough (not half).
+            if len(members) >= 3 and peers and (
+                len(members) >= 0.5 * peers or self.anomaly_peer_filter
+            ):
                 for node in members:
                     node.anomaly = 0.0
                     node.anomaly_why = ""
@@ -2106,6 +2136,36 @@ def _add_missing_modifiers(source: str) -> str:
                 line = m.group("ind") + m.group("attr") + "private " + line[cut:]
         out.append(line)
     return "\n".join(out)
+
+
+_FILE_ID_REF_RE = re.compile(r"\{fileID: (-?\d+)\}")
+
+
+def _script_refs(docs: Any) -> set[str]:
+    """v61-peer: the fileIDs that MonoBehaviour fields of one file point to (in-file
+    object references, ``{fileID: N}`` with no guid)."""
+    out: set[str] = set()
+    for doc in docs:
+        if doc.type != "MonoBehaviour":
+            continue
+        for line in doc.text.split("\n"):
+            if "guid:" in line or line.lstrip().startswith(("m_GameObject:", "m_Script:")):
+                continue
+            out.update(m for m in _FILE_ID_REF_RE.findall(line) if m != "0")
+    return out
+
+
+def _all_referenced(component_ids: list[str], refs: set[str]) -> bool:
+    """v61-peer: two or more components of one type on one object, each pointed to by a
+    script field (e.g. Coin.m_Collider2D and m_SecondCollider2D): set up by design. An
+    extra copy added by a fault is not referenced, so the object stays flagged."""
+    return len(component_ids) >= 2 and all(cid in refs for cid in component_ids)
+
+
+def _identical_stack(fields: list[dict[str, str]]) -> bool:
+    """v6: three or more colliders of one type on one object with all fields equal: a
+    tile whose collider was copied several times, not one added by a fault."""
+    return len(fields) >= 3 and all(f == fields[0] for f in fields[1:])
 
 
 def _name_stem(name: str) -> str:

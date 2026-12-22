@@ -22,8 +22,10 @@ observation says where it was applied.
 
 from __future__ import annotations
 
+import re
 import hashlib
 import inspect
+import logging
 import posixpath
 from collections.abc import Callable
 from pathlib import Path
@@ -32,6 +34,17 @@ from typing import Any, TypeVar
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
 from frognano.harness.leaf.ollama_client import ensure_usage
 from frognano.harness.leaf.tool_runner import _truthy
+from frognano.harness.leaf_unity import peer_flags
+from frognano.harness.leaf_unity.compensation import CompensationNote
+
+_PASS_FINISH = re.compile(
+    r"\[harness\] All (\d+) visible tests pass\. If the bug report's symptoms are fixed, finish now: "
+    r"reply with a short summary of the fix, without a tool call\. More test runs or edits are not needed\."
+)
+_PASS_NOT_YET = (
+    r"[harness] All \1 visible tests pass, but do not finish yet: read the [harness] note below first. "
+    r"The tests may pass for the wrong reason."
+)
 from frognano.harness.leaf_unity.consistency import (
     annotate_read,
     edit_check,
@@ -42,6 +55,7 @@ from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_ed
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.shell_changes import ShellChangeTracker
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.value_notes import (
@@ -50,6 +64,8 @@ from frognano.harness.leaf_unity.value_notes import (
     note_for_prefab,
 )
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
+
+logger = logging.getLogger(__name__)
 
 _Result = TypeVar("_Result")
 
@@ -150,6 +166,8 @@ class ExtendedChatClient:
         self.budget = budget
         self.tools_seen: list[dict[str, Any]] | None = None
         self.loop = loop
+        # Model turns so far (one per complete() call); v61 green_minimality reads it.
+        self.turns = 0
         if (
             loop is not None
             and loop.policy is not None
@@ -190,6 +208,7 @@ class ExtendedChatClient:
         *,
         tools: list[dict[str, Any]],
     ) -> Any:
+        self.turns += 1
         if self.budget is not None:
             self.budget.used += 1
         self.tools_seen = [*tools, *self.extra_tools]
@@ -221,6 +240,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         test_reminder: bool = False,
         read_annotations: bool = False,
         yaml_edit_guard: bool = False,
+        track_shell_changes: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
@@ -250,6 +270,18 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.yaml_guard = (
             YamlEditGuard() if yaml_edit_guard and toolbox is not None else None
         )
+        # v6 (unity.track_shell_changes): files a Bash call changed (shell_changes.py).
+        self.shell_changes = None
+        if track_shell_changes and toolbox is not None:
+            workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
+            if workspace is not None:
+                self.shell_changes = ShellChangeTracker(Path(str(workspace)))
+        # v61-peer (unity.compensation_note, set in peer_flags.py): compensation.py.
+        self.compensation = None
+        if peer_flags.enabled("compensation_note") and toolbox is not None:
+            workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
+            if workspace is not None:
+                self.compensation = CompensationNote(Path(str(workspace)))
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -259,6 +291,55 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         return text
 
     def execute(self, name: str, arguments: dict[str, Any]) -> str:
+        compensation = self.compensation
+        if compensation is not None:
+            try:
+                compensation.snapshot()  # once, before the agent's first tool call
+            except Exception:  # a hint must never break the episode
+                logger.warning("compensation snapshot failed", exc_info=True)
+                compensation = self.compensation = None
+        shell = self.shell_changes
+        if shell is not None:
+            try:
+                shell.baseline()
+            except Exception:  # a hint must never break the episode
+                logger.warning("shell change baseline failed", exc_info=True)
+                shell = self.shell_changes = None
+        observation = self._execute_unity(name, arguments)
+        if shell is not None:
+            try:
+                if name == "Bash":
+                    descriptions, warning = shell.after_bash()
+                    for description in descriptions:
+                        self.toolbox.note_change(description)
+                    if warning:
+                        observation = self._with_shell_warning(observation, warning)
+                else:
+                    shell.refresh()
+            except Exception:  # a hint must never break the episode
+                logger.warning("shell change tracking failed", exc_info=True)
+        if compensation is not None and name == "run_tests":
+            try:
+                note = compensation.after_run(arguments, observation)
+            except Exception:  # a hint must never break the episode
+                logger.warning("compensation note failed", exc_info=True)
+                note = ""
+            if note:
+                # The pass note must not say "finish now" next to a note that asks for a fix
+                # (seen live: FrogNano gravity-pfb finished on the pass note and ignored this one).
+                observation = _PASS_FINISH.sub(_PASS_NOT_YET, observation)
+                observation = self._with_shell_warning(observation, note)
+        return observation
+
+    @staticmethod
+    def _with_shell_warning(observation: str, warning: str) -> str:
+        # Before the "[N turns left]" line the budget appends, so it stays last.
+        head, sep, tail = observation.rpartition("\n[")
+        if sep and tail.endswith(" turns left]"):
+            return f"{head}\n{warning}\n[{tail}"
+        return f"{observation.rstrip()}\n{warning}"
+
+    def _execute_unity(self, name: str, arguments: dict[str, Any]) -> str:
         if (
             self.toolbox is not None
             and name in ("Write", "Edit")

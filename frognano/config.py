@@ -396,6 +396,41 @@ class UnityConfig:
     # without an access modifier are indexed, "speed" is not stemmed to "spe", a float
     # Min == Max pair is not flagged as an empty range, and equal scores are ordered by node id.
     localize_text_fixes: bool = False
+    # v6: up to four cards from the static audit (scripts/game_audit/static) under the first prompt.
+    audit_cards: bool = False
+    pretest_retry: bool = False
+    # v6: files under Assets/ changed by a Bash call are recorded in the change log, and a mass
+    # replace in one file is reported in that Bash call's result.
+    track_shell_changes: bool = False
+    # v6: a duplicate-collider / odd-component anomaly is not flagged when many name-stem peers
+    # show the same pattern (F4 Likely locations).
+    anomaly_peer_filter: bool = False
+    # v61: on a full run where every visible test passes, after a failing full run of the same
+    # mode, with at least two pre-existing files changed, the harness re-runs the tests with
+    # changed files put back to their original text, cumulatively (at most 3, C# first, never the
+    # last changed file), and says which edits the green run does not need.
+    green_minimality: bool = False
+    # v61: with green_minimality, the files found unneeded stay restored to their original text
+    # (the note says so and the pass note says "finish now"); without it the harness only asks
+    # the agent to undo them.
+    green_minimality_revert: bool = False
+    # v61: find_gameobjects / manage_components results drop, for an Animator only, runtime
+    # fields that hold garbage memory (numbers over 1e30, NaN/Inf) and its runtime-state keys (bodyRotation,
+    # bodyPosition, deltaPosition, deltaRotation, velocity, angularVelocity), so that two runs
+    # with the same seed and prompt see the same text.
+    strip_unstable_fields: bool = False
+    # v61: with audit_cards, the cards are ordered by word overlap (IDF-weighted) with the pretest
+    # failure text and the bug report before the (severity, detector) order; four cards, 600 chars.
+    audit_rank: bool = False
+    # v61-peer: a second collider of one type on one object that a script field points to
+    # (Coin.m_SecondCollider2D) is not reported as a duplicate in F4's Likely locations.
+    referenced_duplicate_filter: bool = False
+    # v61-peer: a check that says a component is missing where its peers have one also shows
+    # one peer's serialized values of that component (points, offset, size), to copy.
+    peer_component_template: bool = False
+    # v61-peer: on the first all-green full run, if an edit changed a number by more than 30 %,
+    # the harness names values on the same object that are outliers for the project.
+    compensation_note: bool = False
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -450,6 +485,17 @@ class UnityConfig:
             new_failure_note=bool(value.get("new_failure_note", False)),
             pass_note=bool(value.get("pass_note", False)),
             localize_text_fixes=bool(value.get("localize_text_fixes", False)),
+            audit_cards=bool(value.get("audit_cards", False)),
+            pretest_retry=bool(value.get("pretest_retry", False)),
+            track_shell_changes=bool(value.get("track_shell_changes", False)),
+            anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
+            green_minimality=bool(value.get("green_minimality", False)),
+            green_minimality_revert=bool(value.get("green_minimality_revert", False)),
+            strip_unstable_fields=bool(value.get("strip_unstable_fields", False)),
+            audit_rank=bool(value.get("audit_rank", False)),
+            referenced_duplicate_filter=bool(value.get("referenced_duplicate_filter", False)),
+            peer_component_template=bool(value.get("peer_component_template", False)),
+            compensation_note=bool(value.get("compensation_note", False)),
             gui=_flag(value.get("gui", False)),
         )
         for name in (

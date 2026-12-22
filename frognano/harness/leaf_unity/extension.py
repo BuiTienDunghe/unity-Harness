@@ -19,6 +19,8 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
+from frognano.harness.leaf_unity import peer_flags
+from frognano.harness.leaf_unity.audit_cards import with_audit_cards
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
@@ -89,6 +91,7 @@ class LeafExtension:
             # and the Editor should import them once, not while they change.
             self.session.start()
             unity = self.config.unity
+            peer_flags.configure(unity)  # v61-peer flags, read deep in the toolbox
             self.toolbox = UnityToolbox(
                 self.session,
                 open_scene=unity.open_scene,
@@ -104,6 +107,10 @@ class LeafExtension:
                 new_failure_note=getattr(unity, "new_failure_note", False),
                 pass_note=getattr(unity, "pass_note", False),
                 localize_text_fixes=getattr(unity, "localize_text_fixes", False),
+                anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
+                green_minimality=getattr(unity, "green_minimality", False),
+                green_minimality_revert=getattr(unity, "green_minimality_revert", False),
+                strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -112,7 +119,24 @@ class LeafExtension:
             self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
             self._tests_before = tests_digest(self.session.workspace)
             if unity.pretest:
-                instruction, self.pretest = with_pretest(instruction, self.toolbox)
+                instruction, self.pretest = with_pretest(
+                    instruction,
+                    self.toolbox,
+                    retry_busy=getattr(unity, "pretest_retry", False),
+                )
+            if self.toolbox.minimality is not None:
+                # v61: the originals are taken after the pretest, so a file Unity rewrites during
+                # the first PlayMode run is not counted as a change of the agent's.
+                self.toolbox.minimality.snapshot()
+            if getattr(unity, "audit_cards", False):
+                # v6: static-audit cards under the first prompt (audit_cards.py).
+                rank = getattr(unity, "audit_rank", False)
+                instruction, self.audit_record = with_audit_cards(
+                    instruction,
+                    Path(str(self.session.workspace)),
+                    context=rank_context(self.toolbox.context, instruction) if rank else "",
+                    rank=rank,
+                )
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
@@ -126,6 +150,7 @@ class LeafExtension:
             test_reminder=getattr(self.config.unity, "test_reminder", False),
             read_annotations=getattr(self.config.unity, "read_annotations", False),
             yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
+            track_shell_changes=getattr(self.config.unity, "track_shell_changes", False),
         )
         return self.env
 
@@ -137,6 +162,19 @@ class LeafExtension:
             loop=LoopController.from_config(self.config.loop),
         )
         agent.client = self.client
+        minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
+        if minimality is not None:
+            # v61: the probing must leave the episode time to finish, and turns to act on it.
+            # The agent's own clock starts later and leaves out queue waits, so this is early.
+            limit = getattr(agent.config, "max_total_time_sec", None) or self.task.get(
+                "agent_timeout_sec"
+            )
+            if limit:
+                minimality.deadline = time.monotonic() + float(limit)
+            max_steps = getattr(agent.config, "max_steps", None)
+            client = self.client
+            if isinstance(max_steps, int) and max_steps > 0:
+                self.toolbox.turns_left = lambda: max(max_steps - client.turns, 0)
 
     def annotate(self, trajectory: dict[str, Any]) -> None:
         """Record what the model was given; Leaf logs only its own five tools."""
@@ -231,6 +269,19 @@ class LeafExtension:
             trajectory["leaf_extension"]["fixation_notes"] = sorted(
                 self.env.fixation.fired_for
             )
+        audit_record = getattr(self, "audit_record", None)
+        if audit_record is not None:
+            trajectory["leaf_extension"]["audit_cards"] = dict(audit_record)
+        shell = getattr(self.env, "shell_changes", None) if self.env else None
+        if shell is not None:
+            trajectory["leaf_extension"]["shell_changes"] = dict(shell.stats)
+        minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
+        if minimality is not None:
+            # v61: the green-minimality check (green_minimality.py).
+            trajectory["leaf_extension"]["green_minimality"] = {
+                **minimality.stats,
+                "notes": self.toolbox.minimality_notes,
+            }
         pretest = getattr(self, "pretest", None)
         if pretest is not None:
             # The run_tests call before the first turn; it is also counted in
@@ -287,7 +338,12 @@ PRETEST_HEADER = (
 )
 
 
-def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
+_BUSY = "could not start tests: busy"
+
+
+def with_pretest(
+    instruction: str, toolbox: Any, retry_busy: bool = False, wait_sec: float = 20.0
+) -> tuple[str, dict[str, Any]]:
     """The instruction with one run_tests result under it (unity.pretest, R1).
 
     The result is exactly what the agent's own run_tests call would return at
@@ -302,6 +358,13 @@ def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
         if result.strip() == "This project has no PlayMode tests.":
             mode = "EditMode"
             result = toolbox.execute("run_tests", {"mode": mode})
+        # v6 (unity.pretest_retry): an Editor still busy (e.g. leaving play mode on a loaded
+        # machine) answers "busy"; wait and ask again, at most 3 more times.
+        tries = 0
+        while retry_busy and _BUSY in result and tries < 3:
+            tries += 1
+            time.sleep(wait_sec)
+            result = toolbox.execute("run_tests", {"mode": mode})
     except Exception:  # noqa: BLE001 - the episode must still start
         logger.exception("run_tests before the first turn failed")
         result = ""
@@ -309,12 +372,22 @@ def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
         "mode": mode,
         "sec": round(time.monotonic() - started, 1),
         "chars": len(result),
-        "shown": bool(result.strip()) and not result.startswith("ERROR"),
+        "shown": bool(result.strip())
+        and not result.startswith("ERROR")
+        and not (retry_busy and _BUSY in result),
     }
     if not record["shown"]:
         return instruction, record
     header = PRETEST_HEADER.replace("PlayMode", mode)
     return f"{instruction.rstrip()}\n\n{header}\n{result.rstrip()}\n", record
+
+
+def rank_context(bug_report: str, instruction: str) -> str:
+    """v61 (unity.audit_rank): the bug report and the pretest result under the instruction
+    (from PRETEST_HEADER on); the bug report alone when there is no pretest result."""
+    start = instruction.find(PRETEST_HEADER[: PRETEST_HEADER.index(" on the project")])
+    pretest = instruction[start:] if start >= 0 else ""
+    return f"{bug_report}\n{pretest}".strip()
 
 
 def unity_instruction(task: dict[str, Any]) -> str:
