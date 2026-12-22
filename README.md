@@ -8,7 +8,25 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Tóm tắt kết quả trên 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
+### Kết quả mới nhất (23/12/2026)
+
+Qwen3.5-4B, 1 seed, "sạch thật" = sửa đúng và không làm hỏng test ẩn nào khác. Báo cáo: [v62-ket-qua-2026-12-23.md](docs/reports/v62-ket-qua-2026-12-23.md), [v61-ket-qua-2026-12-22.md](docs/reports/v61-ket-qua-2026-12-22.md).
+
+| Bộ lỗi chưa từng thấy | Bản mới | A2 |
+|---|---:|---:|
+| 12 lỗi rút ngẫu nhiên (RedRunner) | v6.1: 9/12 | 9/12 |
+| Coin Arena (game thứ hai, 10 lỗi) | v6.1: 9/10 | 9/10 |
+| 22 lỗi cuối (RedRunner: 16 code, 6 asset) | v6.2: **14/22** | 11/22 |
+| **Cộng 44 lỗi** | **32/44** | **29/44** |
+
+- Bản mới nhỉnh hơn A2 3 lỗi trên 44 (cặp lệch 6-3, McNemar p = 0,51): có xu hướng hơn, **chưa có ý nghĩa thống kê**.
+- Trên bộ giữ kín đầu tiên (15 lỗi × 2 model, sạch thật trên 30): Leaf gốc 7, A2 17, v5 23, v6 25, v6.1 26. v6 và v6.1 làm sau khi đã thấy bộ này; bằng chứng sạch là v5 hơn A2 6 lỗi.
+- **Lượt thử thứ hai** (`unity.fresh_attempt`: test còn đỏ thì làm lại từ dự án gốc, chat trống, trong cùng 1800 giây) cứu 5/7 lượt chạy lại; v6.1 và A2 đều từ 18 lên 20 trên 22 lỗi của hai bộ đầu.
+- Cấu hình: `configs/v62-heldout.yaml` (v6.1 + `undo_refuted`), `configs/v63-heldout.yaml` (thêm `fresh_attempt`). Mọi cờ mặc định tắt; vẫn cố định 7 công cụ.
+
+### Số liệu cũ (đến v5): 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
+
+> Bảng dưới dùng **bộ chấm cũ** (đến 15/12/2026). Chấm lại bằng bộ test mạnh thì trên 15 bài held-out × 2 model, A2 còn 17/30 và v5 còn 23/30 sạch thật (xem mục trên).
 
 | Model (4B cục bộ) | A0 (Leaf gốc) | A1 (Unity + F4) | A2 (Kỳ thi mù 30 bài) | v4 (*trong mẫu*) | v5 (*trong mẫu*) | **Kỳ thi mù V5 (15 bài mới)** |
 |---|---:|---:|---:|---:|---:|---:|
@@ -19,16 +37,17 @@
 - Trên **15 bài held-out mù hoàn toàn mới** ([v5-heldout-exam-results-2026-12-15.md](docs/reports/v5-heldout-exam-results-2026-12-15.md)), `V5` giữ vững **27/30 (90,0%) giải sạch** (không overfit, **100%** trên 5 bài scene override `A2/A3`) và **giảm 50%–52,5% số bước trung vị** so với `A2`.
 - Giữ nguyên cố định **7 công cụ** (`Read`, `Write`, `Edit`, `Glob`, `Bash` + 2 công cụ Unity MCP / `run_tests`), không fine-tune lại trọng số model.
 
-### Khởi chạy Real-Time Demo Studio (3 chế độ + Video TRƯỚC ↔ SAU)
+### Khởi chạy Demo Studio
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\demo\server.py --port 8765 --open
 ```
 
-- **Chế độ 1 — Preview nhanh (`replay-dry`):** Xem lại toàn bộ Pipeline 7 chặng, Thinking nguyên văn, Code/Asset Diff 2 cột và bảng 14 PlayMode Tests trong ~5 giây (không cần mở Unity).
-- **Chế độ 1 — Mở Unity Editor GUI thật (`replay-gui`):** Áp dụng bản vá thật lên Unity Editor có cửa sổ, chạy PlayMode thật (Hồi 1 ĐỎ → Hồi 2 Sửa & Refresh → Hồi 3 XANH), tự quay **Video đa cảnh TRƯỚC ↔ SAU** trực tiếp từ `Camera.main` (RenderTexture trong GPU Unity, không chụp màn hình Windows) kèm nút **⬇ Tải video `.webm`**.
-- **Chế độ 2 — Chạy LIVE Model 4B + Unity GUI (`live-gui`):** Chạy trực tiếp **`Qwen3.5-4B`** hoặc **`FrogNano-4B`** trên Ollama cục bộ (giữ ngưỡng an toàn GPU ≤ 75 °C), lưu trajectory tại `ex/live/` và tự quay video TRƯỚC ↔ SAU.
-- **Chế độ 3 — Tab So sánh (`A0 / A1 / A2 / v4 / v5`):** Biểu đồ cột SVG, bảng tổng hợp 30 task và so sánh trajectory song song hai nhánh trên cùng 1 task.
+- **Tab Ra lệnh (mở đầu tiên):** gõ điều muốn sửa bằng tiếng Việt hoặc tiếng Anh, hoặc bấm một trong 30 lệnh mẫu (`scripts/demo/prompt_presets.json`), chọn game bắt đầu (bản gốc hoặc một game lỗi) rồi bấm **Chạy lệnh**. Kết quả cho biết file nào đổi và test nào của game đang trượt; việc đã đúng ý hay chưa phải đọc diff. Mỗi lượt lưu ở `~/uw/p/`. Chỉ ra lệnh được trên chính máy chạy Unity, link public bị từ chối.
+- **Tab Lỗi có sẵn, xem lại nhanh (`replay-dry`):** Xem lại toàn bộ Pipeline 7 chặng, Thinking nguyên văn, Code/Asset Diff 2 cột và bảng 14 PlayMode Tests trong ~5 giây (không cần mở Unity).
+- **Tab Lỗi có sẵn, xem lại có mở Unity (`replay-gui`):** Áp dụng bản vá thật lên Unity Editor có cửa sổ, chạy PlayMode thật (Hồi 1 ĐỎ → Hồi 2 Sửa & Refresh → Hồi 3 XANH), tự quay **Video đa cảnh TRƯỚC ↔ SAU** trực tiếp từ `Camera.main` (RenderTexture trong GPU Unity, không chụp màn hình Windows) kèm nút **⬇ Tải video `.webm`**.
+- **Tab Lỗi có sẵn, chạy model thật (`live-gui`):** Chạy trực tiếp **`Qwen3.5-4B`** hoặc **`FrogNano-4B`** trên Ollama cục bộ (giữ ngưỡng an toàn GPU ≤ 75 °C), lưu trajectory tại `ex/live/` và tự quay video TRƯỚC ↔ SAU.
+- **Tab So sánh phiên bản:** Bảng số liệu mới nhất (đọc từ `scripts/demo/benchmark_latest.json`), rồi phần số liệu cũ `A0 / A1 / A2 / v4 / v5`: biểu đồ cột SVG, bảng tổng hợp 30 task và so sánh trajectory song song hai nhánh trên cùng 1 task.
 
 ---
 
