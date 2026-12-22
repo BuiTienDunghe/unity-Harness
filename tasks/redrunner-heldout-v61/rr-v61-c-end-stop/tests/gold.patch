@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -285,6 +285,7 @@
+         public void EndGame()
+         {
+             m_GameStarted = false;
++            StopGame();
+         }
+ 
+         public void RespawnMainCharacter()

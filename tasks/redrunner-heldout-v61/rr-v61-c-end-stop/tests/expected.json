@@ -1,0 +1,25 @@
+{
+ "task": "rr-v61-c-end-stop",
+ "split": "heldout-v61",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.EndGame"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c079 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "When the runner dies, the end screen opens but the game keeps running behind it."
+}

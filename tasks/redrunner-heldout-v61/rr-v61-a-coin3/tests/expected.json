@@ -1,0 +1,28 @@
+{
+ "task": "rr-v61-a-coin3",
+ "split": "heldout-v61",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_3\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_3.prefab",
+   "kind": "asset",
+   "file_id": "114360093489285718",
+   "type": "MonoBehaviour",
+   "object": "Coin (12)",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a214 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "One of the coins in the level blocks cannot be collected when the runner touches it."
+}

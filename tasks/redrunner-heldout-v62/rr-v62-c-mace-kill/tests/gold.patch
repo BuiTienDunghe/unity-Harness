@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Mace.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Mace.cs
+@@ -86,6 +86,7 @@
+ 		public override void Kill (Character target)
+ 		{
+ 			m_PathFollower.Stopped = true;
++			target.Die (true);
+ 			m_Animator.SetTrigger ("Smile");
+ 			AudioManager.Singleton.PlaySpikeSound (transform.position);
+ 		}

@@ -1,0 +1,25 @@
+{
+ "task": "rr-v62-c-coin-land",
+ "split": "heldout-v62",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Coin.cs",
+   "kind": "code",
+   "symbol": "Coin.OnCollisionEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c053 of sample 2026-12-20",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "Coins that jump out of a chest are collected by themselves as soon as they hit the ground."
+}

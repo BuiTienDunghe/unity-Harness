@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -333,7 +333,7 @@
+ 
+ 		public static Block ChooseFrom ( Block[] blocks )
+ 		{
+-			if ( blocks.Length <= 0 )
++			if ( blocks.Length > 0 )
+ 			{
+ 				return null;
+ 			}

@@ -1,0 +1,28 @@
+{
+ "task": "rr-v62-c-mace-touch",
+ "split": "heldout-v62",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_1\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_14\")",
+  "BlockHazards_KillOnContact(\"Middle_15\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Mace.cs",
+   "kind": "code",
+   "symbol": "Mace.OnCollisionEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c095 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "Maces do not hurt the runner when they touch it."
+}

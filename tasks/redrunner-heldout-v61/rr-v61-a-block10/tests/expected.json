@@ -1,0 +1,28 @@
+{
+ "task": "rr-v61-a-block10",
+ "split": "heldout-v61",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_10.prefab",
+   "kind": "asset",
+   "file_id": "114837835571553444",
+   "type": "MonoBehaviour",
+   "object": "Middle_10",
+   "field": "m_Probability"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a305 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "One of the level blocks never comes up, however long the run is."
+}

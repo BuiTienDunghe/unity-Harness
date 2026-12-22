@@ -1,0 +1,25 @@
+{
+ "task": "rr-v62-c-pick-step",
+ "split": "heldout-v62",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "hard",
+ "target_tests": [
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.ChooseFrom"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c123 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "Some of the level blocks never come up, however long the run is."
+}

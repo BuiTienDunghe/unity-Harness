@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs
+@@ -164,7 +164,7 @@
+ 			AudioManager.Singleton.PlayChestSound (transform.position);
+ 			m_ParticleSystem.Play ();
+ 			int coinsCount = Random.Range (m_MinimumCoins, m_MaximumCoins);
+-			for (int i = 0; i <= coinsCount; i++) {
++			for (int i = 0; i < coinsCount; i++) {
+ 				CoinRigidbody2D coin = Instantiate<CoinRigidbody2D> (m_CoinRigidbody2D, m_SpawnPoint.position, Quaternion.identity, transform);
+ 				float x = Random.Range (m_RandomForceXMinimum, m_RandomForceXMaximum);
+ 				float y = Random.Range (m_RandomForceYMinimum, m_RandomForceYMaximum);

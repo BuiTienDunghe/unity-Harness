@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Coin.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Coin.cs
+@@ -58,7 +58,7 @@
+ 		public override void OnCollisionEnter2D (Collision2D collision2D)
+ 		{
+ 			Character character = collision2D.collider.GetComponent<Character> ();
+-			if (!m_UseOnTriggerEnter2D && character != null) {
++			if (!m_UseOnTriggerEnter2D || character != null) {
+ 				Collect ();
+ 			}
+ 		}

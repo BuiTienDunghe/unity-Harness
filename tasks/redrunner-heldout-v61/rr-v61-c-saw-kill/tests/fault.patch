@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Saw.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Saw.cs
+@@ -80,7 +80,6 @@
+ 
+ 		public override void Kill (Character target)
+ 		{
+-			target.Die (true);
+ 		}
+ 
+ 	}

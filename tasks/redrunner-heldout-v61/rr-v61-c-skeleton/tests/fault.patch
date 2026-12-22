@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/Skeleton/Skeleton.cs
++++ b/Assets/Scripts/RedRunner/Skeleton/Skeleton.cs
+@@ -79,7 +79,6 @@
+ 				if (!active) {
+ 					m_Body.velocity = velocity;
+ 				}
+-				m_IsActive = active;
+ 				m_Body.simulated = active;
+ 				m_RightFoot.simulated = active;
+ 				m_LeftFoot.simulated = active;

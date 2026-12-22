@@ -1,0 +1,29 @@
+{
+ "task": "rr-v62-a-end-id",
+ "split": "heldout-v62",
+ "family": "A2",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "30",
+   "type": "MonoBehaviour",
+   "object": "End Screen",
+   "field": "ScreenInfo"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a325 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "After the runner dies the game gets stuck: the end screen does not open."
+}

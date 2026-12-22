@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -279,7 +279,7 @@
+ 
+ 		public virtual bool CreateBlock ( Block blockPrefab, Vector3 position )
+ 		{
+-			if ( blockPrefab != null )
++			if ( blockPrefab == null )
+ 			{
+ 				return false;
+ 			}

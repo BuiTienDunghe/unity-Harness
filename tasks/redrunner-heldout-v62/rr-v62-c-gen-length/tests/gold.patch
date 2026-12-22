@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -127,7 +127,7 @@
+ 
+ 		public virtual void Generate ()
+ 		{
+-			if ( m_CurrentX < m_Settings.LevelLength && m_Settings.LevelLength <= 0 )
++			if ( m_CurrentX < m_Settings.LevelLength || m_Settings.LevelLength <= 0 )
+ 			{
+ 				bool isEnd = false, isStart = false, isMiddle = false;
+ 				Block block = null;

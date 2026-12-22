@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -279,7 +279,7 @@
+         public void ResumeGame()
+         {
+             m_GameRunning = true;
+-            Time.timeScale = 1f;
++            Time.timeScale = 0f;
+         }
+ 
+         public void EndGame()
