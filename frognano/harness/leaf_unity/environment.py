@@ -55,6 +55,7 @@ from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_ed
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.no_effect import NoEffectNote
 from frognano.harness.leaf_unity.shell_changes import ShellChangeTracker
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
@@ -241,6 +242,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         read_annotations: bool = False,
         yaml_edit_guard: bool = False,
         track_shell_changes: bool = False,
+        no_effect_note: bool = False,
     ) -> None:
         self.toolbox = toolbox
         self.budget = budget
@@ -282,6 +284,13 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
             if workspace is not None:
                 self.compensation = CompensationNote(Path(str(workspace)))
+        # unity.no_effect_note: no_effect.py.
+        self.no_effect = None
+        if no_effect_note and toolbox is not None and self._project() is not None:
+            self.no_effect = NoEffectNote(self._project())
+        self._bash_files = (
+            ShellChangeTracker(self._project()) if self.no_effect is not None else None
+        )
         super().__init__(runtime)
 
     def instruction(self) -> str:
@@ -305,7 +314,28 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             except Exception:  # a hint must never break the episode
                 logger.warning("shell change baseline failed", exc_info=True)
                 shell = self.shell_changes = None
+        code_before = self._no_effect_code(name, arguments)
+        yaml_before = self._yaml_before(name, arguments)
+        bash_before = self._bash_before(name)
         observation = self._execute_unity(name, arguments)
+        note = self._locate_note(name, arguments, observation, yaml_before)
+        if note:
+            observation = self._with_shell_warning(observation, note)
+        if self.no_effect is not None:
+            try:
+                note = self._no_effect_note(name, arguments, observation, code_before)
+                if name == "Bash":
+                    note = self._bash_note(bash_before)
+                elif yaml_before is not None:
+                    drawn = self.no_effect.camera_note(
+                        yaml_before[1], _read_text(yaml_before[0]) or ""
+                    )
+                    note = "\n".join(filter(None, (note, drawn)))
+            except Exception:  # a hint must never break the episode
+                logger.warning("no-effect note failed", exc_info=True)
+                note = ""
+            if note:
+                observation = self._with_shell_warning(observation, note)
         if shell is not None:
             try:
                 if name == "Bash":
@@ -330,6 +360,116 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 observation = _PASS_FINISH.sub(_PASS_NOT_YET, observation)
                 observation = self._with_shell_warning(observation, note)
         return observation
+
+    def _yaml_before(self, name: str, arguments: Any) -> tuple[Path, str] | None:
+        """The prefab or scene a call may change, and its text before the call
+        (unity.locate_answers, unity.no_effect_note)."""
+        if self.no_effect is None and getattr(self.toolbox, "locator", None) is None:
+            return None
+        if not isinstance(arguments, dict):
+            return None
+        if name == "Edit":
+            host = self._host_file(arguments)
+        elif name == "manage_components":
+            scene = getattr(self.toolbox, "open_scene", None)
+            host = self._host_file({"file_path": scene}) if scene else None
+        elif name == "manage_prefabs" and arguments.get("action") == "modify_contents":
+            host = self._host_file({"file_path": arguments.get("prefab_path")})
+        else:
+            return None
+        if host is None or host.suffix not in (".prefab", ".unity"):
+            return None
+        text = _read_text(host)
+        return (host, text) if text is not None else None
+
+    def _bash_before(self, name: str) -> dict[str, str]:
+        """The texts before a Bash call, so that the files it changes can be told."""
+        if self._bash_files is None:
+            return {}
+        try:
+            self._bash_files.refresh()
+            return dict(self._bash_files._text) if name == "Bash" else {}
+        except Exception:  # a hint must never break the episode
+            return {}
+
+    def _bash_note(self, before: dict[str, str]) -> str:
+        """unity.no_effect_note for the files a Bash command changed."""
+        notes = []
+        for rel, _, _ in self._bash_files.collect()[:20]:
+            file = self._project() / "Assets" / rel
+            if not file.is_file():
+                continue
+            if file.suffix == ".cs":
+                note = self.no_effect.input_note(before.get(rel, ""), _read_text(file) or "")
+            else:
+                note = self.no_effect.asset_note(file, edited=True)
+                if not note and file.suffix in (".prefab", ".unity") and rel in before:
+                    note = self.no_effect.camera_note(before[rel], _read_text(file) or "")
+            if note:
+                notes.append(note)
+        return "\n".join(notes[:3])
+
+    def _locate_note(
+        self,
+        name: str,
+        arguments: Any,
+        observation: str,
+        before: tuple[Path, str] | None,
+    ) -> str:
+        """unity.locate_answers for the container's tools (Read, Glob, Edit)."""
+        locator = getattr(self.toolbox, "locator", None)
+        if locator is None or not isinstance(arguments, dict):
+            return ""
+        text = observation.lstrip()
+        try:
+            if name in ("Read", "Edit") and text.startswith("FileNotFoundError"):
+                path = str(arguments.get("file_path") or arguments.get("path") or "")
+                return locator.missing_path(path).strip()
+            if name == "Glob" and text.startswith("No files matched"):
+                return locator.missing_glob(str(arguments.get("pattern") or "")).strip()
+            if name == "Edit" and before is not None:
+                host, old = before
+                if text.startswith("Edited "):
+                    return locator.edited(old, _read_text(host) or "").strip()
+                if "old_string" in text[:80]:
+                    rel = host.relative_to(self._project().resolve()).as_posix()
+                    return locator.ambiguous(
+                        rel, old, str(arguments.get("old_string") or "")
+                    ).strip()
+        except Exception:  # a hint must never break the episode
+            logger.warning("locate answer failed", exc_info=True)
+        return ""
+
+    def _no_effect_code(self, name: str, arguments: Any) -> str:
+        """The C# file's text before an Edit or Write, for unity.no_effect_note."""
+        if self.no_effect is None or name not in ("Edit", "Write"):
+            return ""
+        if not isinstance(arguments, dict):
+            return ""
+        return _read_text(self._host_file(arguments)) or ""
+
+    def _no_effect_note(
+        self, name: str, arguments: Any, observation: str, code_before: str
+    ) -> str:
+        if not isinstance(arguments, dict):
+            return ""
+        if name in ("Edit", "Write"):
+            if not observation.lstrip().startswith(("Edited ", "Wrote ")):
+                return ""
+            host = self._host_file(arguments)
+            if host is None:
+                return ""
+            if host.suffix.lower() == ".cs":
+                return self.no_effect.input_note(code_before, _read_text(host) or "")
+            return self.no_effect.asset_note(host, edited=True)
+        if name == "Read":
+            host = self._host_file(arguments)
+            return self.no_effect.asset_note(host, edited=False) if host else ""
+        if name == "manage_prefabs" and not observation.lstrip().startswith("ERROR"):
+            host = self._host_file({"file_path": arguments.get("prefab_path")})
+            looked = str(arguments.get("action") or "").startswith("get_")
+            return self.no_effect.asset_note(host, edited=not looked) if host else ""
+        return ""
 
     @staticmethod
     def _with_shell_warning(observation: str, warning: str) -> str:

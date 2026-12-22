@@ -19,7 +19,7 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
-from frognano.harness.leaf_unity import peer_flags
+from frognano.harness.leaf_unity import game_profile, peer_flags
 from frognano.harness.leaf_unity.audit_cards import with_audit_cards
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
@@ -91,6 +91,7 @@ class LeafExtension:
             # and the Editor should import them once, not while they change.
             self.session.start()
             unity = self.config.unity
+            game_profile.configure(unity)
             peer_flags.configure(unity)  # v61-peer flags, read deep in the toolbox
             self.toolbox = UnityToolbox(
                 self.session,
@@ -111,6 +112,8 @@ class LeafExtension:
                 green_minimality=getattr(unity, "green_minimality", False),
                 green_minimality_revert=getattr(unity, "green_minimality_revert", False),
                 strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
+                locate_answers=getattr(unity, "locate_answers", False),
+                undo_refuted=getattr(unity, "undo_refuted", False),
             )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
@@ -151,6 +154,7 @@ class LeafExtension:
             read_annotations=getattr(self.config.unity, "read_annotations", False),
             yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
             track_shell_changes=getattr(self.config.unity, "track_shell_changes", False),
+            no_effect_note=getattr(self.config.unity, "no_effect_note", False),
         )
         return self.env
 
@@ -163,14 +167,17 @@ class LeafExtension:
         )
         agent.client = self.client
         minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
-        if minimality is not None:
+        refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
+        if minimality is not None or refuted is not None:
             # v61: the probing must leave the episode time to finish, and turns to act on it.
             # The agent's own clock starts later and leaves out queue waits, so this is early.
             limit = getattr(agent.config, "max_total_time_sec", None) or self.task.get(
                 "agent_timeout_sec"
             )
             if limit:
-                minimality.deadline = time.monotonic() + float(limit)
+                for probing in (minimality, refuted):
+                    if probing is not None:
+                        probing.deadline = time.monotonic() + float(limit)
             max_steps = getattr(agent.config, "max_steps", None)
             client = self.client
             if isinstance(max_steps, int) and max_steps > 0:
@@ -275,6 +282,15 @@ class LeafExtension:
         shell = getattr(self.env, "shell_changes", None) if self.env else None
         if shell is not None:
             trajectory["leaf_extension"]["shell_changes"] = dict(shell.stats)
+        locator = getattr(self.toolbox, "locator", None) if self.toolbox else None
+        if locator is not None:
+            trajectory["leaf_extension"]["locate_answers"] = dict(locator.stats)
+        refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
+        if refuted is not None:
+            trajectory["leaf_extension"]["undo_refuted"] = dict(refuted.stats)
+        no_effect = getattr(self.env, "no_effect", None) if self.env else None
+        if no_effect is not None:
+            trajectory["leaf_extension"]["no_effect_notes"] = dict(no_effect.stats)
         minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
         if minimality is not None:
             # v61: the green-minimality check (green_minimality.py).
@@ -313,6 +329,15 @@ class LeafExtension:
                 / name
             )
             trajectory["leaf_extension"]["final_assets"] = name
+
+    def visible_failures(self, stop_at: float | None = None) -> int | None:
+        """unity.fresh_attempt: failing visible tests on the project as the agent left it (the
+        mode of the run before the first turn); None when there is no Unity toolbox or the
+        tests could not be run."""
+        if self.toolbox is None:
+            return None
+        mode = str((self.pretest or {}).get("mode") or "PlayMode")
+        return self.toolbox.visible_failures(mode, stop_at)
 
     def close(self) -> None:
         if self.toolbox is not None:

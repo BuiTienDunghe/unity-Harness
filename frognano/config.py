@@ -431,6 +431,21 @@ class UnityConfig:
     # v61-peer: on the first all-green full run, if an edit changed a number by more than 30 %,
     # the harness names values on the same object that are outliers for the project.
     compensation_note: bool = False
+    # A note when the agent looks at or changes an asset no scene of the game uses, or adds an
+    # input name the project does not declare (no_effect.py).
+    no_effect_note: bool = False
+    # A tool that finds nothing or too much says where the thing is, and a colour or field the
+    # Editor tool refuses is sent again in the form it accepts (locate.py).
+    locate_answers: bool = False
+    # After a full test run that still fails, edits that changed no test result go back, and a
+    # worse run after edits in several files is tried again without one of them (refuted_edits.py).
+    undo_refuted: bool = False
+    # An attempt that ends with failing visible tests is followed by one more, from the task's
+    # original project, with an empty chat and another sampling seed, inside the same time limit
+    # (fresh_attempt.py; the runner starts it).
+    fresh_attempt: bool = False
+    # The words of one game that the matching may use (game_profile.py); "generic": none.
+    game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -496,6 +511,11 @@ class UnityConfig:
             referenced_duplicate_filter=bool(value.get("referenced_duplicate_filter", False)),
             peer_component_template=bool(value.get("peer_component_template", False)),
             compensation_note=bool(value.get("compensation_note", False)),
+            no_effect_note=bool(value.get("no_effect_note", False)),
+            locate_answers=bool(value.get("locate_answers", False)),
+            undo_refuted=bool(value.get("undo_refuted", False)),
+            fresh_attempt=bool(value.get("fresh_attempt", False)),
+            game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )
         for name in (

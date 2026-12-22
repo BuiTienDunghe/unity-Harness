@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from frognano.harness.leaf_unity import peer_flags
+from frognano.harness.leaf_unity import game_profile, peer_flags
 from frognano.harness.leaf_unity.prefab_fields import GuidIndex, _fields
 from frognano.unity import yaml_edits as ye
 
@@ -56,7 +56,6 @@ _ANIM_EVENT_RE = re.compile(
     re.MULTILINE,
 )
 _QUOTED_NAME_RE = re.compile(r"'([^'\n]{1,64})'|\"([^\"\n]{1,64})\"")
-_BLOCK_HINT_RE = re.compile(r"\b(?:block(?:\s+of)?|in)\s+([A-Z][A-Za-z0-9_]*)\b")
 _MISSING_COMP_RE = re.compile(
     r"There is no '(?P<comp>\w+)' attached to the \"(?P<obj>[^\"]+)\" game object"
 )
@@ -84,7 +83,6 @@ _STOPWORDS = frozenset(
         "by",
         "can",
         "cannot",
-        "character",
         "check",
         "did",
         "do",
@@ -124,8 +122,6 @@ _STOPWORDS = frozenset(
         "over",
         "press",
         "pressing",
-        "red",
-        "runner",
         "seed",
         "seeds",
         "set",
@@ -347,9 +343,10 @@ def tokenize_identifier(text: str) -> list[str]:
     cleaned = re.sub(r"^m_", "", text)
     spaced = _CAMEL_BOUNDARY.sub(" ", cleaned)
     tokens: list[str] = []
+    silent = game_profile.active().stopwords
     for raw in _TOKEN_SPLIT.split(spaced):
         word = raw.lower().strip()
-        if len(word) < 2 or word.isdigit() or word in _STOPWORDS:
+        if len(word) < 2 or word.isdigit() or word in _STOPWORDS or word in silent:
             continue
         tokens.append(_stem(word))
     return tokens
@@ -365,12 +362,6 @@ _STEM_SYNONYMS = {
     "faster": "speed",
     "fast": "speed",
     "accelerate": "speed",
-    "rise": "jump",
-    "airborne": "ground",
-    "grounded": "ground",
-    "land": "ground",
-    "landed": "ground",
-    "ahead": "generate",
 }
 
 
@@ -379,8 +370,9 @@ _TEXT_FIXES: contextvars.ContextVar[bool] = contextvars.ContextVar("_TEXT_FIXES"
 
 
 def _stem(word: str) -> str:
-    if word in _STEM_SYNONYMS:
-        return _STEM_SYNONYMS[word]
+    own = game_profile.active().synonyms
+    if word in _STEM_SYNONYMS or word in own:
+        return own.get(word) or _STEM_SYNONYMS[word]
     if _TEXT_FIXES.get() and len(word) > 4 and word.endswith("eed"):
         # "speed", "need", "seed": the "-ed" rule below would leave "spe", "ne", "se".
         return word
@@ -394,7 +386,7 @@ def _stem(word: str) -> str:
         word = word[:-1]
     elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
         word = word[:-1]
-    return _STEM_SYNONYMS.get(word, word)
+    return own.get(word) or _STEM_SYNONYMS.get(word, word)
 
 
 @dataclass(frozen=True)
@@ -1493,11 +1485,11 @@ class CodeAssetGraph:
                     "prefab",
                     "check",
                     "target",
-                    "coin",
                     "body",
                     "collider",
                     "spawn",
                     "path",
+                    *game_profile.active().reference_words,
                 )
             )
         ):
@@ -1926,7 +1918,7 @@ class CodeAssetGraph:
                 quoted = (g1 or g2).strip()
                 if quoted:
                     explicit_objects.add(quoted.lower())
-            for blk in _BLOCK_HINT_RE.findall(symptom_text):
+            for blk in game_profile.active().container_hint.findall(symptom_text):
                 explicit_blocks.add(blk.lower())
 
             # 6. Weighted semantic tokens from test_name, keypoint, violated, expected

@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
-from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints
+from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints, locate
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
 from frognano.harness.leaf_unity.green_minimality import (
     GreenMinimality,
@@ -36,6 +36,7 @@ from frognano.harness.leaf_unity.prefab_fields import (
     serialized_field_hint,
     similar_prefabs,
 )
+from frognano.harness.leaf_unity.refuted_edits import RefutedEdits
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,8 @@ class UnityToolbox:
         green_minimality: bool = False,
         green_minimality_revert: bool = False,
         strip_unstable_fields: bool = False,
+        locate_answers: bool = False,
+        undo_refuted: bool = False,
     ) -> None:
         if feedback is not None and feedback.strip().upper() not in FEEDBACK_CONDITIONS:
             raise ValueError(
@@ -146,6 +149,12 @@ class UnityToolbox:
         self.error_hints = bool(error_hints)
         self.hints: dict[str, int] = {}
         self._objects: error_hints.ObjectIndex | None = None
+        # unity.locate_answers (locate.py): where a thing is, when a tool finds nothing.
+        self.locator = (
+            locate.Locator(Path(str(self.session.workspace))) if locate_answers else None
+        )
+        if self.locator is not None:
+            self._objects = self.locator.index  # hints name only files the game uses
         # v4 P1/P3/P4: checks of the project against itself under a failing test run
         # (consistency.py): findings shown, by kind, and the runs that showed any.
         self.consistency = bool(consistency)
@@ -190,6 +199,14 @@ class UnityToolbox:
                 self._resync_now,
                 revert=bool(green_minimality_revert),
             )
+        # unity.undo_refuted: edits that a failing run has refuted go back (refuted_edits.py).
+        self.refuted = (
+            RefutedEdits(
+                Path(str(self.session.workspace)), self._probe_green, self._resync_now
+            )
+            if undo_refuted
+            else None
+        )
         # The task's bug report, set by the extension: it decides which code-peer
         # findings are relevant.
         self.context = ""
@@ -528,6 +545,10 @@ class UnityToolbox:
             if note:
                 notes.append(note)
         passing = total > 0 and failed == 0 and not failed_items
+        if self.refuted is not None and total > 0:
+            note = self._undo_refuted(mode, failed_items)
+            if note:
+                notes.append(note)
         if not passing:
             self._changes_at_failure = self._changes_total
         if failed > 0 or failed_items:
@@ -556,6 +577,34 @@ class UnityToolbox:
             )
             notes.append(template.format(total=total))
         return "\n".join(notes)
+
+    def _undo_refuted(self, mode: str, failed_items: list[dict[str, Any]]) -> str:
+        """unity.undo_refuted: undo the edits this failing run refutes. Never raises."""
+        assert self.refuted is not None
+        warning = self._sync_warning
+        note = ""
+        try:
+            note = self.refuted.after_run(
+                mode,
+                [
+                    (
+                        str(item.get("fullName") or item.get("name") or "?"),
+                        str(item.get("message") or ""),
+                    )
+                    for item in failed_items
+                ],
+                turns_left=self._turns_left(),
+            )
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("undo_refuted failed", exc_info=True)
+        finally:
+            self._sync_warning = warning
+            if self.refuted.touched:
+                self._invalidate_graph()
+                self._dirty = True
+        if note:
+            self.note_change("harness put refuted edits back")
+        return note
 
     def _unneeded_changes(self, mode: str) -> Verdict | None:
         """v61 (unity.green_minimality): files whose changes the green run does not need, or
@@ -732,6 +781,73 @@ class UnityToolbox:
             if time.monotonic() >= wait_until:
                 raise TimeoutError(f"{mode} probe did not finish in time")
 
+    def visible_failures(self, mode: str, stop_at: float | None = None) -> int | None:
+        """unity.fresh_attempt: how many visible tests of the mode fail on the project as it is
+        now, after the agent has stopped. 0: every test passed. None: not measured (the Editor
+        did not settle, the run could not start, was lost, or ran nothing). Compile errors
+        count as one failure. Writes no note and changes no file."""
+        try:
+            self._resync_now(stop_at)
+            if self._compile_errors():
+                return 1
+            request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
+            if mode == "PlayMode":
+                request["init_timeout"] = 120000
+            job_id = None
+            for _ in range(_PROBE_START_TRIES):
+                started = self._call("run_tests", request)
+                job_id = (started.get("data") or {}).get("job_id") if _ok(started) else None
+                if job_id:
+                    break
+                error = _error(started).lower()
+                if "running" in error:
+                    self._call("run_tests", {"mode": mode, "clear_stuck": True})
+                elif "busy" in error:
+                    time.sleep(_PROBE_BUSY_WAIT_SEC)
+                else:
+                    return None
+                if stop_at is not None and time.monotonic() >= stop_at:
+                    return None
+            if not job_id:
+                return None
+            wait_until = time.monotonic() + self.test_timeout
+            if stop_at is not None:
+                wait_until = min(wait_until, stop_at)
+            while True:
+                left = wait_until - time.monotonic()
+                status = self._call(
+                    "get_test_job",
+                    {
+                        "job_id": job_id,
+                        "wait_timeout": int(max(1, min(30, left))),
+                        "include_failed_tests": True,
+                    },
+                    timeout=90,
+                )
+                data = status.get("data") or {}
+                if data.get("status") in _FINISHED or data.get("error"):
+                    if data.get("error") or not _total(data):
+                        return None
+                    result = data.get("result") or {}
+                    summary = result.get("summary") or {}
+                    failed_items = [
+                        item
+                        for item in result.get("results") or []
+                        if str(item.get("state", "")).startswith("Failed")
+                    ]
+                    failed = max(
+                        int(summary.get("failed", len(failed_items)) or 0),
+                        len(failed_items),
+                    )
+                    if failed == 0 and self._compile_errors():
+                        return 1
+                    return failed
+                if not _ok(status) or time.monotonic() >= wait_until:
+                    return None
+        except Exception:  # noqa: BLE001 - not measured
+            logger.warning("visible_failures: no result", exc_info=True)
+            return None
+
     def _no_match(self, mode: str, names: list[str]) -> str:
         """A test_names filter that selected nothing: say so, and how names look."""
         available, total = self._test_list(mode)
@@ -823,7 +939,10 @@ class UnityToolbox:
         data = result.get("data") or {}
         ids = list(data.get("instanceIDs") or [])
         if not ids:
-            return f"No GameObject found for {term!r} ({method}) in the open scene."
+            return (
+                f"No GameObject found for {term!r} ({method}) in the open scene."
+                + self._located(lambda: self.locator.where(term, method))
+            )
         rows = [f"{data.get('totalCount', len(ids))} GameObject(s) found."]
         for instance in ids[:_MAX_OBJECTS]:
             rows.append(self._describe(instance))
@@ -902,14 +1021,62 @@ class UnityToolbox:
                 )
             self._invalidate_graph()
         observation = self._observe(self._call("manage_prefabs", request))
+        if self.locator is not None and action == "modify_contents":
+            for _ in range(2):  # a value's form first, then a field's name
+                again = self._repaired(request, observation)
+                if again is None:
+                    break
+                request = again
+                observation = self._observe(self._call("manage_prefabs", request))
+            if observation.startswith("ERROR"):
+                observation += self._located(
+                    lambda: self.locator.children_with(path, observation)
+                )
+            else:
+                observation += self._sent_as(arguments, request)
         if self.tool_repair and observation.startswith("ERROR"):
             observation += self._prefab_error_hint(path, arguments, observation)
         return observation + self._error_hint("manage_prefabs", arguments, observation)
+
+    def _located(self, make: Any) -> str:
+        """unity.locate_answers: a note, or "" (a hint must never replace the answer)."""
+        if self.locator is None:
+            return ""
+        try:
+            return make()
+        except Exception:  # noqa: BLE001
+            logger.warning("locate answer failed", exc_info=True)
+            return ""
+
+    def _repaired(self, request: dict[str, Any], observation: str) -> dict[str, Any] | None:
+        if not observation.startswith("ERROR"):
+            return None
+        try:
+            again = self.locator.repaired(request, observation)
+        except Exception:  # noqa: BLE001
+            return None
+        if again is not None:
+            self.locator.stats["repaired"] += 1
+        return again
+
+    def _sent_as(self, arguments: dict[str, Any], request: dict[str, Any]) -> str:
+        """What a repaired call was sent as, and the colours it set, in words."""
+        note = ""
+        for key in ("component_properties", "properties", "property", "value"):
+            if key in request and request.get(key) != arguments.get(key):
+                shown = json.dumps(request[key], ensure_ascii=False)
+                note += f"\n[harness] Sent with {key} = {shown}, the form the tool accepts."
+        return note + self._located(lambda: locate.colours_set(request))
 
     def _error_hint(
         self, tool: str, arguments: dict[str, Any], observation: str
     ) -> str:
         """v4 P2: a hint for a failed manage_* call that tool_repair left without one."""
+        missing = error_hints.NOT_IN_SCENE.search(observation)
+        if self.locator is not None and missing and REPAIR_MARK not in observation:
+            found = self._located(lambda: self.locator.where(missing.group(1), "by_name"))
+            if found:
+                return found
         if not self.error_hints or REPAIR_MARK in observation:
             return ""
         if not (
@@ -985,11 +1152,20 @@ class UnityToolbox:
             else:
                 return "ERROR: set_property needs property and value, or properties"
         result = self._call("manage_components", request)
+        if self.locator is not None and action == "set_property":
+            for _ in range(2):
+                again = None if _ok(result) else self._repaired(request, self._observe(result))
+                if again is None:
+                    break
+                request = again
+                result = self._call("manage_components", request)
         if self.strip_unstable_fields:
             result = strip_unstable(result, component)
         self._invalidate_graph()
         observation = self._observe(result)
         if _ok(result):
+            if self.locator is not None:
+                observation += self._sent_as(arguments, request)
             saved = self._call("manage_scene", {"action": "save"})
             observation += (
                 "\nScene saved."

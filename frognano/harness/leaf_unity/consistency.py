@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
-from frognano.harness.leaf_unity import peer_flags, peer_template
+from frognano.harness.leaf_unity import game_profile, peer_flags, peer_template
 from frognano.harness.leaf_unity.code_asset_graph import tokenize_identifier
 from frognano.harness.leaf_unity.prefab_fields import (
     GuidIndex,
@@ -584,9 +584,6 @@ def _diff_text(diff: Diff, guids: GuidIndex) -> str:
 # --- message parsing ------------------------------------------------------------------
 
 _NAMED = re.compile(r"\b([A-Z]\w*) '([^'\[\]:]{1,80})'")
-_BLOCK = re.compile(
-    r"\b(?:block of|in block|on block)\s+([A-Za-z_]\w*)|\bthe ([A-Z]\w*) block\b"
-)
 _MISSING = re.compile(r"\bmissing ([A-Za-z_][\w]*(?:\s*,\s*[A-Za-z_]\w*)*)")
 _TEST_ARG = re.compile(r"\(\"([A-Za-z_]\w*)\"\)")
 _UNITY_FRAME = re.compile(
@@ -630,7 +627,7 @@ def named_entities(
     missing: list[str] = []
     for failure in failures:
         text = failure.message
-        block_names = [a or b for a, b in _BLOCK.findall(text)] + _TEST_ARG.findall(
+        block_names = [a or b for a, b in game_profile.active().container_name.findall(text)] + _TEST_ARG.findall(
             failure.test
         )
         block = block_names[0] if block_names else None

@@ -20,6 +20,7 @@ from frognano.datasets.harbor import apply_image_digest_lock
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.environment import LeafEnvironment
 from frognano.harness.leaf_unity.extension import LeafExtension
+from frognano.harness.leaf_unity.fresh_attempt import Rounds
 from frognano.runtimes import KubernetesTaskRuntime
 from frognano.token_counter import configure_token_counter
 from frognano.wandb import WandbTracker
@@ -202,7 +203,14 @@ def _run_job(
     # Wall-clock seconds per stage of the last attempt, in results.jsonl (the
     # teardown is only known after the trajectory file is written).
     timings: dict[str, float] = {}
-    for attempt in range(1, config.max_attempts + 1):
+    # unity.fresh_attempt: an attempt that ends with failing visible tests is followed by one
+    # more from the task's original project (fresh_attempt.py). That is not a retry after an
+    # infrastructure error, so it does not use up one of max_attempts.
+    fresh = Rounds.for_config(config)
+    attempt = 0
+    attempts_allowed = config.max_attempts
+    while attempt < attempts_allowed:
+        attempt += 1
         if stop_event is not None and stop_event.is_set():
             return _cancelled_result(task, seed, attempt)
         last_exit_reason = "infrastructure_error"
@@ -211,11 +219,13 @@ def _run_job(
         timings.clear()
         clock = _StageClock(timings)
         try:
-            max_total_time = (
+            time_limit = (
                 config.max_total_time_sec
                 if config.max_total_time_sec is not None
                 else int(task["agent_timeout_sec"])
             )
+            # A second attempt gets what the first left of the time limit.
+            max_total_time = fresh.time_left(time_limit)
             run_id = f"{seed}-{attempt}-{uuid.uuid4().hex[:6]}"
             # None unless unity.enabled or turns_left is set in the config.
             extension = LeafExtension.open(config, task, run_id)
@@ -251,7 +261,9 @@ def _run_job(
             )
             agent = _create_agent(config, leaf_config)
             if config.model.send_seed and hasattr(agent.client, "set_sampling_seed"):
-                agent.client.set_sampling_seed(config.seed + seed)
+                agent.client.set_sampling_seed(
+                    config.seed + seed + fresh.seed_shift()
+                )
             if extension:
                 extension.attach(agent)
             trajectory = agent.run(
@@ -288,6 +300,13 @@ def _run_job(
                     f"{trajectory['exit_reason']}: {trajectory.get('error')}"
                 )
             unity_verified = task.get("verifier_kind") == "unity"
+            if fresh.wants_another(extension, trajectory, time_limit):
+                _keep_first_attempt(
+                    config, task, seed, runtime, extension, trajectory, task_dir,
+                    fresh, unity_verified,
+                )
+                attempts_allowed += 1
+                continue
             if unity_verified:
                 # Graded on the host once the Editor has stopped; no grade at
                 # all raises, and the attempt fails. frognano/unity/verifier.py
@@ -303,6 +322,7 @@ def _run_job(
             trajectory["reward"] = reward
             trajectory["test_output"] = test_output
             trajectory["attempt"] = attempt
+            fresh.annotate(trajectory)
             if (
                 config.unity_grading.enabled
                 and not config.unity.enabled
@@ -328,6 +348,7 @@ def _run_job(
                 "instance_id": instance_id,
                 "seed": seed,
                 "attempt": attempt,
+                "second_attempts": fresh.started,
                 "status": "completed",
                 "reward": reward,
                 "exit_reason": trajectory["exit_reason"],
@@ -353,7 +374,7 @@ def _run_job(
     return {
         "instance_id": instance_id,
         "seed": seed,
-        "attempt": config.max_attempts,
+        "attempt": attempt,
         "status": "failed",
         "reward": 0.0,
         "exit_reason": last_exit_reason,
@@ -406,6 +427,52 @@ class _StageClock:
 
     def total(self) -> float:
         return time.monotonic() - self.started
+
+
+def _keep_first_attempt(
+    config: EvalConfig,
+    task: dict[str, Any],
+    seed: int,
+    runtime: Any,
+    extension: Any,
+    trajectory: dict[str, Any],
+    task_dir: Path,
+    fresh: Rounds,
+    unity_verified: bool,
+) -> None:
+    """unity.fresh_attempt: the record of an attempt that is given up for a second one. Its
+    grade is for the record only (the decision was made before, from the visible tests): what
+    one attempt alone would have scored. Its trajectory goes to trajectory_seed-<n>.attempt<k>.json
+    and its kept Assets to assets_seed-<n>.attempt<k>. Never raises."""
+    number = fresh.started  # 1 for the first attempt
+    try:
+        if unity_verified:
+            from frognano.unity.verifier import unity_reward
+
+            try:
+                reward, test_output = unity_reward(
+                    config, task, seed, runtime, extension, trajectory
+                )
+                trajectory["reward"] = reward
+                trajectory["test_output"] = test_output
+            except Exception as exc:  # noqa: BLE001 - a record, not a result
+                trajectory["reward"] = None
+                trajectory["grade_error"] = f"{type(exc).__name__}: {exc}"
+        elif extension is not None:
+            extension.close()
+        fresh.records[-1]["reward"] = trajectory.get("reward")
+        trajectory["fresh_attempt"] = {"given_up": True, **fresh.records[-1]}
+        _write_json(task_dir / f"trajectory_seed-{seed}.attempt{number}.json", trajectory)
+        kept = task_dir / f"assets_seed-{seed}"
+        if kept.is_dir():
+            target = task_dir / f"assets_seed-{seed}.attempt{number}"
+            if target.exists():
+                import shutil
+
+                shutil.rmtree(target, ignore_errors=True)
+            kept.rename(target)
+    except Exception:  # noqa: BLE001
+        logger.exception("fresh_attempt: could not keep the first attempt's record")
 
 
 def _create_runtime(

@@ -802,6 +802,11 @@ RUN_SETTING_KEYS = (
     "unity.referenced_duplicate_filter",
     "unity.peer_component_template",
     "unity.compensation_note",
+    "unity.no_effect_note",
+    "unity.locate_answers",
+    "unity.undo_refuted",
+    "unity.fresh_attempt",
+    "unity.game_profile",
     "model.repeat_abort_as_cut",
 )
 
