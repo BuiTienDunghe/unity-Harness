@@ -444,6 +444,35 @@ class UnityConfig:
     # original project, with an empty chat and another sampling seed, inside the same time limit
     # (fresh_attempt.py; the runner starts it).
     fresh_attempt: bool = False
+    # v7: how many more attempts may follow the first (1 = the one second attempt of v6.3), and
+    # the seconds of the time limit that each of them is charged for starting the Editor again.
+    fresh_attempt_max: int = 1
+    fresh_attempt_restart_sec: int = 0
+    # v7: the time an attempt's model requests waited (queue at the shared server, temperature hold)
+    # is not charged to the attempt budget, so the number of attempts does not depend on machine load.
+    fresh_attempt_exclude_waits: bool = False
+    # v7: the next attempt is told which places the given-up attempts changed without fixing the
+    # visible tests (attempt_notes.py).
+    attempt_notes: bool = False
+    # v7: console entries and failing runs show where the game's own exceptions happened, and what
+    # several null-reference lines have in common (console_frames.py).
+    console_frames: bool = False
+    # v7: an attempt ends ("stalled") when one call has given one result this many times in a
+    # row; 0 = never (stall.py).
+    repeat_cut: int = 0
+    # v7: a Read of an asset, and an Edit that replaces the value, say where the code has a case of
+    # its own for a -1 or 0 (special_values.py).
+    special_values: bool = False
+    # v7: which lines of the game's scripts ran during the visible tests (line_runs.py): shown on a Read
+    # of a script and under a failing run.
+    line_runs: bool = False
+    # v7: a changed file without whose changes fewer visible tests fail goes back (harmful_edits.py).
+    undo_harmful: bool = False
+    # v7: no saved-value note for a field that only holds a reference to an asset, and what the harness put back is
+    # not listed among the agent's own changes.
+    clear_notes: bool = False
+    # v7: after ten calls without a change or a test run, one line about the place still open (idle_note.py).
+    idle_note: bool = False
     # The words of one game that the matching may use (game_profile.py); "generic": none.
     game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
@@ -515,6 +544,17 @@ class UnityConfig:
             locate_answers=bool(value.get("locate_answers", False)),
             undo_refuted=bool(value.get("undo_refuted", False)),
             fresh_attempt=bool(value.get("fresh_attempt", False)),
+            fresh_attempt_max=min(5, max(1, int(value.get("fresh_attempt_max") or 1))),
+            fresh_attempt_restart_sec=max(0, int(value.get("fresh_attempt_restart_sec") or 0)),
+            fresh_attempt_exclude_waits=bool(value.get("fresh_attempt_exclude_waits", False)),
+            attempt_notes=bool(value.get("attempt_notes", False)),
+            console_frames=bool(value.get("console_frames", False)),
+            repeat_cut=max(0, int(value.get("repeat_cut") or 0)),
+            special_values=bool(value.get("special_values", False)),
+            line_runs=bool(value.get("line_runs", False)),
+            undo_harmful=bool(value.get("undo_harmful", False)),
+            clear_notes=bool(value.get("clear_notes", False)),
+            idle_note=bool(value.get("idle_note", False)),
             game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )

@@ -19,12 +19,15 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
-from frognano.harness.leaf_unity import game_profile, peer_flags
+from frognano.harness.leaf_unity import attempt_notes, game_profile, peer_flags
 from frognano.harness.leaf_unity.audit_cards import with_audit_cards
+from frognano.harness.leaf_unity.harmful_edits import HarmfulEdits
+from frognano.harness.leaf_unity.line_notes import LineNotes
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
+from frognano.unity import line_runs
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +118,16 @@ class LeafExtension:
                 locate_answers=getattr(unity, "locate_answers", False),
                 undo_refuted=getattr(unity, "undo_refuted", False),
             )
+            self.toolbox.console_frames = bool(getattr(unity, "console_frames", False))
+            if getattr(unity, "line_runs", False):
+                project = Path(str(self.session.workspace))
+                self.toolbox.line_notes = LineNotes(project, project / line_runs.RECORD)
+                self.toolbox.line_notes.earlier = attempt_notes.changed_lines(getattr(self, "attempt_records", None))
+            self.toolbox.clear_notes = bool(getattr(unity, "clear_notes", False))
+            if getattr(unity, "undo_harmful", False):
+                self.toolbox.harmful = HarmfulEdits(
+                    Path(str(self.session.workspace)), self.toolbox._probe_failures, self.toolbox._resync_now
+                )
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
             # The bug report only (its first paragraph): the rest of the instruction is the
@@ -140,6 +153,12 @@ class LeafExtension:
                     context=rank_context(self.toolbox.context, instruction) if rank else "",
                     rank=rank,
                 )
+            records = getattr(self, "attempt_records", None)
+            if records:
+                note = attempt_notes.render(records)
+                if note:
+                    instruction = f"{instruction.rstrip()}\n\n{note}\n"
+                    self.attempt_note_chars = len(note)
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
@@ -151,10 +170,13 @@ class LeafExtension:
             fixation_note=getattr(self.config.unity, "fixation_note", False),
             read_outline=getattr(self.config.unity, "read_outline", False),
             test_reminder=getattr(self.config.unity, "test_reminder", False),
+            idle_note=getattr(self.config.unity, "idle_note", False),
             read_annotations=getattr(self.config.unity, "read_annotations", False),
             yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
             track_shell_changes=getattr(self.config.unity, "track_shell_changes", False),
             no_effect_note=getattr(self.config.unity, "no_effect_note", False),
+            repeat_cut=int(getattr(self.config.unity, "repeat_cut", 0) or 0),
+            special_values=bool(getattr(self.config.unity, "special_values", False)),
         )
         return self.env
 
@@ -168,14 +190,15 @@ class LeafExtension:
         agent.client = self.client
         minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
         refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
-        if minimality is not None or refuted is not None:
+        harmful = getattr(self.toolbox, "harmful", None) if self.toolbox else None
+        if minimality is not None or refuted is not None or harmful is not None:
             # v61: the probing must leave the episode time to finish, and turns to act on it.
             # The agent's own clock starts later and leaves out queue waits, so this is early.
             limit = getattr(agent.config, "max_total_time_sec", None) or self.task.get(
                 "agent_timeout_sec"
             )
             if limit:
-                for probing in (minimality, refuted):
+                for probing in (minimality, refuted, harmful):
                     if probing is not None:
                         probing.deadline = time.monotonic() + float(limit)
             max_steps = getattr(agent.config, "max_steps", None)
@@ -288,6 +311,26 @@ class LeafExtension:
         refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
         if refuted is not None:
             trajectory["leaf_extension"]["undo_refuted"] = dict(refuted.stats)
+        harmful = getattr(self.toolbox, "harmful", None) if self.toolbox else None
+        if harmful is not None:
+            trajectory["leaf_extension"]["undo_harmful"] = dict(harmful.stats)
+        if self.env is not None and getattr(self.env, "idle", None) is not None:
+            trajectory["leaf_extension"]["idle_note"] = dict(self.env.idle.stats)
+        if self.env is not None and getattr(self.env, "special_values_on", False):
+            special = self.env.special
+            trajectory["leaf_extension"]["special_values"] = special.stats if special else {"lines": 0, "edits": 0}
+        watch = getattr(self.env, "repeat_watch", None) if self.env else None
+        if watch is not None:
+            trajectory["leaf_extension"]["repeat_cut"] = dict(watch.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "line_notes", None) is not None:
+            trajectory["leaf_extension"]["line_runs"] = dict(self.toolbox.line_notes.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "console_frames", False):
+            trajectory["leaf_extension"]["console_frames"] = dict(self.toolbox.console_frame_stats)
+        if getattr(self, "attempt_records", None):
+            trajectory["leaf_extension"]["attempt_notes"] = {
+                "earlier_attempts": len(self.attempt_records),
+                "chars": int(getattr(self, "attempt_note_chars", 0)),
+            }
         no_effect = getattr(self.env, "no_effect", None) if self.env else None
         if no_effect is not None:
             trajectory["leaf_extension"]["no_effect_notes"] = dict(no_effect.stats)

@@ -37,6 +37,7 @@ from frognano.datasets.workspace import (
     library_seed_for,
     task_workspace,
 )
+from frognano.unity import line_runs
 from frognano.unity.kept_assets import keep_assets
 
 logger = logging.getLogger(__name__)
@@ -245,6 +246,8 @@ def prepare_workspace(
         json.dumps(_BOOT_ASMDEF, indent=2) + "\n",
     )
     _write(boot / "Editor" / "Boot.cs", _BOOT_SOURCE)
+    if getattr(config, "line_runs", False):
+        line_runs.install(boot)
     seed = library_seed if library_seed is not None else config.library_seed
     if seed is not None and seed.expanduser().is_dir():
         copy_library_seed(seed.expanduser(), dest / "Library")
@@ -346,6 +349,8 @@ class UnityEditor:
         command = [str(editor)]
         if not self.config.gui:
             command.extend(["-batchmode", "-nographics"])
+        if getattr(self.config, "line_runs", False):
+            command.append(line_runs.EDITOR_FLAG)
         command.extend(
             [
                 # Scripts compiled with Release code optimization (the default)

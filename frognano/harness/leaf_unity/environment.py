@@ -34,7 +34,7 @@ from typing import Any, TypeVar
 from frognano.harness.leaf.environment import _MUTATING_TOOLS, LeafEnvironment
 from frognano.harness.leaf.ollama_client import ensure_usage
 from frognano.harness.leaf.tool_runner import _truthy
-from frognano.harness.leaf_unity import peer_flags
+from frognano.harness.leaf_unity import peer_flags, special_values
 from frognano.harness.leaf_unity.compensation import CompensationNote
 
 _PASS_FINISH = re.compile(
@@ -55,8 +55,11 @@ from frognano.harness.leaf_unity.edit_guidance import YamlEditGuard, describe_ed
 from frognano.harness.leaf_unity.edit_reindent import reindent_note, reindented
 from frognano.harness.leaf_unity.fixation import FixationWatch, UntestedChangeReminder
 from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.stall import RepeatWatch
 from frognano.harness.leaf_unity.no_effect import NoEffectNote
 from frognano.harness.leaf_unity.shell_changes import ShellChangeTracker
+from frognano.harness.leaf_unity.idle_note import IdleWatch
+from frognano.harness.leaf_unity.special_values import SpecialValues
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.value_notes import (
@@ -239,12 +242,21 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         fixation_note: bool = False,
         read_outline: bool = False,
         test_reminder: bool = False,
+        idle_note: bool = False,
         read_annotations: bool = False,
         yaml_edit_guard: bool = False,
         track_shell_changes: bool = False,
         no_effect_note: bool = False,
+        repeat_cut: int = 0,
+        special_values: bool = False,
     ) -> None:
         self.toolbox = toolbox
+        # v7 (unity.repeat_cut): stall.py. The agent loop reads attempt_over after each step.
+        self.repeat_watch = RepeatWatch(repeat_cut) if repeat_cut >= 2 else None
+        # v7 (unity.special_values): special_values.py; made at the first use, when the project is there.
+        self.special_values_on = bool(special_values) and toolbox is not None
+        self.special: SpecialValues | None = None
+        self.attempt_over: str | None = None
         self.budget = budget
         self._instruction = instruction
         self.tests_write_blocked = 0
@@ -262,6 +274,8 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         self.read_outlines = 0
         # v3 M3b: a reminder after three changes in a row without a test run.
         self.test_reminder = UntestedChangeReminder() if test_reminder else None
+        # v7 (unity.idle_note): idle_note.py.
+        self.idle = IdleWatch(self._open_place) if idle_note else None
         # v4 P4: Reads annotated with asset paths, layer names, undefined names.
         self.read_annotations = bool(read_annotations) and toolbox is not None
         self.read_notes = {"reads": 0, "lines": 0}
@@ -359,6 +373,8 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 # (seen live: FrogNano gravity-pfb finished on the pass note and ignored this one).
                 observation = _PASS_FINISH.sub(_PASS_NOT_YET, observation)
                 observation = self._with_shell_warning(observation, note)
+        if self.repeat_watch is not None and self.repeat_watch.saw(name, arguments, observation):
+            self.attempt_over = "repeated_call"
         return observation
 
     def _yaml_before(self, name: str, arguments: Any) -> tuple[Path, str] | None:
@@ -530,6 +546,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 }
             guard_note = self._guard_note(name, arguments)
             change_before = self._change_before(name, arguments)
+            special_before = self._special_text(arguments) if self.special_values_on else None
             observation = super().execute(name, arguments)
             if guard_note and observation.lstrip().startswith("Edited "):
                 observation = f"{observation.rstrip()}\n{guard_note}"
@@ -537,6 +554,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 ("Edited ", "Wrote ")
             ):
                 self._record_change(name, arguments, change_before)
+            lines = getattr(self.toolbox, "line_notes", None) if self.toolbox is not None else None
+            if lines is not None and code_file is not None and observation.lstrip().startswith(("Edited ", "Wrote ")):
+                lines.saw_edit(code_before or "", _read_text(code_file) or "")
             if self.toolbox is not None and name in _MUTATING_TOOLS:
                 self.toolbox.mark_dirty()
             if reindent is not None and observation.lstrip().startswith("Edited "):
@@ -554,6 +574,10 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 outlined = observation is not shown
             if name == "Read" and self.read_annotations and not outlined:
                 observation = self._annotated(observation)
+            if name == "Read" and not outlined:
+                observation = self._with_line_runs(arguments, observation)
+            if self.special_values_on and not outlined:
+                observation = self._with_special_values(name, arguments, observation, special_before)
             if ref_target is not None and observation.lstrip().startswith(
                 ("Edited ", "Wrote ")
             ):
@@ -584,6 +608,13 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 reminder = None
             if reminder:
                 observation = f"{observation.rstrip()}\n{reminder}"
+        if getattr(self, "idle", None) is not None:
+            try:
+                word = self.idle.record(name, arguments, observation)
+            except Exception:  # a hint must never break the episode
+                word = None
+            if word:
+                observation = f"{observation.rstrip()}\n{word}"
         if self.budget is not None:
             observation = f"{observation}\n[{self.budget.left} turns left]"
         return observation
@@ -641,6 +672,55 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             self.read_notes["reads"] += 1
             self.read_notes["lines"] += lines
         return annotated
+
+    def _open_place(self) -> str | None:
+        """v7 (unity.idle_note): the condition named by the line record that was not changed yet."""
+        notes = getattr(self.toolbox, "line_notes", None) if self.toolbox is not None else None
+        return notes.open_place() if notes is not None else None
+
+    def _with_line_runs(self, arguments: Any, observation: str) -> str:
+        """v7 (unity.line_runs): what ran in the failing tests, on the lines of a script."""
+        notes = getattr(self.toolbox, "line_notes", None) if self.toolbox is not None else None
+        if notes is None or not isinstance(arguments, dict):
+            return observation
+        try:
+            host, project = self._host_file(arguments), self._project()
+            if host is None or project is None or host.suffix.lower() != ".cs":
+                return observation
+            return notes.annotate(host.resolve().relative_to(project.resolve()).as_posix(), observation)
+        except Exception:  # a hint must never break the episode
+            logger.debug("line_runs failed", exc_info=True)
+            return observation
+
+    def _special_text(self, arguments: Any) -> str | None:
+        """The text of the asset file a call names (v7, unity.special_values), or None."""
+        if not isinstance(arguments, dict):
+            return None
+        host = self._host_file(arguments)
+        if host is None or host.suffix.lower() not in special_values.ASSETS:
+            return None
+        return _read_text(host)
+
+    def _with_special_values(
+        self, name: str, arguments: Any, observation: str, before: str | None
+    ) -> str:
+        """v7 (unity.special_values): where the code has a case of its own for a value shown by a
+        Read, or replaced by an Edit or Write."""
+        try:
+            project = self._project()
+            if before is None or project is None:
+                return observation
+            if self.special is None:
+                self.special = SpecialValues(project)
+            if name == "Read":
+                return self.special.annotate(observation, before)
+            if observation.lstrip().startswith(("Edited ", "Wrote ")):
+                note = self.special.after_edit(before, self._special_text(arguments) or "")
+                if note:
+                    return f"{observation.rstrip()}\n{note}"
+        except Exception:  # a hint must never break the episode
+            logger.debug("special_values failed", exc_info=True)
+        return observation
 
     def _guard_target(self, name: str, arguments: Any) -> tuple[str, str] | None:
         """(project-relative path, text) of the prefab or scene an Edit changes, when the
@@ -786,7 +866,9 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         if project is None or graph is None:
             return None
         rel = host.resolve().relative_to(project.resolve()).as_posix()
-        return note_for_code_change(graph, rel, before, after)
+        return note_for_code_change(
+            graph, rel, before, after, skip_references=bool(getattr(self.toolbox, "clear_notes", False))
+        )
 
     def _prefab_note(self, arguments: Any) -> str | None:
         if not isinstance(arguments, dict):

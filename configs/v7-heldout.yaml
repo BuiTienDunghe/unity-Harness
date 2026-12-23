@@ -1,0 +1,187 @@
+# v7 arm, step 1 (2026-12-23): configs/v63-heldout.yaml plus (default off elsewhere)
+#   unity.fresh_attempt_max: 3          up to three more attempts instead of one, inside the same time limit
+#   unity.fresh_attempt_restart_sec: 150  charged to the time limit for each of them (the Editor starts again)
+#   unity.repeat_cut: 3                 an attempt ends when one call gave one result three times in a row
+#   unity.attempt_notes                the next attempt is told which places the given-up attempts changed
+#   unity.console_frames               exceptions the failing tests report, with place and source line; what can be
+#                                      null on the line, where it is set, and what the scenes/prefabs say against it
+#                                      (disabled, inactive, {fileID: 0}); static instances that cannot run
+# Why: on the 34 unseen RedRunner faults all 11 failed attempts of v6.1/v6.2 ended at the 50-step limit with
+# 4-16 of the 30 minutes used, and in 9 of them the faulty file was never changed
+# (phase0/runs/v7-plan-2026-12-23). Not measured yet.
+# v63 arm (2026-12-23): configs/v62-heldout.yaml plus unity.fresh_attempt (default off elsewhere): when an
+# attempt ends with visible tests still failing and >= 300 s of the time limit are left, the harness starts
+# one more attempt from the task's original project with an empty chat and another sampling seed, inside the
+# same time limit. Measured as independent second episodes: 5 of 7 failed first attempts rescued on two
+# sets, for v6.1 and for A2 alike; the flag itself passed one live check in Unity (2026-12-23 03:12).
+# v62 arm (2026-12-23): configs/v61-heldout.yaml plus unity.undo_refuted (default off elsewhere): after a
+# failing full run whose failures equal the previous full run's, and only when nothing else was changed
+# before, the files changed since go back byte for byte. Measured on 22 new random RedRunner faults
+# (tasks/redrunner-heldout-v62), Qwen3.5-4B, one seed: 14/22 real clean against A2 11/22
+# (docs/reports/v62-ket-qua-2026-12-23.md). The task list below is still the first held-out set.
+# v61 arm (2026-12-22): configs/v6-heldout-v6.yaml plus new unity.* flags (docs/v61-flags.md), all default off
+# elsewhere: green_minimality + green_minimality_revert (a full run with every visible test green,
+# after a failing full run of the same mode, with >= 2 pre-existing files changed: the harness
+# re-runs the tests with changed files put back to their original text, cumulatively, at most 3,
+# C# first, never the last changed file; files the green run does not need stay restored and the
+# result says so), strip_unstable_fields (find_gameobjects / manage_components: no garbage runtime
+# numbers and no runtime-state keys for an Animator, so same-seed replays see the same text).
+# audit_rank stays off: zero measured gain on the 45 RedRunner tasks, and it reorders the cards on
+# 4 tasks, which would change the first prompt vs v6.
+# v6 arm (2026-12-21): configs/v5-heldout-v5.yaml plus three new unity.* flags, all default off elsewhere:
+# audit_cards (up to four [audit] cards from scripts/game_audit/static under the first prompt;
+# host-side, time-boxed 90 s, needs dotnet for the compile gate, failures swallowed),
+# track_shell_changes (files a Bash call changed under Assets/ go into the new-failure note's
+# change list; a mass replace in one file adds a [harness] line to that Bash result),
+# anomaly_peer_filter (F4 Likely locations: no duplicate-collider anomaly for a stack of 3+
+# identical colliders, and 3 same-reason peers are enough to discount a shared anomaly).
+# Run: --conditions F4 --loop-arm rescue
+# Blind held-out exam arm V5 (15 brand-new tasks, 2026-12-15).
+# Identical to configs/v5-full.yaml except dataset + task_ids point to
+# tasks/redrunner-heldout-v5 (SHA-256 _all: 4bd1f653474a6c5283e71e052577579ce83d2e1a9d73296f279f19c81f517694).
+# Run: --conditions F4 --loop-arm rescue
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/redrunner-heldout-v5}
+task_ids:
+  - rr-ho-a2-chest-min
+  - rr-ho-a2-gravity-pfb
+  - rr-ho-a2-smooth-pfb
+  - rr-ho-a3-gravity-ovr
+  - rr-ho-a3-smooth-ovr
+  - rr-v5ho-a1-mace-col
+  - rr-v5ho-a4-coin7
+  - rr-v5ho-a4-spike2
+  - rr-v5ho-a4-water10
+  - rr-v5ho-c1-coin-trig
+  - rr-v5ho-c1-move-spd
+  - rr-v5ho-c3-coin-inc
+  - rr-v5ho-c3-mace-kill
+  - rr-v5ho-m-m4-wat-cn
+  - rr-v5ho-m-m7-saw-cn
+output_dir: ${FROGNANO_OUTPUT_ROOT:-../phase0/runs/v5-heldout-exam-v61}/v61
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 1
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/s
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/s/_seed-{project}
+  package_url: file:C:/Users/dungbt06/uw/s/_seed-redrunner/PackageCache/com.coplaydev.unity-mcp@aa5fc638d6
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
+  edit_feedback: true
+  edit_reindent: true
+  pretest: true
+  value_notes: true
+  fixation_note: true
+  tool_repair: true
+  read_outline: true
+  test_reminder: true
+  # v4
+  error_hints: true
+  consistency: true
+  read_annotations: true
+  # v5
+  yaml_edit_guard: true
+  finding_fixes: true
+  strict_checks: true
+  new_failure_note: true
+  pass_note: true
+  # v6
+  audit_cards: true
+  track_shell_changes: true
+  anomaly_peer_filter: true
+  green_minimality: true  # v61: tests re-run with changed files put back; unneeded edits are found
+  green_minimality_revert: true  # v61: the unneeded files stay restored to their original text
+  # v61 audit_rank: zero measured gain (docs/v61-flags.md); it reorders the cards on 4 tasks, which
+  # would change the first prompt vs v6.
+  audit_rank: false
+  undo_refuted: true  # v62: edits that a failing run refutes go back
+  fresh_attempt: true  # v63: a second attempt when the first ends with failing visible tests
+  fresh_attempt_max: 3  # v7: up to three more attempts
+  fresh_attempt_restart_sec: 150  # v7: each more attempt costs this much of the time limit
+  fresh_attempt_exclude_waits: true  # v7: waits for the shared model server are not charged to the attempts
+  repeat_cut: 3  # v7: one call, one result, three times in a row ends the attempt
+  attempt_notes: true  # v7 step 2: the next attempt is told what the given-up attempts changed
+  console_frames: true  # v7 step 2: where the game's own exceptions happened, and what the null-reference lines share
+  special_values: true  # v7 step 3: where the code has a case of its own for a -1 or 0 in an asset
+  line_runs: true  # v7 step 3: which lines of the scripts ran in the failing tests
+  undo_harmful: true  # v7 step 4: a changed file without whose changes fewer visible tests fail goes back
+  clear_notes: true  # v7 step 4: no saved-value note for asset references; harness undos are not the agent's changes
+  idle_note: true  # v7 step 6: after ten calls without a change or a test run, one line about the place still open
+  strip_unstable_fields: true  # v61: no garbage Animator runtime values in tool results
+  pretest_retry: true  # retry the pretest while the Editor answers "busy"
+  # v61-peer (docs/v61-peer-flags.md)
+  referenced_duplicate_filter: true  # no "duplicate collider" for colliders a script field points to
+  peer_component_template: true  # a missing component's check shows the peers' values to copy
+  compensation_note: true  # first green run: an outlier next to a number the agent changed a lot
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/eval/_seed-{project}
+  timeout_sec: 480  # a grade takes 54 s (median), 367 s at most over 4,586; a hung Editor is then tried once more
+  baseline: null
+  workers: 1
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-75}
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  repeat_abort_as_cut: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

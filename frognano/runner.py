@@ -229,6 +229,9 @@ def _run_job(
             run_id = f"{seed}-{attempt}-{uuid.uuid4().hex[:6]}"
             # None unless unity.enabled or turns_left is set in the config.
             extension = LeafExtension.open(config, task, run_id)
+            if extension is not None and fresh.notes:
+                # unity.attempt_notes: what the given-up attempts changed, under the first prompt.
+                extension.attempt_records = list(fresh.notes)
             runtime = _create_runtime(
                 {
                     **task,
@@ -300,7 +303,10 @@ def _run_job(
                     f"{trajectory['exit_reason']}: {trajectory.get('error')}"
                 )
             unity_verified = task.get("verifier_kind") == "unity"
-            if fresh.wants_another(extension, trajectory, time_limit):
+            if fresh.wants_another(
+                extension, trajectory, time_limit,
+                waited_sec=timings["queue_wait_sec"] + timings["thermal_wait_sec"],
+            ):
                 _keep_first_attempt(
                     config, task, seed, runtime, extension, trajectory, task_dir,
                     fresh, unity_verified,

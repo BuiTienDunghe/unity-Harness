@@ -16,7 +16,13 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
-from frognano.harness.leaf_unity import consistency, edit_guidance, error_hints, locate
+from frognano.harness.leaf_unity import (
+    consistency,
+    console_frames,
+    edit_guidance,
+    error_hints,
+    locate,
+)
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
 from frognano.harness.leaf_unity.green_minimality import (
     GreenMinimality,
@@ -36,7 +42,9 @@ from frognano.harness.leaf_unity.prefab_fields import (
     serialized_field_hint,
     similar_prefabs,
 )
-from frognano.harness.leaf_unity.refuted_edits import RefutedEdits
+from frognano.harness.leaf_unity.harmful_edits import HarmfulEdits
+from frognano.harness.leaf_unity.line_notes import LineNotes
+from frognano.harness.leaf_unity.refuted_edits import RefutedEdits, green_again_note, signature
 from frognano.harness.leaf_unity.tools import UNITY_TOOL_NAMES
 
 logger = logging.getLogger(__name__)
@@ -91,6 +99,15 @@ _BUSY_REASONS = frozenset({"compiling", "domain_reload", "running_tests", "asset
 # messages with the second (one gives the host OS and the bridge port); the
 # harness's Boot package logs the third.
 _HARNESS_NOISE = ("GfxDevice renderer is null", "MCP-FOR-UNITY", "[LeafUnityBoot]")
+# unity.console_frames: entries asked for (the oldest first, so those of start-up are among them).
+_CONSOLE_FRAME_ENTRIES = 300
+
+
+def _console_rows(result: dict[str, Any]) -> list[Any]:
+    data = result.get("data")
+    if isinstance(data, dict):
+        data = data.get("items") or data.get("lines") or []
+    return list(data or [])
 _TRANSFORM_NOISE = frozenset(
     {"right", "up", "forward", "eulerAngles", "localEulerAngles", "instanceID"}
 )
@@ -210,6 +227,21 @@ class UnityToolbox:
         # The task's bug report, set by the extension: it decides which code-peer
         # findings are relevant.
         self.context = ""
+        # unity.console_frames (console_frames.py), set by the extension.
+        self.console_frames = False
+        self._run_console: list[Any] | None = None
+        # Messages and stacks of the failing tests of the last whole-mode run; None before one
+        # and after a passing one.
+        self._failures_text: str | None = None
+        self.console_frame_stats = {"runs": 0, "sections": 0, "shared": 0, "reads": 0}
+        # unity.line_runs (line_notes.py), set by the extension: which lines ran in the failing
+        # tests of the last whole-mode run, and the scripts in F4's order for them.
+        self.line_notes: LineNotes | None = None
+        # unity.undo_harmful (harmful_edits.py), set by the extension.
+        self.harmful: HarmfulEdits | None = None
+        # unity.clear_notes, set by the extension: what the harness did is not listed as a change of the agent's.
+        self.clear_notes = False
+        self._code_order: list[str] = []
         # The container may have written files Unity has not imported yet.
         self._dirty = True
         # Set when the Editor could not reload the scene; shown with the next
@@ -224,10 +256,10 @@ class UnityToolbox:
     def tracks_changes(self) -> bool:
         return self.changes is not None or self.pass_note
 
-    def note_change(self, description: str) -> None:
+    def note_change(self, description: str, *, by_harness: bool = False) -> None:
         """v5: one change by the agent (Edit/Write from the environment, manage_* here)."""
         self._changes_total += 1
-        if self.changes is not None:
+        if self.changes is not None and not (by_harness and self.clear_notes):
             self.changes.record(description)
 
     # --- lifecycle -------------------------------------------------------
@@ -374,6 +406,9 @@ class UnityToolbox:
         self._full_run = "test_names" not in request
         if mode == "PlayMode":
             request["init_timeout"] = 120000
+        if self.console_frames and self._full_run:
+            # unity.console_frames: what the console holds after the run was logged during it.
+            self._call("read_console", {"action": "clear"})
         started = self._call("run_tests", request)
         if not _ok(started) and "running" in _error(started).lower():
             self._call("run_tests", {"mode": mode, "clear_stuck": True})
@@ -396,6 +431,13 @@ class UnityToolbox:
                     and not _total(data)
                 ):
                     return self._no_match(mode, request["test_names"])
+                # unity.console_frames: taken now, before any probe run of the harness logs more.
+                self._run_console = (
+                    self._console_error_rows()
+                    if self.console_frames and self._full_run and not data.get("error")
+                    else None
+                )
+                self._take_lines()
                 if self.feedback is not None:
                     return self._format_feedback_condition(mode, data)
                 return _format_tests(mode, data)
@@ -476,6 +518,7 @@ class UnityToolbox:
             if self.feedback in ("F3", "F4") and (failed > 0 or counterexamples)
             else None
         )
+        self._order_scripts(graph, counterexamples)
         rendered, shown = render_test_feedback(
             condition=self.feedback,
             mode=mode,
@@ -498,6 +541,10 @@ class UnityToolbox:
             )
         section = self._checks(failed_items) if self.feedback in ("F3", "F4") else ""
         note = self._run_notes(failed_items, failed, total, mode)
+        taken_back = self._green_again()
+        if self.clear_notes and taken_back:
+            head = rendered.split("\n", 1)[0]
+            return f"{head}\n{green_again_note(taken_back)}"
         if note:
             # v5: right under the failures, above the checks and F4's list.
             section = f"{note}\n{section}" if section else note
@@ -509,7 +556,9 @@ class UnityToolbox:
                 rendered = f"{rendered.rstrip()}\n{section}"
             else:
                 rest = rendered[marker:]
-                if section != note:
+                if self.harmful is not None and self.harmful.result is not None and not self.harmful.result[0]:
+                    rest = ""  # every visible test passes now: no place is likely any more
+                if section != note or (self.line_notes is not None and self.line_notes.places):
                     rest = rest.replace(_F4_HEADER, _F4_HEADER_AFTER_CHECKS, 1)
                 rendered = f"{rendered[:marker]}\n{section}{rest}"
             self._clip_extra = len(section) + 1
@@ -549,10 +598,30 @@ class UnityToolbox:
             note = self._undo_refuted(mode, failed_items)
             if note:
                 notes.append(note)
+        if self.harmful is not None and total > 0:
+            note = self._undo_harmful(mode, failed_items)
+            if note:
+                notes.append(note)
         if not passing:
             self._changes_at_failure = self._changes_total
         if failed > 0 or failed_items:
             self._failed_modes.add(mode)
+            if self.console_frames:
+                # What the failing tests say, to tell their exceptions from the ones a game
+                # logs on any start.
+                self._failures_text = "\n".join(
+                    f"{item.get('message') or ''}\n{item.get('stackTrace') or ''}"
+                    for item in failed_items
+                )
+                note = self._game_exceptions(self._failures_text)
+                if note:
+                    notes.append(note)
+            restored = self.harmful is not None and self.harmful.result is not None
+            note = "" if restored else self._lines_section()  # after a restore the record is of another state
+            if note:
+                notes.append(note)
+        elif total > 0:
+            self._failures_text = None
         # v61: edits that the green run does not need (only after a failing run of this mode).
         verdict = (
             self._unneeded_changes(mode)
@@ -577,6 +646,45 @@ class UnityToolbox:
             )
             notes.append(template.format(total=total))
         return "\n".join(notes)
+
+    def _green_again(self) -> list[str]:
+        """The files the harness took back after this run, when every visible test passes without them."""
+        if not self._full_run:
+            return []
+        if self.refuted is not None and self.refuted.green_file:
+            return [self.refuted.green_file]
+        if self.harmful is not None and self.harmful.result is not None and not self.harmful.result[0]:
+            return list(self.harmful.kept)
+        return []
+
+    def _undo_harmful(self, mode: str, failed_items: list[dict[str, Any]]) -> str:
+        """unity.undo_harmful: without which of the agent's changes fewer tests fail. Never raises."""
+        assert self.harmful is not None
+        refuted = self.refuted
+        self.harmful.result = None
+        if refuted is not None and refuted.touched:
+            return ""  # that rule has just changed files after this run
+        warning = self._sync_warning
+        note = ""
+        try:
+            note = self.harmful.after_run(
+                mode,
+                [(str(i.get("fullName") or i.get("name") or "?"), str(i.get("message") or "")) for i in failed_items],
+                turns_left=self._turns_left(),
+            )
+            if self.harmful.result is not None and refuted is not None:
+                failing, files = self.harmful.result
+                refuted.last[mode] = (signature(failing), files)
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("undo_harmful failed", exc_info=True)
+        finally:
+            self._sync_warning = warning
+            if self.harmful.touched:
+                self._invalidate_graph()
+                self._dirty = True
+        if note:
+            self.note_change("harness put harmful edits back", by_harness=True)
+        return note
 
     def _undo_refuted(self, mode: str, failed_items: list[dict[str, Any]]) -> str:
         """unity.undo_refuted: undo the edits this failing run refutes. Never raises."""
@@ -603,8 +711,86 @@ class UnityToolbox:
                 self._invalidate_graph()
                 self._dirty = True
         if note:
-            self.note_change("harness put refuted edits back")
+            self.note_change("harness put refuted edits back", by_harness=True)
         return note
+
+    def _take_lines(self) -> None:
+        """unity.line_runs: the record of the whole-mode run that just ended, read before any probe
+        run of the harness writes another. Never raises."""
+        if self.line_notes is None or not self._full_run:
+            return
+        try:
+            if not self.line_notes.record.exists():
+                return  # no test ran (an empty test mode): what is known stays
+            if not self.line_notes.take():
+                self.line_notes.clear()
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("line_runs: record not read", exc_info=True)
+            self.line_notes.clear()
+
+    def _order_scripts(self, graph: CodeAssetGraph | None, failures: list[Any]) -> None:
+        self._code_order = []
+        if self.line_notes is None or graph is None:
+            return
+        try:
+            for place in graph.localize(failures, scope="code", k=400):
+                if place.file not in self._code_order:
+                    self._code_order.append(place.file)
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("line_runs: scripts not ordered", exc_info=True)
+
+    def _lines_section(self) -> str:
+        if self.line_notes is None:
+            return ""
+        try:
+            return self.line_notes.section(self._code_order)
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("line_runs failed", exc_info=True)
+            return ""
+
+    def _console_error_rows(self) -> list[Any] | None:
+        """unity.console_frames: the console's error entries with their stack traces, oldest
+        first; None when they could not be read. Never raises."""
+        try:
+            result = self._call(
+                "read_console",
+                {
+                    "action": "get",
+                    "types": ["error"],
+                    "count": str(_CONSOLE_FRAME_ENTRIES),
+                    "format": "json",
+                    "include_stacktrace": True,
+                },
+            )
+            return _console_rows(result) if _ok(result) else None
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("console_frames: console not read", exc_info=True)
+            return None
+
+    def _game_exceptions(self, failures: str = "") -> str:
+        """unity.console_frames: the exceptions of the game that the failing tests of the run
+        just finished report (the console was cleared before it and read right after it), and
+        the static instances that cannot run. Never raises."""
+        try:
+            rows, self._run_console = self._run_console, None
+            if rows is None:
+                return ""
+            section, record = console_frames.run_section(
+                rows, Path(str(self.session.workspace)), _HARNESS_NOISE, failures
+            )
+            stats = self.console_frame_stats
+            stats["runs"] += 1
+            stats["sections"] += bool(section)
+            stats["shared"] += bool(record.get("shared"))
+            stats["facts"] = stats.get("facts", 0) + bool(record.get("facts"))
+            stats["instances"] = stats.get("instances", 0) + bool(record.get("instances"))
+            stats["unreported"] = stats.get("unreported", 0) + (
+                int(record.get("sites") or 0) - int(record.get("reported") or 0)
+            )
+            return section
+        except Exception:  # noqa: BLE001 - a hint must never break the episode
+            logger.warning("console_frames failed", exc_info=True)
+            return ""
 
     def _unneeded_changes(self, mode: str) -> Verdict | None:
         """v61 (unity.green_minimality): files whose changes the green run does not need, or
@@ -628,7 +814,7 @@ class UnityToolbox:
         self.minimality_notes += 1
         if verdict.restored:
             for rel in verdict.files:
-                self.note_change(f"harness restored {rel}")
+                self.note_change(f"harness restored {rel}", by_harness=True)
         return verdict
 
     def _turns_left(self) -> int | None:
@@ -717,6 +903,18 @@ class UnityToolbox:
             return None
         return data
 
+    def _probe_failures(self, mode: str, stop_at: float | None = None) -> list[tuple[str, str]] | None:
+        """unity.undo_harmful: like _probe_green, with the failing tests of the run; None when it could not run."""
+        self._probe_failed: list[dict[str, Any]] | None = None
+        if self._probe_green(mode, stop_at):
+            return []
+        if not self._probe_failed:
+            return None
+        return [
+            (str(item.get("fullName") or item.get("name") or "?"), str(item.get("message") or ""))
+            for item in self._probe_failed
+        ]
+
     def _probe_green(self, mode: str, stop_at: float | None = None) -> bool:
         """v61: one more run of the whole mode. True when it ran without compile errors (before
         and after) and every visible test passed; False when it was red or could not start;
@@ -773,6 +971,7 @@ class UnityToolbox:
                 ]
                 failed = int(summary.get("failed", len(failed_items)) or 0)
                 if not (bool(_total(data)) and failed == 0 and not failed_items):
+                    self._probe_failed = failed_items
                     return False
                 # Compile errors that appeared meanwhile mean the run used stale assemblies.
                 return not self._compile_errors()
@@ -912,6 +1111,28 @@ class UnityToolbox:
         }
         if arguments.get("filter_text"):
             request["filter_text"] = str(arguments["filter_text"])
+        if self.console_frames:
+            # unity.console_frames: equal entries once, each with its place in the project's code.
+            request.update(format="json", include_stacktrace=True, count=str(_CONSOLE_FRAME_ENTRIES))
+            result = self._call("read_console", request)
+            if not _ok(result):
+                return f"ERROR: {_error(result)}"
+            workspace = Path(str(self.session.workspace))
+            rows = console_frames.sites(_console_rows(result), _HARNESS_NOISE)[:wanted]
+            if not rows:
+                return "No matching console messages."
+            self.console_frame_stats["reads"] += 1
+            note = console_frames.null_note(rows, workspace)
+            failures = self._failures_text
+
+            def shown(row: dict[str, Any]) -> str:
+                text = _slashes(console_frames.render_entry(row, workspace))
+                if failures is not None and row.get("path") and not console_frames.reported(row, failures):
+                    text += f"  {console_frames.NOT_REPORTED}"
+                return text
+
+            listed = "\n".join("- " + shown(row) for row in rows)
+            return f"{listed}\n{note}" if note else listed
         result = self._call("read_console", request)
         if not _ok(result):
             return f"ERROR: {_error(result)}"

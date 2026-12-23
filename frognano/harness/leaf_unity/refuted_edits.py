@@ -86,6 +86,19 @@ def refuted_note(undone: dict[str, str]) -> str:
     )
 
 
+def green_again_note(files: list[str]) -> str:
+    """unity.clear_notes: all that is said when the harness has taken back what broke the tests and every visible test
+    passes. The failures of the run before that are of a state that no longer exists; a model that still saw them went on
+    looking for their cause (c-gen-awake, step 6)."""
+    listed, many = " and ".join(files), len(files) > 1
+    return (
+        f"[harness] The result above is out of date: your changes to {listed} caused it, and the harness has taken "
+        f"{'them' if many else 'it'} back. It then ran the tests again: every visible test passes. {listed} "
+        f"{'are' if many else 'is'} at the earlier text now; do not change {'them' if many else 'it'} again. Your other changes "
+        "are kept, and they are the fix. Run the tests once to confirm, then finish."
+    )
+
+
 def rescued_note(rel: str) -> str:
     return (
         f"[harness] This run is worse than the one before. The harness ran the tests again without your changes to {rel}: "
@@ -109,6 +122,7 @@ class RefutedEdits:
         self.probe = probe
         self.resync = resync
         self.clock = clock
+        self.green_file: str | None = None  # taken back after the last run, and every visible test passes since
         self.deadline: float | None = None
         self.touched = False
         # mode -> (signature, files) of the last full run that was read
@@ -145,7 +159,7 @@ class RefutedEdits:
         self, mode: str, failures: list[tuple[str, str]], turns_left: int | None = None
     ) -> str:
         """Called with every full run whose result could be read. The note for the agent, or ""."""
-        self.touched = False
+        self.touched, self.green_file = False, None
         now = self._read()
         if now is None:
             self.last.pop(mode, None)
@@ -234,6 +248,7 @@ class RefutedEdits:
                 self._files._put_back(path, now[rel])
                 break
             if green:
+                self.green_file = rel
                 self.last[mode] = ((), {**now, rel: before[rel]})
                 self.stats["rescued"] = [*self.stats["rescued"], rel]  # type: ignore[misc]
                 return rescued_note(rel)

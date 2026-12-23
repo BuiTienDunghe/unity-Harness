@@ -17,6 +17,13 @@ decision has been made: its grade says what one attempt alone would have scored.
 
 Limits: at most one second attempt per task; each attempt has the config's own step
 limit, so a task can use up to twice the steps; the time limit is shared.
+
+v7 (`unity.fresh_attempt_max: N`): up to N more attempts instead of one, each judged the
+same way, as long as the time limit lasts. On unseen faults every failed attempt ended at
+the step limit with 4 to 16 of the 30 minutes used, so the time for more attempts is
+there. `unity.fresh_attempt_restart_sec` is charged to the time limit for each of them
+(the Editor has to start again), so more attempts never mean more time than one attempt
+may use.
 """
 
 from __future__ import annotations
@@ -44,8 +51,17 @@ KEPT_NO_TIME = "kept: not enough of the time limit left"
 class Rounds:
     """The attempts of one task. With the flag off every method leaves the run as it was."""
 
-    def __init__(self, enabled: bool) -> None:
+    def __init__(
+        self, enabled: bool, max_extra: int = MAX_EXTRA, restart_sec: float = 0.0, exclude_waits: bool = False
+    ) -> None:
         self.enabled = enabled
+        # unity.fresh_attempt_exclude_waits: waits for the model server are not charged (see wants_another).
+        self.exclude_waits = bool(exclude_waits)
+        # unity.attempt_notes: one record per given-up attempt (attempt_notes.describe), for the next one.
+        self.carry = False
+        self.notes: list[dict[str, Any]] = []
+        self.max_extra = max(1, int(max_extra))
+        self.restart_sec = max(0.0, float(restart_sec))
         # One record per attempt that was judged, in order.
         self.records: list[dict[str, Any]] = []
         self.started = 0  # second attempts started
@@ -54,10 +70,15 @@ class Rounds:
     @classmethod
     def for_config(cls, config: Any) -> "Rounds":
         unity = getattr(config, "unity", None)
-        return cls(
+        rounds = cls(
             bool(getattr(unity, "enabled", False))
-            and bool(getattr(unity, "fresh_attempt", False))
+            and bool(getattr(unity, "fresh_attempt", False)),
+            max_extra=int(getattr(unity, "fresh_attempt_max", MAX_EXTRA) or MAX_EXTRA),
+            restart_sec=float(getattr(unity, "fresh_attempt_restart_sec", 0) or 0),
+            exclude_waits=bool(getattr(unity, "fresh_attempt_exclude_waits", False)),
         )
+        rounds.carry = bool(getattr(unity, "attempt_notes", False))
+        return rounds
 
     def seed_shift(self) -> int:
         return SEED_STEP * self.started
@@ -74,21 +95,29 @@ class Rounds:
         trajectory: dict[str, Any],
         limit: int,
         clock: Callable[[], float] = time.monotonic,
+        waited_sec: float = 0.0,
     ) -> bool:
-        """Judge the attempt that just ended; True when a second one must start."""
-        if not self.enabled or extension is None or self.started >= MAX_EXTRA:
+        """Judge the attempt that just ended; True when a second one must start.
+
+        `waited_sec`: how long the attempt's model requests waited for their turn or for the GPU to
+        cool down. With `exclude_waits` that time is not charged to the budget.
+        """
+        if not self.enabled or extension is None or self.started >= self.max_extra:
             return False
         elapsed = float(trajectory.get("elapsed_sec") or 0.0)
+        waited = max(0.0, min(elapsed, float(waited_sec or 0.0))) if self.exclude_waits else 0.0
+        charged = elapsed - waited
         record: dict[str, Any] = {
             "attempt": self.started + 1,
             "exit_reason": trajectory.get("exit_reason"),
             "n_steps": trajectory.get("n_steps"),
             "elapsed_sec": round(elapsed, 1),
+            "waited_sec_not_charged": round(waited, 1),
             "failing": None,
             "check_sec": 0.0,
         }
         self.records.append(record)
-        left = limit - self.spent_sec - elapsed
+        left = limit - self.spent_sec - charged
         if left < MIN_LEFT_SEC:
             record["decision"] = KEPT_NO_TIME
             return False
@@ -106,12 +135,16 @@ class Rounds:
             record["decision"] = KEPT_UNKNOWN
         elif failing == 0:
             record["decision"] = KEPT_GREEN
-        elif left < MIN_LEFT_SEC:
+        elif left - self.restart_sec < MIN_LEFT_SEC:
             record["decision"] = KEPT_NO_TIME
         else:
             record["decision"] = SECOND
-            self.spent_sec += elapsed + check
+            self.spent_sec += charged + check + self.restart_sec
             self.started += 1
+            if self.carry:
+                from frognano.harness.leaf_unity import attempt_notes
+
+                self.notes.append(attempt_notes.describe(trajectory, failing, self.started))
             return True
         return False
 
