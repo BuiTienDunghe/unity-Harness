@@ -1,0 +1,45 @@
+{
+ "task": "mp-dev-01",
+ "split": "multi-place",
+ "family": "closed",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.DeathCrt"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/EndScreen.cs",
+   "kind": "code",
+   "symbol": "EndScreen.UpdateScreenStatus"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "multi-place fault",
+ "near_misses": [],
+ "near_miss_note": "near misses are the partial fixes",
+ "pair": null,
+ "report": "After the runner dies the world stands still and nothing else happens: no end screen comes up.",
+ "shape": "closed",
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.DeathCrt"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/EndScreen.cs",
+    "kind": "code",
+    "symbol": "EndScreen.UpdateScreenStatus"
+   }
+  ]
+ ]
+}

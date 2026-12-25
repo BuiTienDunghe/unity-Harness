@@ -1,0 +1,69 @@
+{
+ "task": "mp-dev-04",
+ "kind": "mixed",
+ "difficulty": "drawn",
+ "target_tests": [
+  "EnemyCooldownLimitsHitRate"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Enemy.prefab",
+   "kind": "asset",
+   "file_id": "11400301",
+   "type": "MonoBehaviour",
+   "object": "Enemy",
+   "field": "attackCooldown"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.EnemiesAct"
+  },
+  {
+   "file": "Assets/Scripts/Core/CombatRules.cs",
+   "kind": "code",
+   "symbol": "CombatRules.CanAttack"
+  }
+ ],
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "shape": "closed",
+ "report": "An enemy that touches the player hits on every tick instead of once per second, so the player dies almost at once.",
+ "places": [
+  [
+   {
+    "file": "Assets/Prefabs/Enemy.prefab",
+    "kind": "asset",
+    "file_id": "11400301",
+    "type": "MonoBehaviour",
+    "object": "Enemy",
+    "field": "attackCooldown"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.EnemiesAct"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/CombatRules.cs",
+    "kind": "code",
+    "symbol": "CombatRules.CanAttack"
+   }
+  ]
+ ]
+}

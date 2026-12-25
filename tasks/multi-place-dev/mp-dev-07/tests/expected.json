@@ -1,0 +1,54 @@
+{
+ "task": "mp-dev-07",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "ArmorReducesDamageButNeverBelowOne",
+  "DeadCharactersCannotAttack",
+  "EnemyCooldownLimitsHitRate",
+  "HealthClampsAtZeroAndDies"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/CombatRules.cs",
+   "kind": "code",
+   "symbol": "CombatRules.ComputeDamage"
+  },
+  {
+   "file": "Assets/Scripts/Core/HealthModel.cs",
+   "kind": "code",
+   "symbol": "HealthModel.TakeDamage"
+  }
+ ],
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "shape": "inverse",
+ "report": "A very big hit gives the player more health than the maximum instead of killing them.",
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/Core/CombatRules.cs",
+    "kind": "code",
+    "symbol": "CombatRules.ComputeDamage"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/HealthModel.cs",
+    "kind": "code",
+    "symbol": "HealthModel.TakeDamage"
+   }
+  ]
+ ]
+}

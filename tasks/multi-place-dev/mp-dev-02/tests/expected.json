@@ -1,0 +1,59 @@
+{
+ "task": "mp-dev-02",
+ "split": "multi-place",
+ "family": "closed",
+ "kind": "mixed",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle\")",
+  "BlockHazards_KillOnContact(\"Middle_2\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle.prefab",
+   "kind": "asset",
+   "file_id": "60026447803561488",
+   "type": "PolygonCollider2D",
+   "object": "Spike Up",
+   "field": "m_IsTrigger"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Spike.cs",
+   "kind": "code",
+   "symbol": "Spike.Kill"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "multi-place fault",
+ "near_misses": [],
+ "near_miss_note": "near misses are the partial fixes",
+ "pair": null,
+ "report": "Spikes are harmless: the runner can drop right onto them, and the run simply goes on.",
+ "shape": "closed",
+ "places": [
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle.prefab",
+    "kind": "asset",
+    "file_id": "60026447803561488",
+    "type": "PolygonCollider2D",
+    "object": "Spike Up",
+    "field": "m_IsTrigger"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Enemies/Spike.cs",
+    "kind": "code",
+    "symbol": "Spike.Kill"
+   }
+  ]
+ ]
+}

@@ -1,0 +1,22 @@
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -51722,7 +51722,7 @@
+   m_Script: {fileID: 11500000, guid: 00d5c04fc2bc8c845aa165b46aa4a6e5, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: 
+-  m_MainCharacter: {fileID: 0}
++  m_MainCharacter: {fileID: 292}
+   m_ShareText: 'I have played Red Runner game and enjoyed! this is really amazing!
+ 
+ 
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -191,7 +191,7 @@
+         {
+             if (m_GameRunning)
+             {
+-                if (m_MainCharacter.transform.position.x > m_StartScoreX && m_MainCharacter.transform.position.x < m_Score)
++                if (m_MainCharacter.transform.position.x > m_StartScoreX && m_MainCharacter.transform.position.x > m_Score)
+                 {
+                     m_Score = m_MainCharacter.transform.position.x;
+                     if (OnScoreChanged != null)

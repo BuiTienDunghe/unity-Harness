@@ -1,0 +1,45 @@
+{
+ "task": "mp-dev-06",
+ "split": "multi-place",
+ "family": "cascade",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Reset"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Reset"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "multi-place fault",
+ "near_misses": [],
+ "near_miss_note": "near misses are the partial fixes",
+ "pair": null,
+ "report": "Pressing restart after a game over does not give a proper new run.",
+ "shape": "cascade",
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+    "kind": "code",
+    "symbol": "RedCharacter.Reset"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+    "kind": "code",
+    "symbol": "TerrainGenerator.Reset"
+   }
+  ]
+ ]
+}
