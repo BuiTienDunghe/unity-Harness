@@ -1,0 +1,25 @@
+{
+ "task": "ex-rr-04",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Reset"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "After a restart the level does not begin with its usual starting section: the runner starts right on some random later part of the level."
+}

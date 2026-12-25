@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -95,7 +95,7 @@
+ 
+         void Awake()
+         {
+-            if (m_Singleton == null)
++            if (m_Singleton != null)
+             {
+                 Destroy(gameObject);
+                 return;

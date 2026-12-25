@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/UIManager.cs
++++ b/Assets/Scripts/RedRunner/UIManager.cs
+@@ -59,7 +59,7 @@
+                 Destroy(gameObject);
+                 return;
+             }
+-            m_Singleton = this;
++
+             Cursor.SetCursor(m_CursorDefaultTexture, Vector2.zero, CursorMode.Auto);
+         }
+ 

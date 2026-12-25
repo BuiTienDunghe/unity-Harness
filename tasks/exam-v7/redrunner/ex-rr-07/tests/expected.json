@@ -1,0 +1,25 @@
+{
+ "task": "ex-rr-07",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Reset"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "After a restart there is no level any more: no ground appears and the runner falls. The first run is fine."
+}

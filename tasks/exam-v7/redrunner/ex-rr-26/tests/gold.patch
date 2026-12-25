@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -141,7 +141,7 @@
+ 
+         void UpdateDeathEvent(bool isDead)
+         {
+-            if (!(isDead))
++            if (isDead)
+             {
+                 StartCoroutine(DeathCrt());
+             }

@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-18",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_1\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_1.prefab",
+   "kind": "asset",
+   "file_id": "61089175295210226",
+   "type": "BoxCollider2D",
+   "object": "Coin (6)",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "One coin in the level cannot be collected: the runner bumps into it as if it were a solid block, and the coin counter does not go up."
+}

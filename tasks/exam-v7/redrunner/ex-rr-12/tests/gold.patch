@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Coin.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Coin.cs
+@@ -51,7 +51,7 @@
+ 		{
+ 			Character character = other.GetComponent<Character> ();
+ 			if (m_UseOnTriggerEnter2D && character != null) {
+-
++				Collect ();
+ 			}
+ 		}
+ 

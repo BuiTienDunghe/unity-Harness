@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Blocks/Middle_8.prefab
++++ b/Assets/Prefabs/Blocks/Middle_8.prefab
+@@ -5723,7 +5723,7 @@
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+-  m_IsActive: 0
++  m_IsActive: 1
+ --- !u!4 &4959744361385702
+ Transform:
+   m_ObjectHideFlags: 0

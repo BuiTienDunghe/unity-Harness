@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Blocks/Middle_5.prefab
++++ b/Assets/Prefabs/Blocks/Middle_5.prefab
+@@ -20709,7 +20709,7 @@
+   m_Name: 
+   m_EditorClassIdentifier: 
+   m_Width: 107.52
+-  m_Probability: 1
++  m_Probability: 0
+ --- !u!1 &1984955630852006
+ GameObject:
+   m_ObjectHideFlags: 0

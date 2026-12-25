@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs
+@@ -148,7 +148,7 @@
+ 		public override void OnTriggerEnter2D (Collider2D other)
+ 		{
+ 			Character character = other.GetComponent<Character> ();
+-			if (m_UseOnTriggerEnter2D && character != null) {
++			if (!(m_UseOnTriggerEnter2D && character != null)) {
+ 				m_CurrentCharacter = character;
+ 				Collect ();
+ 			}

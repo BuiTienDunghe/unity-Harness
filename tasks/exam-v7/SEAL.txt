@@ -1,0 +1,11 @@
+{
+ "redrunner": {
+  "tasks": 60,
+  "sha256": "f6ccbb1dcb24c7ab507be16ae43e032fb89140d0f52bbbd7a49c7cae57eb270e"
+ },
+ "coin-arena-headless": {
+  "tasks": 18,
+  "sha256": "09c9b3d8f92f2f12ebed3ac71e00365785b4f49634a461d33d298131fd88550d"
+ },
+ "sealed_folder_sha256": "1078e005fd9bf6f10ae9032ed11720ba0ed8a0d0ac5f7ec5b63372ed20c05cd9"
+}

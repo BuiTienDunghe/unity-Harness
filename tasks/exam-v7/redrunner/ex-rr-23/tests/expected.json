@@ -1,0 +1,41 @@
+{
+ "task": "ex-rr-23",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Fall_BelowLevelKills",
+  "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+  "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+  "Jump_OnlyFromGround",
+  "Jump_ReachesDesignHeight",
+  "Restart_AfterLongRunIsClean",
+  "Restart_RestoresRun",
+  "Run_FacesMoveDirection",
+  "Run_StartsAtRunSpeedAndAccelerates",
+  "Score_FollowsFurthestDistance",
+  "Terrain_StaysAhead(1)",
+  "Terrain_StaysAhead(2)",
+  "Terrain_StaysAhead(3)",
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Update"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "There is no level when the game starts: no ground and no background hills appear, and the runner falls."
+}

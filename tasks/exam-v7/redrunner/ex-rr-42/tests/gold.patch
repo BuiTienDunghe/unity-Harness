@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/UIManager.cs
++++ b/Assets/Scripts/RedRunner/UIManager.cs
+@@ -152,7 +152,7 @@
+             {
+                 m_ActiveScreen = null;
+             }
+-            screen.UpdateScreenStatus(true);
++            screen.UpdateScreenStatus(false);
+         }
+ 
+         public void CloseAllScreens()

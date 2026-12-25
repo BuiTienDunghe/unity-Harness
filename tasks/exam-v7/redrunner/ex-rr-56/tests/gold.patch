@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -209,7 +209,7 @@
+                 yield return new WaitForSecondsRealtime(3f);
+             else
+                 yield return null; // one frame, so UIManager.Start (loading screen) has run
+-
++            UIManager.Singleton.OpenScreen(startScreen);
+         }
+ 
+         void OnApplicationQuit()

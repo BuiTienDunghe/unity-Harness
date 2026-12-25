@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -230,7 +230,7 @@
+ 			{
+ 				RemoveBlock ( blocksToRemove [ i ] );
+ 			}
+-			for ( int i = 0; i <= backgroundBlocksToRemove.Count; i++ )
++			for ( int i = 0; i < backgroundBlocksToRemove.Count; i++ )
+ 			{
+ 				RemoveBackgroundBlock ( backgroundBlocksToRemove [ i ] );
+ 			}

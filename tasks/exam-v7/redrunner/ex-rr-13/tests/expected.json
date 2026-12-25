@@ -1,0 +1,31 @@
+{
+ "task": "ex-rr-13",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle\")",
+  "BlockHazards_KillOnContact(\"Middle_2\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Spike.cs",
+   "kind": "code",
+   "symbol": "Spike.OnCollisionStay2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "Spikes are harmless: the runner can land on them and stand on them without dying."
+}

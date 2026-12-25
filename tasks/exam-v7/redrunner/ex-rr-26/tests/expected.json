@@ -1,0 +1,30 @@
+{
+ "task": "ex-rr-26",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_11\")",
+  "BlockCoins_CollectedOnce(\"Middle_8\")",
+  "Death_OpensEndScreenAfterDelay",
+  "Fall_BelowLevelKills",
+  "Jump_ReachesDesignHeight",
+  "Run_StartsAtRunSpeedAndAccelerates"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.UpdateDeathEvent"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The end screen opens by itself shortly after the game starts although the runner is alive. When the runner really dies, the game does not react and no end screen opens."
+}

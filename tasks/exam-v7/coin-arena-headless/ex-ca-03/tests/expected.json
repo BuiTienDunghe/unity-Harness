@@ -1,0 +1,36 @@
+{
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "difficulty": "drawn",
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/HealthModel.cs",
+   "kind": "code",
+   "symbol": "HealthModel.HealthModel"
+  }
+ ],
+ "kind": "code",
+ "target_tests": [
+  "CoinOnContactBoundaryIsCollected",
+  "DeadCharactersCannotAttack",
+  "EnemyCooldownLimitsHitRate",
+  "HealthClampsAtZeroAndDies",
+  "PlayerAttackKillsEnemy",
+  "PlayerLosesWhenKilled",
+  "PlayerMovesAtConfiguredSpeed",
+  "ReachingTargetWinsAndNotBefore",
+  "TwoCoinsGiveTwoPoints"
+ ],
+ "task": "ex-ca-03"
+}

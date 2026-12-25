@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/Utils/Property.cs
++++ b/Assets/Scripts/Utils/Property.cs
+@@ -105,7 +105,7 @@
+                 if (!el.HasMb || (el.Mb.gameObject.activeInHierarchy && el.Mb.enabled) || el.CallEvenIfDisabled)
+                     if (mb == null || el.Mb == mb)
+                     {
+-                        if (el.Changed != null)
++                        if (el.Changed == null)
+                             el.Changed(currentValue);
+                         if (el.ChangedWithPrev != null)
+                             el.ChangedWithPrev(currentValue, oldValue);

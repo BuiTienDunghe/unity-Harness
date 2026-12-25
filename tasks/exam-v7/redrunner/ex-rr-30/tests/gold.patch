@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/UIManager.cs
++++ b/Assets/Scripts/RedRunner/UIManager.cs
+@@ -49,7 +49,7 @@
+ 
+         public UIScreen GetUIScreen(UIScreenInfo screenInfo)
+         {
+-            return m_Screens.Find(el => el.ScreenInfo != screenInfo);
++            return m_Screens.Find(el => el.ScreenInfo == screenInfo);
+         }
+ 
+         void Awake()

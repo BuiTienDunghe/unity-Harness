@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-57",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_2\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_2.prefab",
+   "kind": "asset",
+   "file_id": "1612950972413090",
+   "type": "GameObject",
+   "object": "Coin (10)",
+   "field": "m_IsActive"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "One coin in the level is missing: at the place where it should be there is nothing to collect."
+}

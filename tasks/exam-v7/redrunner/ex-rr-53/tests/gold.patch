@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -78,7 +78,7 @@
+ 			m_Singleton = this;
+ 			m_Blocks = new Dictionary<Vector3, Block> ();
+ 			m_BackgroundBlocks = new Dictionary<Vector3, BackgroundBlock> ();
+-
++			m_BackgroundLayers = new BackgroundLayer[m_Settings.BackgroundLayers.Length];
+ 			for ( int i = 0; i < m_Settings.BackgroundLayers.Length; i++ )
+ 			{
+ 				m_BackgroundLayers [ i ] = m_Settings.BackgroundLayers [ i ];

@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-06",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_13\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_13.prefab",
+   "kind": "asset",
+   "file_id": "114875995793346320",
+   "type": "MonoBehaviour",
+   "object": "Coin (73)",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "One coin in the level cannot be collected: the runner goes right through it, the coin stays where it is and the coin counter does not go up."
+}

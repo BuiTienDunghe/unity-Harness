@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Blocks/Middle_6.prefab
++++ b/Assets/Prefabs/Blocks/Middle_6.prefab
+@@ -23265,7 +23265,7 @@
+   m_PrefabInstance: {fileID: 0}
+   m_PrefabAsset: {fileID: 0}
+   m_GameObject: {fileID: 1530233122459650}
+-  m_Enabled: 1
++  m_Enabled: 0
+   m_Density: 1
+   m_Material: {fileID: 0}
+   m_IncludeLayers:

@@ -1,0 +1,40 @@
+{
+ "task": "ex-rr-12",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle\")",
+  "BlockCoins_CollectedOnce(\"Middle_1\")",
+  "BlockCoins_CollectedOnce(\"Middle_10\")",
+  "BlockCoins_CollectedOnce(\"Middle_11\")",
+  "BlockCoins_CollectedOnce(\"Middle_12\")",
+  "BlockCoins_CollectedOnce(\"Middle_13\")",
+  "BlockCoins_CollectedOnce(\"Middle_2\")",
+  "BlockCoins_CollectedOnce(\"Middle_3\")",
+  "BlockCoins_CollectedOnce(\"Middle_4\")",
+  "BlockCoins_CollectedOnce(\"Middle_5\")",
+  "BlockCoins_CollectedOnce(\"Middle_6\")",
+  "BlockCoins_CollectedOnce(\"Middle_7\")",
+  "BlockCoins_CollectedOnce(\"Middle_8\")",
+  "BlockCoins_CollectedOnce(\"Middle_9\")",
+  "BlockCoins_CollectedOnce(\"Start\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Coin.cs",
+   "kind": "code",
+   "symbol": "Coin.OnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "Coins cannot be collected: the runner goes right through them, they stay where they are and the coin counter does not go up. Coins from chests cannot be collected either."
+}

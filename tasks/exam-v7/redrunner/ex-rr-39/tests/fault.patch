@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -267,7 +267,7 @@
+         public void StartGame()
+         {
+             m_GameStarted = true;
+-            ResumeGame();
++
+         }
+ 
+         public void StopGame()

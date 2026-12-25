@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -42,7 +42,7 @@
+ 		protected Block m_LastBlock;
+ 		protected BackgroundBlock m_LastBackgroundBlock;
+ 		protected float m_RemoveTime = 0f;
+-		protected bool m_Reset = true;
++		protected bool m_Reset = false;
+ 
+ 		public float PreviousX
+ 		{

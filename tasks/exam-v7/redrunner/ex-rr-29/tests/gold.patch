@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Utilities/PathFollower.cs
++++ b/Assets/Scripts/RedRunner/Utilities/PathFollower.cs
+@@ -63,7 +63,7 @@
+ 				return;
+ 			}
+ 
+-
++			m_CurrentPoint = m_PathDefinition.GetPathEnumerator ();
+ 			m_CurrentPoint.MoveNext ();
+ 
+ 			if (m_CurrentPoint.Current == null)

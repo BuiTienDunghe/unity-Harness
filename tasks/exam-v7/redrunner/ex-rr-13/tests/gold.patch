@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Spike.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Spike.cs
+@@ -28,7 +28,7 @@
+ 				bool isTop = false;
+ 				ContactPoint2D mainPoint;
+ 				for (int i = 0; i < collision2D.contacts.Length; i++) {
+-					if (!(!isTop)) {
++					if (!isTop) {
+ 						isTop = collision2D.contacts [i].normal.y < -0.7f && collision2D.contacts [i].normal.y >= -1f;
+ 					} else {
+ 						break;

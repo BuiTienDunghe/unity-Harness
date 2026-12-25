@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Blocks/Middle_8.prefab
++++ b/Assets/Prefabs/Blocks/Middle_8.prefab
+@@ -31554,7 +31554,7 @@
+   m_Script: {fileID: 11500000, guid: 492bac9ee3503c44eb7bdac5861a7875, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: 
+-  m_Width: 547.84
++  m_Width: 273.92
+   m_Probability: 1
+ --- !u!1 &1708838454024904
+ GameObject:

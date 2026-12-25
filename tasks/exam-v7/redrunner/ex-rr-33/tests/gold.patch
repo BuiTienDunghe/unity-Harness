@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Utilities/PathDefinition.cs
++++ b/Assets/Scripts/RedRunner/Utilities/PathDefinition.cs
+@@ -109,7 +109,7 @@
+ 				}
+ 				else
+ 				{
+-					index = index - direction;
++					index = index + direction;
+ 				}
+ 				m_CurrentPointIndex = index;
+ 			}

@@ -1,0 +1,25 @@
+{
+ "task": "ex-rr-11",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/CoinRigidbody2D.cs",
+   "kind": "code",
+   "symbol": "CoinRigidbody2D.Collect"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "Coins that jump out of a chest cannot be collected: when the runner touches one, the coin counter does not go up and the coin drops through the ground instead. Other coins are fine."
+}

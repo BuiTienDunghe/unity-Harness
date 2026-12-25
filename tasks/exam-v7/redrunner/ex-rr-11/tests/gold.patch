@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/CoinRigidbody2D.cs
++++ b/Assets/Scripts/RedRunner/Collectables/CoinRigidbody2D.cs
+@@ -23,7 +23,7 @@
+ 		public override void Collect ()
+ 		{
+ 			m_SecondCollider2D.enabled = false;
+-
++			base.Collect ();
+ 		}
+ 
+ 	}

@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -175,7 +175,7 @@
+ 
+         private void Start()
+         {
+-            m_MainCharacter.IsDead.AddEventAndFire(UpdateDeathEvent, this);
++
+             m_StartScoreX = m_MainCharacter.transform.position.x;
+             Init();
+         }

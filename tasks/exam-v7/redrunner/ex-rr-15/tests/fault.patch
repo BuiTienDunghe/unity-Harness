@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Utilities/PathFollower.cs
++++ b/Assets/Scripts/RedRunner/Utilities/PathFollower.cs
+@@ -59,7 +59,7 @@
+ 
+ 		void Start ()
+ 		{
+-			if (m_PathDefinition == null) {
++			if (m_PathDefinition != null) {
+ 				return;
+ 			}
+ 
