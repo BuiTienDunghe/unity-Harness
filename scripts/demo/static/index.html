@@ -1193,6 +1193,15 @@ function renderLatestBench(d) {
   const note = t => t ? `<div style="font-size:11.5px; color:var(--muted); margin:6px 0 14px 0; line-height:1.5;">${esc(t)}</div>` : "";
   const v = d.versions, u = d.unseen || {rows: []}, s2 = d.second_attempt || {rows: []};
   let h = d.headline ? `<div style="font-size:13px; margin-bottom:12px; line-height:1.5;">${esc(d.headline)}</div>` : "";
+  const ex = d.exam;
+  if (ex && ex.rows.length) {
+    h += `<h4 style="margin:0 0 6px 0; font-size:13px;">${esc(ex.title)}</h4><div style="overflow-x:auto;"><table>
+      <thead><tr><th>Bản</th><th>Là gì</th><th class="num">Tất cả</th>${ex.groups.map(g => `<th class="num">${esc(g.name)}</th>`).join("")}<th class="num">Chưa giải</th><th class="num">Sửa đúng gốc</th></tr></thead><tbody>` +
+      ex.rows.map(r => `<tr><td><code>${esc(r.name)}</code></td><td>${esc(r.what)}</td><td class="num">${num(r.clean, ex.n)}</td>${ex.groups.map(g => `<td class="num">${r[g.key]}/${g.n}</td>`).join("")}
+        <td class="num">${ex.n - r.clean}</td><td class="num">${num(r.real, ex.n)}</td></tr>`).join("") +
+      `</tbody></table></div>` +
+      note(ex.pairs.map(p => `v7 so với ${p.other}: ${p.only_v7} lỗi chỉ v7 giải được, ${p.only_other} lỗi chỉ ${p.other} giải được (McNemar p ${p.p}).`).join(" ")) + note(ex.note);
+  }
   h += `<h4 style="margin:0 0 6px 0; font-size:13px;">${esc(v.title)}</h4><div style="overflow-x:auto;"><table>
     <thead><tr><th>Bản</th><th>Thêm gì</th><th class="num">Sạch thật</th><th class="num">Sửa giả</th><th>Đã thấy bộ này khi làm?</th></tr></thead><tbody>` +
     v.rows.map(r => `<tr><td><code>${esc(r.name)}</code></td><td>${esc(r.what)}</td><td class="num">${num(r.clean, r.n)}</td>

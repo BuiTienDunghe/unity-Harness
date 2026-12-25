@@ -1,8 +1,29 @@
 {
-  "updated": "2026-12-23",
-  "headline": "Bản mới so với A2 trên lỗi chưa từng thấy: 32/44 so với 29/44 (Qwen3.5-4B, một lượt; hai bộ đầu chạy v6.1, bộ cuối chạy v6.2). Nhỉnh hơn, chưa có ý nghĩa thống kê (p = 0,51).",
+  "updated": "2026-12-25",
+  "headline": "Bài thi 78 lỗi niêm phong (Qwen3.5-4B, mỗi bản một lượt): v7 giải 73, A2 giải 50, Leaf gốc giải 28. v7 còn 5 lỗi chưa giải, A2 còn 28.",
+  "exam": {
+    "title": "Bài thi 78 lỗi (60 lỗi RedRunner, 18 lỗi Coin Arena), số lỗi qua mọi test ẩn",
+    "note": "A2 là lần thử đầu của A2+; A2+ và v7 được thử tối đa 4 lần trong cùng 1800 giây. Hai lỗi Coin Arena của A2+ không có điểm hợp lệ do khâu ghi điểm và tính là chưa giải; nếu tính là đã giải thì A2 52, A2+ 60. Sửa đúng gốc = sửa đúng chỗ hỏng và không đổi thừa chỗ khác; bài khác đáp án do một người đọc chấm, không biết bài của bản nào. 11 bài của v7 chỉ qua test. Lỗi thi là lỗi mới nhưng cùng kiểu với lỗi dùng khi phát triển v7.",
+    "groups": [
+      {"key": "rr_code", "name": "RedRunner code", "n": 40},
+      {"key": "rr_asset", "name": "RedRunner scene/prefab", "n": 20},
+      {"key": "ca", "name": "Coin Arena", "n": 18}
+    ],
+    "n": 78,
+    "rows": [
+      {"name": "Leaf gốc", "what": "Không mở Unity, thử 1 lần", "clean": 28, "rr_code": 11, "rr_asset": 0, "ca": 17, "real": 26},
+      {"name": "A2", "what": "Công cụ Unity + chạy test trước + 5 chỗ nghi ngờ, thử 1 lần", "clean": 50, "rr_code": 15, "rr_asset": 19, "ca": 16, "real": 37},
+      {"name": "A2+", "what": "A2 + thử lại như v7", "clean": 58, "rr_code": 22, "rr_asset": 20, "ca": 16, "real": 43},
+      {"name": "v7", "what": "v6.2 + thử lại, ghi dòng đã chạy khi test trượt, tự hoàn tác sửa đổi gây hại", "clean": 73, "rr_code": 36, "rr_asset": 19, "ca": 18, "real": 61}
+    ],
+    "pairs": [
+      {"other": "Leaf gốc", "only_v7": 45, "only_other": 0, "p": "< 0,0001"},
+      {"other": "A2", "only_v7": 26, "only_other": 3, "p": "< 0,0001"},
+      {"other": "A2+", "only_v7": 19, "only_other": 4, "p": "= 0,0026"}
+    ]
+  },
   "versions": {
-    "title": "Các phiên bản trên bộ giữ kín đầu tiên (15 lỗi × 2 model = 30 lượt, sạch thật)",
+    "title": "Trước v7: các phiên bản trên bộ giữ kín đầu tiên (15 lỗi × 2 model = 30 lượt, sạch thật)",
     "note": "Sạch thật = bộ chấm báo sạch và bộ test mạnh không thấy hỏng chỗ khác. v6 và v6.1 được làm sau khi đã thấy bộ này, nên phần tăng từ v5 lên v6.1 không tính là bằng chứng sạch.",
     "rows": [
       {"name": "A0", "what": "Leaf gốc, không mở Unity", "clean": 7, "n": 30, "fake": 0, "blind": true},
@@ -14,7 +35,7 @@
     ]
   },
   "unseen": {
-    "title": "Bản mới nhất so với A2 trên ba bộ lỗi chưa từng thấy (Qwen3.5-4B, một lượt, sạch thật)",
+    "title": "Trước v7: v6.1/v6.2 so với A2 trên ba bộ lỗi chưa từng thấy (Qwen3.5-4B, một lượt, sạch thật)",
     "note": "Bộ 22 lỗi cuối: v6.2 = v6.1 + tự hoàn tác sửa đổi vô ích. Ô A2 ở lỗi a-audio-off là lượt chạy lại seed 43 (lượt seed 42 bị máy chủ model từ chối lệnh). Coin Arena: ô c5 của v6.1 tính thua theo đánh giá tay.",
     "rows": [
       {"set": "12 lỗi ngẫu nhiên mới (RedRunner)", "n": 12, "new_name": "v6.1", "new": 9, "a2": 9, "only_new": 1, "only_a2": 1},
@@ -24,7 +45,7 @@
     "total": {"n": 44, "new": 32, "a2": 29, "only_new": 6, "only_a2": 3, "p": 0.508}
   },
   "second_attempt": {
-    "title": "Lượt thử thứ hai khi test còn đỏ (làm lại từ dự án gốc, chat trống, cùng giới hạn 1800 giây)",
+    "title": "Trước v7: lượt thử thứ hai khi test còn đỏ (làm lại từ dự án gốc, chat trống, cùng giới hạn 1800 giây)",
     "note": "Cứu 5 trong 7 lượt chạy lại trên hai bộ đầu. Giúp cả hai bản như nhau, nên đây là cải tiến chung chứ không phải lợi thế riêng của bản mới. Trên bộ 22 lỗi cuối chỉ kịp chạy 4 trong 19 lượt cần chạy (v6.2 cứu 1 trong 2, A2 cứu 0 trong 2), không tính là kết quả.",
     "rows": [
       {"set": "12 lỗi ngẫu nhiên mới", "n": 12, "arm": "v6.1", "one": 9, "two": 10},
@@ -34,6 +55,7 @@
     ]
   },
   "sources": [
+    "docs/reports/v7-ket-qua-2026-12-25.md",
     "docs/reports/v61-ket-qua-2026-12-22.md",
     "docs/reports/v62-ket-qua-2026-12-23.md"
   ]

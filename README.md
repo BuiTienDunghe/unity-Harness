@@ -8,18 +8,35 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Kết quả mới nhất (23/12/2026)
+### Kết quả mới nhất (25/12/2026): v7 trên bài thi 78 lỗi
+
+Qwen3.5-4B, mỗi bản chạy một lần trên 78 lỗi niêm phong trước. Đếm số lỗi qua mọi test ẩn. Báo cáo: [v7-ket-qua-2026-12-25.md](docs/reports/v7-ket-qua-2026-12-25.md).
+
+| Bản | Tất cả (78) | RedRunner code (40) | RedRunner scene/prefab (20) | Coin Arena (18) | Sửa đúng gốc (78) |
+|---|---:|---:|---:|---:|---:|
+| Leaf gốc | 28 | 11 | 0 | 17 | 26 |
+| A2 (thử 1 lần) | 50 | 15 | 19 | 16 | 37 |
+| A2+ (A2, thử tối đa 4 lần) | 58 | 22 | 20 | 16 | 43 |
+| **v7 (thử tối đa 4 lần)** | **73** | **36** | **19** | **18** | **61** |
+
+- v7 so với A2: 26 lỗi chỉ v7 giải được, 3 lỗi chỉ A2 giải được (McNemar p < 0,0001). So với A2+, bản có cùng số lần thử: 19 và 4 (p = 0,0026).
+- v7 còn 5 lỗi chưa giải, A2 còn 28. 11 bài của v7 chỉ qua test chứ chưa sửa đúng gốc.
+- Hai lỗi của A2+ không có điểm hợp lệ do khâu ghi điểm và tính là chưa giải; nếu tính là đã giải thì A2 52, A2+ 60, kết luận không đổi.
+- Giới hạn: một lượt mỗi bản; lỗi thi là lỗi mới nhưng cùng kiểu với lỗi dùng khi phát triển v7; chưa đo riêng từng cải tiến.
+- Cấu hình: `configs/v7-heldout.yaml`, `configs/exam-a2plus.yaml`.
+
+### Trước v7: v6.1 và v6.2 (23/12/2026)
 
 Qwen3.5-4B, 1 seed, "sạch thật" = sửa đúng và không làm hỏng test ẩn nào khác. Báo cáo: [v62-ket-qua-2026-12-23.md](docs/reports/v62-ket-qua-2026-12-23.md), [v61-ket-qua-2026-12-22.md](docs/reports/v61-ket-qua-2026-12-22.md).
 
-| Bộ lỗi chưa từng thấy | Bản mới | A2 |
+| Bộ lỗi chưa từng thấy | v6.1/v6.2 | A2 |
 |---|---:|---:|
 | 12 lỗi rút ngẫu nhiên (RedRunner) | v6.1: 9/12 | 9/12 |
 | Coin Arena (game thứ hai, 10 lỗi) | v6.1: 9/10 | 9/10 |
 | 22 lỗi cuối (RedRunner: 16 code, 6 asset) | v6.2: **14/22** | 11/22 |
 | **Cộng 44 lỗi** | **32/44** | **29/44** |
 
-- Bản mới nhỉnh hơn A2 3 lỗi trên 44 (cặp lệch 6-3, McNemar p = 0,51): có xu hướng hơn, **chưa có ý nghĩa thống kê**.
+- v6.1/v6.2 nhỉnh hơn A2 3 lỗi trên 44 (cặp lệch 6-3, McNemar p = 0,51): có xu hướng hơn, **chưa có ý nghĩa thống kê**.
 - Trên bộ giữ kín đầu tiên (15 lỗi × 2 model, sạch thật trên 30): Leaf gốc 7, A2 17, v5 23, v6 25, v6.1 26. v6 và v6.1 làm sau khi đã thấy bộ này; bằng chứng sạch là v5 hơn A2 6 lỗi.
 - **Lượt thử thứ hai** (`unity.fresh_attempt`: test còn đỏ thì làm lại từ dự án gốc, chat trống, trong cùng 1800 giây) cứu 5/7 lượt chạy lại; v6.1 và A2 đều từ 18 lên 20 trên 22 lỗi của hai bộ đầu.
 - Cấu hình: `configs/v62-heldout.yaml` (v6.1 + `undo_refuted`), `configs/v63-heldout.yaml` (thêm `fresh_attempt`). Mọi cờ mặc định tắt; vẫn cố định 7 công cụ.
