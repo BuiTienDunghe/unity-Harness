@@ -1,0 +1,171 @@
+{
+  "ex-rr-08": {
+    "n_steps": 19,
+    "elapsed_sec": 188.3,
+    "reward": 1.0,
+    "exit_reason": "agent",
+    "warm_resets": 1,
+    "warm_reset_sec": 8.69,
+    "loop_last_turn": {
+      "boundary": 5,
+      "budget_chars": 800,
+      "elided": 5,
+      "history_chars": 49718,
+      "phase": "after_test_pass",
+      "sent_chars": 26757,
+      "think": true,
+      "turn": 19
+    },
+    "changed": [
+      {
+        "file": "Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+        "diff": "--- Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs\n\n+++ v8_clean\n\n@@ -81,3 +81,3 @@\n\n \t\t\tm_BackgroundLayers = new BackgroundLayer[m_Settings.BackgroundLayers.Length];\n-\t\t\tfor ( int i = 1; i < m_Settings.BackgroundLayers.Length; i++ )\n+\t\t\tfor ( int i = 0; i < m_Settings.BackgroundLayers.Length; i++ )\n \t\t\t{"
+      }
+    ],
+    "gold_patch": "--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs\n+++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs\n@@ -79,7 +79,7 @@\n \t\t\tm_Blocks = new Dictionary<Vector3, Block> ();\n \t\t\tm_BackgroundBlocks = new Dictionary<Vector3, BackgroundBlock> ();\n \t\t\tm_BackgroundLayers = new BackgroundLayer[m_Settings.BackgroundLayers.Length];\n-\t\t\tfor ( int i = 1; i < m_Settings.BackgroundLayers.Length; i++ )\n+\t\t\tfor ( int i = 0; i < m_Settings.BackgroundLayers.Length; i++ )\n \t\t\t{\n \t\t\t\tm_BackgroundLayers [ i ] = m_Settings.BackgroundLayers [ i ];\n \t\t\t}"
+  },
+  "ex-rr-54": {
+    "n_steps": 8,
+    "elapsed_sec": 335.0,
+    "reward": 1.0,
+    "exit_reason": "agent",
+    "warm_resets": 0,
+    "warm_reset_sec": 0.0,
+    "loop_last_turn": {
+      "boundary": 0,
+      "budget_chars": 800,
+      "elided": 0,
+      "history_chars": 27697,
+      "phase": "after_test_pass",
+      "sent_chars": 22985,
+      "think": true,
+      "turn": 8
+    },
+    "changed": [
+      {
+        "file": "Scripts/RedRunner/Collectables/Chest.cs",
+        "diff": "--- Scripts/RedRunner/Collectables/Chest.cs\n\n+++ v8_clean\n\n@@ -152,3 +152,3 @@\n\n \t\t\t\tm_CurrentCharacter = character;\n-\n+\t\t\t\tCollect ();\n \t\t\t}"
+      }
+    ],
+    "gold_patch": "--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs\n+++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs\n@@ -150,7 +150,7 @@\n \t\t\tCharacter character = other.GetComponent<Character> ();\n \t\t\tif (m_UseOnTriggerEnter2D && character != null) {\n \t\t\t\tm_CurrentCharacter = character;\n-\n+\t\t\t\tCollect ();\n \t\t\t}\n \t\t}"
+  },
+  "ex-rr-02": {
+    "n_steps": 25,
+    "elapsed_sec": 232.7,
+    "reward": 0.0,
+    "exit_reason": "max_turns",
+    "warm_resets": 2,
+    "warm_reset_sec": 1.87,
+    "loop_last_turn": {
+      "boundary": 15,
+      "budget_chars": 2400,
+      "elided": 17,
+      "history_chars": 62985,
+      "phase": "after_nav",
+      "sent_chars": 20733,
+      "think": true,
+      "turn": 25
+    },
+    "changed": []
+  },
+  "ex-rr-22": {
+    "n_steps": 25,
+    "elapsed_sec": 199.6,
+    "reward": 0.0,
+    "exit_reason": "max_turns",
+    "warm_resets": 2,
+    "warm_reset_sec": 10.98,
+    "loop_last_turn": {
+      "boundary": 15,
+      "budget_chars": 2400,
+      "elided": 18,
+      "history_chars": 52009,
+      "phase": "after_nav",
+      "sent_chars": 13775,
+      "think": true,
+      "turn": 25
+    },
+    "changed": []
+  },
+  "ex-rr-23": {
+    "n_steps": 21,
+    "elapsed_sec": 347.5,
+    "reward": 0.0,
+    "exit_reason": "max_time",
+    "warm_resets": 2,
+    "warm_reset_sec": 3.52,
+    "loop_last_turn": {
+      "boundary": 15,
+      "budget_chars": 1200,
+      "elided": 15,
+      "history_chars": 100708,
+      "phase": "after_edit",
+      "sent_chars": 25588,
+      "think": true,
+      "turn": 21
+    },
+    "changed": []
+  },
+  "ex-rr-25": {
+    "n_steps": 25,
+    "elapsed_sec": 260.4,
+    "reward": 0.0,
+    "exit_reason": "max_turns",
+    "warm_resets": 2,
+    "warm_reset_sec": 2.58,
+    "loop_last_turn": {
+      "boundary": 15,
+      "budget_chars": 2400,
+      "elided": 15,
+      "history_chars": 74257,
+      "phase": "after_nav",
+      "sent_chars": 20392,
+      "think": true,
+      "turn": 25
+    },
+    "changed": []
+  },
+  "ex-rr-51": {
+    "n_steps": 25,
+    "elapsed_sec": 495.8,
+    "reward": 0.0,
+    "exit_reason": "max_turns",
+    "warm_resets": 1,
+    "warm_reset_sec": 0.96,
+    "loop_last_turn": {
+      "boundary": 15,
+      "budget_chars": 2400,
+      "elided": 14,
+      "history_chars": 116640,
+      "phase": "after_nav",
+      "sent_chars": 47795,
+      "think": true,
+      "turn": 25
+    },
+    "changed": []
+  },
+  "ex-rr-56": {
+    "n_steps": 13,
+    "elapsed_sec": 198.8,
+    "reward": 1.0,
+    "exit_reason": "agent",
+    "warm_resets": 1,
+    "warm_reset_sec": 6.73,
+    "loop_last_turn": {
+      "boundary": 5,
+      "budget_chars": 2400,
+      "elided": 10,
+      "history_chars": 48708,
+      "phase": "after_nav",
+      "sent_chars": 22886,
+      "think": true,
+      "turn": 13
+    },
+    "changed": [
+      {
+        "file": "Scripts/RedRunner/GameManager.cs",
+        "diff": "--- Scripts/RedRunner/GameManager.cs\n\n+++ v8_clean\n\n@@ -212,2 +212,3 @@\n\n \n+            UIManager.Singleton.OpenScreen(startScreen);\n         }"
+      }
+    ]
+  }
+}

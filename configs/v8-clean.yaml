@@ -40,7 +40,7 @@ max_workers: 1
 max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
-max_context_tokens: 122880
+max_context_tokens: 30000
 max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
 resume: true
 resume_retry_error_contains: null
@@ -133,14 +133,14 @@ unity_grading:
   workers: 1
 
 model:
-  name: ${FROGNANO_MODEL_NAME:-qwen3.5:4b}
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-32k}
   base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
   api_key_env: OPENAI_API_KEY
   client: ollama
   tokenizer: ${FROGNANO_TOKENIZER:-}
   max_concurrent_requests: 1
   send_seed: true
-  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-75}
+  gpu_temp_pause_c: null
   gpu_temp_resume_c: 62
   retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-true}
   max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
@@ -148,12 +148,12 @@ model:
   thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
   repeat_abort_as_cut: true
   temperature: 0.6
-  max_tokens_per_turn: 8192
-  timeout_sec: 1800
+  max_tokens_per_turn: 4096
+  timeout_sec: 300
   max_retries: 2
   parallel_tool_calls: true
   extra_body:
-    max_tokens: 8192
+    max_tokens: 4096
     top_p: 0.95
     top_k: 20
     min_p: 0.0
