@@ -1,4 +1,8 @@
 {
+ "mp-dev-01": [
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun"
+ ],
  "mp-dev-02": [
   "BlockHazards_KillOnContact(\"Middle\")",
   "BlockHazards_KillOnContact(\"Middle_2\")",
