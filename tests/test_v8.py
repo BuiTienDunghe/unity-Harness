@@ -5,6 +5,7 @@ import json
 import re
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,12 +14,14 @@ import pytest
 from frognano.config import UnityConfig, load_config
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.tool_runner import run_tool
-from frognano.harness.leaf_unity.v8 import compile_help, copied, edits, messages, rounds, toolbox, toolset
+from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
+from frognano.harness.leaf_unity.v8 import compile_help, copied, edits, history, messages, rounds, saved_values, toolbox, toolset
 from frognano.harness.leaf_unity.v8.engine import Engine
 from frognano.harness.leaf_unity.v8.environment import V8ChatClient, V8Environment
 from frognano.harness.leaf_unity.v8.ledger import Decision, Ledger, Result, compare, digest, log_changes, logged
 from frognano.harness.leaf_unity.v8.patches import apply, describe, diff
-from frognano.harness.leaf_unity.v8.toolbox import Measured, V8Toolbox, reference_candidates
+from frognano.harness.leaf_unity.v8.spacing import respaced
+from frognano.harness.leaf_unity.v8.toolbox import Measured, V8Toolbox, reference_candidates, test_details as details
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -260,7 +263,7 @@ def test_a_change_that_only_the_log_shows_stays_and_the_model_is_told_what_chang
     engine = engine_for(project, cooldown)
     edit(project, *EDITS["A"])
     note = engine.report(asked=True)
-    assert "(unchanged). Logged values: Cooldown: Enemy.cooldown 0 -> 1. Change kept." in note
+    assert "the same 1 test fails as before it. Logged values: Cooldown: Enemy.cooldown 0 -> 1. Change kept." in note
     assert "a = good" in (project / "Assets/A.cs").read_text() and engine.ledger.aside == []
     edit(project, *EDITS["B"])
     assert messages.GREEN in engine.report(asked=True)
@@ -360,6 +363,105 @@ def test_the_message_of_a_combination_names_what_it_left_out(project):
     assert "without the earlier change to Assets/P.prefab (line 1)" in note
 
 
+# --- everything the tests give reaches the model ---------------------------------------------
+
+
+def ran(name, file, hits):
+    return SimpleNamespace(name=name, file=file, hits=hits, first=min(hits), calls=hits[min(hits)])
+
+
+def test_the_functions_a_test_names_are_shown_with_how_often_they_ran():
+    text = keypoint({"Health": "100"}).replace('"state"', '"rules":["Rules.Damage","Health.Take","Other.Gone"],"state"')
+    methods = (ran("Rules.Damage", "Assets/R.cs", {9: 1, 10: 1}), ran("Health.Take", "Assets/H.cs", {23: 0, 24: 0}))
+    rows = details([{"fullName": "T.Hit", "message": text}, {"fullName": "T.Cool", "message": text}], methods)
+    assert rows == [
+        "Logged when Hit, Cool failed: Health = 100",
+        "Functions named by Hit, Cool: Rules.Damage (Assets/R.cs:9) ran 1 time in the failing tests; "
+        "Health.Take (Assets/H.cs:23) ran 0 times in the failing tests; Other.Gone.",
+    ]
+
+
+def test_nothing_a_test_logged_or_printed_is_left_out():
+    many = {f"v{i}": str(i) for i in range(20)}
+    items = [{"fullName": f"T.N{n}", "message": keypoint({**many, "n": str(n)})} for n in range(5)]
+    items.append({"fullName": "T.Boom", "message": "x " * 400, "output": "\n".join(f"line {i}" for i in range(50)),
+                  "stackTrace": "at A.B () in Assets/A.cs:3\nat UnityEngine.Z ()\nat C.D () in Assets/C.cs:9"})
+    text = "\n".join(details(items, ()))
+    assert text.count("Logged when") == 5 and "v19 = 19" in text
+    assert "Whole message of Boom" in text and "Assets/C.cs:9" in text and "UnityEngine.Z" not in text
+    assert "(last 40 lines, 10 before them)" in text and "line 49" in text and "line 9\n" not in text
+
+
+def test_the_model_is_told_whether_the_lines_it_changed_ran(project):
+    engine = engine_for(project, closed, revert=False)
+    plain = engine.toolbox.measure
+    hits = {3: 2, 9: 0}
+    engine.toolbox.measure = lambda *a, **k: replace(plain(*a, **k), methods=(ran("A.Run", "Assets/A.cs", hits),))
+    edit(project, *EDITS["A"])
+    assert "[harness] Changed lines in the failing tests: Assets/A.cs:3 ran 2 times." in engine.report(asked=True)
+    edit(project, *EDITS["W"])
+    assert "Changed lines in the failing tests: Assets/A.cs:9 ran 0 times." in engine.report(asked=True)
+
+
+# --- unity.v8_off: [revert]: only the model changes the files during a chat ---------------------
+
+
+@pytest.mark.parametrize("rule", [closed, inverse, independent])
+@pytest.mark.parametrize("order", ["AB", "BA", "AWB", "BWA", "WAB", "WBA"])
+@pytest.mark.parametrize("asked", [True, False])
+def test_without_reverting_the_files_stay_as_the_model_left_them(project, rule, order, asked):
+    engine = engine_for(project, rule, revert=False)
+    path = project / "Assets/A.cs"
+    for step in order:
+        if engine.over:
+            break
+        edit(project, *EDITS[step])
+        mine = path.read_text()
+        think(engine)
+        said = engine.report(asked=asked)
+        assert "reverted" not in said and "retest" not in said and "written to the files" not in said
+        assert engine.over or path.read_text() == mine
+    assert engine.over or engine.finish_round(100)
+    assert "a = good" in path.read_text() and "b = good" in path.read_text() and "c = wrong" not in path.read_text()
+
+
+def test_without_reverting_the_model_is_told_what_its_change_did(project):
+    engine = engine_for(project, inverse, revert=False)
+    edit(project, *EDITS["W"])
+    said = engine.report(asked=True)
+    assert "(line 9) was compiled and tested: 7/8 visible tests pass, the same 1 test fails as before it. No logged value changed. The change is still in the files." in said
+    edit(project, *EDITS["A"])
+    said = engine.report(asked=True)
+    assert "(line 3): 6/8 visible tests pass (before: 7/8 visible tests pass). Difference: fails only with it: Jump." in said
+
+
+def test_without_reverting_a_better_combination_is_told_and_the_next_chat_starts_from_it(project):
+    def rule(text):  # the wrong change hides the first repair; another fault stays
+        return result(OTHER if "a = good" in text and "c = wrong" not in text else (*FAIL, *OTHER))
+
+    engine = engine_for(project, rule, revert=False)
+    for step in "WA":
+        edit(project, *EDITS[step])
+        said = engine.report(asked=True)
+    mine = (project / "Assets/A.cs").read_text()
+    think(engine)
+    said = engine.report(asked=False)
+    assert "Also tested: the same files without the change to Assets/A.cs (line 9): 7/8 visible tests pass. The files were not changed." in said
+    assert (project / "Assets/A.cs").read_text() == mine
+    engine.finish_round(100)
+    engine.next_round()
+    text = (project / "Assets/A.cs").read_text()
+    assert "a = good" in text and "c = ok" in text
+
+
+def test_the_prompts_say_what_happens_to_an_edit():
+    assert messages.system(True) == messages.SYSTEM and "Reverted" in messages.SYSTEM
+    off = messages.system(False) + messages.task(True, False) + messages.task(False, False)
+    assert "Your edits stay in the files" in off and off.count("your edits stay in the files") == 2
+    assert "Reverted" not in off and "without risk" not in off
+    assert messages.task(True, True) == messages.TASK_SHORT and messages.task(False, True) == messages.TASK
+
+
 def test_green_ends_the_task_and_later_damage_is_not_handed_in(project):
     engine = engine_for(project, closed)
     edit(project, *EDITS["A"])
@@ -368,6 +470,65 @@ def test_green_ends_the_task_and_later_damage_is_not_handed_in(project):
     (project / "Assets/A.cs").write_text("broken {")
     assert engine.finish_round(100)
     assert "b = good" in (project / "Assets/A.cs").read_text()
+
+
+def played_on(project, rule=closed, **options):
+    engine = engine_for(project, rule, revert=False, green_stop=False, **options)
+    for step in "WAB":
+        edit(project, *EDITS[step])
+    return engine
+
+
+def surplus(text):
+    """Both repairs are needed; the visible tests do not see the wrong change."""
+    return result(() if "a = good" in text and "b = good" in text else FAIL)
+
+
+def test_without_green_stop_the_model_goes_on_and_its_own_cleanup_is_handed_in(project):
+    """mp-dev-03: the task ended at 8/8 with a wrong line still in the files."""
+    engine = played_on(project, surplus)
+    said = engine.report(asked=True)
+    assert "8/8 visible tests pass (before: 7/8 visible tests pass). Change kept." in said
+    assert messages.GREEN not in said and not engine.over
+    assert "c = wrong" in (project / "Assets/A.cs").read_text()  # the harness takes nothing out
+    edit(project, "c = wrong;", "c = ok;")
+    said = engine.report(asked=True)
+    assert "(line 9) was compiled and tested: 8/8 visible tests pass, as before it. The change is still in the files." in said
+    assert engine.finish_round(100)
+    text = (project / "Assets/A.cs").read_text()
+    assert "c = ok" in text and "a = good" in text and "b = good" in text
+
+
+def test_without_green_stop_the_last_state_that_passed_is_handed_in_when_the_model_ends_red(project):
+    engine = played_on(project, surplus)
+    engine.report(asked=True)
+    edit(project, "c = wrong;", "c = ok;")
+    engine.report(asked=True)
+    edit(project, "a = good;", "a = worse;")
+    engine.report(asked=True)
+    think(engine)
+    assert "a = worse" in (project / "Assets/A.cs").read_text()
+    assert engine.finish_round(100)
+    text = (project / "Assets/A.cs").read_text()
+    assert "a = good" in text and "c = ok" in text
+
+
+def test_without_green_stop_a_combination_that_passes_is_told_and_not_written(project):
+    engine = played_on(project, lambda text: result(() if "c = wrong" not in text and "b = good" in text else FAIL))
+    engine.report(asked=True)
+    edit(project, "// one", "// 1")
+    engine.report(asked=True)
+    mine = (project / "Assets/A.cs").read_text()
+    think(engine)
+    engine.report(asked=False)
+    assert (project / "Assets/A.cs").read_text() == mine and not engine.over
+
+
+def test_without_green_stop_no_new_chat_starts_on_a_project_that_passes(project, monkeypatch, tmp_path_factory):
+    chat = [[change(project, "A"), change(project, "B")], [("run_tests", {})], [LOOK]]
+    engine, models, trajectory, _ = play(project, monkeypatch, closed, [chat], tmp_path_factory, revert=False, green_stop=False)
+    assert len(models) == 1 and len(models[0].seen) == 4 and trajectory["final_message"] == "done"
+    assert trajectory["fresh_attempt"]["records"][0]["failing"] == 0 and engine.record()["green_sec"] is not None
 
 
 def test_green_from_the_start_says_nothing(project):
@@ -449,7 +610,7 @@ def test_a_lost_run_is_not_a_result(project):
 def test_nothing_changed_since_the_last_run(project):
     engine = engine_for(project, closed)
     runs = len(engine.toolbox.runs)
-    assert "No change since the last test run: 7/8" in engine.report(asked=True)
+    assert "The files are the same as in the last test run, so the result is the same: 7/8" in engine.report(asked=True)
     assert len(engine.toolbox.runs) == runs
 
 
@@ -896,12 +1057,17 @@ def test_the_new_prompt_and_the_notebook_can_be_switched_off(project, monkeypatc
 # --- settings -------------------------------------------------------------------------------
 
 
-def test_off_by_default_and_the_config_differs_from_v7_only_under_unity(monkeypatch):
+def test_off_by_default_and_the_config_differs_from_v7_only_in_the_turn_limit_and_under_unity(monkeypatch):
     assert not UnityConfig().v8 and not UnityConfig.from_dict({}).v8
     v7, v8 = (load_config(REPO / "configs" / name) for name in ("v7-heldout.yaml", "v8-multi-place.yaml"))
-    assert v8.unity.v8 and v8.unity.v8_think_sec == 60 and not v8.unity.undo_refuted and not v8.unity.fresh_attempt
-    for name in ("seed", "max_steps", "max_total_time_sec", "max_context_tokens", "model", "unity_grading", "loop", "max_attempts"):
+    assert v8.unity.v8 and v8.unity.v8_think_sec == 0 and v8.unity.v8_off == ("revert", "green_stop") and not v8.unity.undo_refuted and not v8.unity.fresh_attempt
+    for name in ("seed", "max_steps", "max_total_time_sec", "unity_grading", "loop", "max_attempts"):
         assert getattr(v7, name) == getattr(v8, name), name
+    # 2026-12-26: a v8 turn is limited to 15,000 tokens; history and one turn fit the model's 131,072.
+    assert v8.model.max_tokens_per_turn == v8.model.extra_body["max_tokens"] == 15000
+    assert v8.max_context_tokens + v8.model.max_tokens_per_turn <= 131072
+    same = {"max_tokens_per_turn": 0, "extra_body": {**v8.model.extra_body, "max_tokens": 0}}
+    assert replace(v7.model, **{**same, "extra_body": {**v7.model.extra_body, "max_tokens": 0}}) == replace(v8.model, **same)
 
 
 def test_every_order_of_the_two_halves_costs_few_runs(project):
@@ -937,7 +1103,7 @@ def test_no_message_says_where_or_how_to_repair():
     one, two = hits({"cooldown": "0"}), Result((*hits({"cooldown": "1"}).failures, *OTHER), 8)
     said = [messages.returned(change), messages.returned(), messages.unchanged(one)]
     for kind, result_ in itertools.product(("better", "moved", "same", "worse", "broken"), (one, two)):
-        for more in ({}, {"undone": True}, {"undone": True, "ago": 3}, {"again": ((change, 2),)}, {"repeated": True, "again": ((change, 2),)}, {"repeated": True}, {"combined": True, "used": (change,), "left_out": (change,)}):
+        for more in ({}, {"stays": True}, {"undone": True}, {"undone": True, "ago": 3}, {"again": ((change, 2),)}, {"repeated": True, "again": ((change, 2),)}, {"repeated": True}, {"combined": True, "used": (change,), "left_out": (change,)}):
             said.append(messages.decision(Decision(kind, start, result_, change, **more), one, one, two))
     ledger = Ledger(start, one)
     ledger.settle({**start, "B": b"y\n"}, one)
@@ -992,7 +1158,7 @@ def last(model, turn):
 
 def test_a_turn_on_code_that_does_not_compile_says_so(project, monkeypatch, tmp_path_factory):
     chat = [[edit_call(project, "a = bad;", "a = bad; {")], [LOOK], [LOOK], [edit_call(project, "a = bad; {", "a = bad;")], [LOOK]]
-    _, models, _, _ = play(project, monkeypatch, braces, [chat], tmp_path_factory)
+    _, models, _, _ = play(project, monkeypatch, braces, [chat], tmp_path_factory, state_block=False)
     first = last(models[0], 2)
     assert "Compile errors (tests not run)" in first and first.endswith("Last edit (lines 3): `{` +1, `}` +0.")
     assert "[harness] Compile:" not in first  # the errors themselves are there
@@ -1107,3 +1273,144 @@ def test_a_call_is_sent_again_while_the_editor_is_away(monkeypatch):
     back[0] = 0.0
     count = len(sent)
     assert box._call("run_tests", {})["success"] is True and len(sent) == count + 1 and not box._away
+
+
+# --- an old_string that differs only in white space ---------------------------------------------
+
+SCRIPT = "class A\n{\n        public static bool Can(bool alive)\n        {\n            return alive;\n        }\n}\n"
+
+
+@pytest.mark.parametrize("indent", ["    ", "            "])  # as LFM3 wrote it: the first line starts in the middle
+def test_a_copy_that_starts_in_the_middle_of_a_line_is_matched(indent):
+    old = f"public static bool Can(bool alive)\n{indent}{{\n{indent}    return alive;\n{indent}}}"
+    new = old.replace("return alive;", f"if (!alive)\n{indent}        return false;\n{indent}    return true;")
+    exact, wanted, where = respaced(SCRIPT, old, new)
+    assert where == (3, 6) and SCRIPT.replace(exact, wanted) == SCRIPT.replace(
+        "            return alive;", "            if (!alive)\n                return false;\n            return true;"
+    )
+
+
+def test_spaces_for_tabs_are_written_as_tabs():
+    text = "{\n\t\t\tRun = 1;\n\t\t\tif ( x )\n\t\t\t{\n\t\t\t\tRun = 2;\n\t\t\t}\n}\n"
+    old = "Run = 1;\n            if ( x )\n            {\n                Run = 2;\n            }"
+    exact, wanted, _ = respaced(text, old, old.replace("Run = 2;", "Run = 3;\n                Stop ();"))
+    assert text.replace(exact, wanted) == text.replace("\t\t\t\tRun = 2;", "\t\t\t\tRun = 3;\n\t\t\t\tStop ();")
+
+
+def test_other_text_and_several_places_are_not_matched():
+    old = "public static bool Can(bool alive)\n  {\n    return alive;\n  }"
+    assert respaced(SCRIPT + SCRIPT, old, "x") is None
+    assert respaced(SCRIPT, old.replace("return alive", "return !alive"), "x") is None
+    assert respaced(SCRIPT, "return alive;", "x") is None  # there as it is
+
+
+def test_an_edit_with_other_spacing_is_carried_out_in_scripts_only(project, monkeypatch):
+    engine = engine_for(project, closed)
+    engine.toolbox.session.repo_path = str(project)
+    environment = V8Environment(Runtime(project, monkeypatch), engine=engine, instruction="x", edit_reindent=True, edit_feedback=True)
+    said = environment._edit("Edit", edit_call(project, "a = bad;\n      // one\n   // two", "a = good;\n      // one\n   // two")[1])
+    assert said.startswith("Edited ") and "matched lines 3-5 only with different indentation" in said
+    assert (project / "Assets/A.cs").read_bytes() == FILES["Assets/A.cs"].replace(b"a = bad", b"a = good")
+    (project / "Assets/P.prefab").write_text("p:\n  a: 1\n  b: 2\n")
+    said = environment._edit("Edit", edit_call(project, "p:\n   a: 1\n    b: 2", "p:\n   a: 1\n    b: 3", "Assets/P.prefab")[1])
+    assert "not found" in said and "b: 2" in (project / "Assets/P.prefab").read_text()
+
+
+# --- what the model is sent besides the answers of its tools --------------------------------------
+
+
+def call(name, identity="c1", **arguments):
+    return {"id": identity, "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
+
+
+def refused_chat(said, name="Edit", old="int a = 1;\nint b = 2;"):
+    return [
+        {"role": "user", "content": "fix"},
+        {"role": "assistant", "content": "", "reasoning_content": "I think", "tool_calls": [call(name, file_path="/app/Assets/A.cs", old_string=old, new_string="int a = 9;")]},
+        {"role": "tool", "tool_call_id": "c1", "content": said},
+    ]
+
+
+def test_a_refused_edit_is_sent_as_a_read_of_the_lines_it_printed():
+    said = "ValueError: old_string was not found\nThe most similar lines in the file are 7-8:\n7. int a = 0;\n8. int b = 2;\nFirst difference, line 7: `1` in old_string, `0` in the file."
+    chat = refused_chat(said)
+    before = json.dumps(chat)
+    sent, count = history.without_refused_edits(chat)
+    assert count == 1 and json.dumps(chat) == before  # the trajectory keeps what happened
+    made = sent[1]["tool_calls"][0]
+    assert made["id"] == "c1" and made["function"]["name"] == "Read" and sent[1]["reasoning_content"] == "I think"
+    assert json.loads(made["function"]["arguments"]) == {"file_path": "/app/Assets/A.cs", "offset": 7, "limit": 2}
+    assert sent[2]["content"].startswith("[harness] In place of your Edit of /app/Assets/A.cs, which was refused: its old_string (2 lines) is not in the file.\nThe most similar lines")
+    assert "8. int b = 2;" in sent[2]["content"] and "int a = 9" not in json.dumps(sent)
+    more = [*chat, {"role": "assistant", "content": "", "tool_calls": [call("Read", "c2", file_path="x")]}, {"role": "tool", "tool_call_id": "c2", "content": "1. x"}]
+    assert history.without_refused_edits(more)[0][:3] == sent  # the prompt cache stays good
+
+
+def test_a_refused_edit_without_similar_lines_and_other_answers():
+    sent, _ = history.without_refused_edits(refused_chat("ValueError: old_string was not found", name="str_replace", old="protocol: 2"))
+    assert json.loads(sent[1]["tool_calls"][0]["function"]["arguments"]) == {"file_path": "/app/Assets/A.cs"}
+    assert sent[2]["content"].endswith("its old_string (1 line) is not in the file. The file is not shown here.")
+    for other in ("Edited Assets/A.cs (1 replacement).\n3. old_string was not found", "ValueError: old_string matched 2 times"):
+        chat = refused_chat(other)
+        assert history.without_refused_edits(chat) == (chat, 0)
+
+
+def test_the_state_block_is_at_the_end_of_one_request_and_not_in_the_chat(project, monkeypatch, tmp_path_factory):
+    chat = [[LOOK], [change(project, "A")], [LOOK], [("run_tests", {})], [LOOK]]
+    engine, models, trajectory, _ = play(project, monkeypatch, closed, [chat], tmp_path_factory, revert=False, green_stop=False)
+    seen = models[0].seen
+    assert "[state]" not in json.dumps(seen[0]) + json.dumps(seen[1])  # nothing is changed yet
+    block = last(models[0], 3)
+    assert "[state] The project now, compared with the project as given:" in block
+    assert "- Changed: Assets/A.cs line 3: `a = bad;` -> `a = good;`" in block
+    for request in seen[2:]:
+        assert json.dumps(request).count("[state]") == 1 and "[state]" in request[-1]["content"]
+    assert "[state]" not in json.dumps(trajectory["messages"])
+    assert engine.record()["state_log"][0]["text"] in block
+
+
+def test_the_state_block_names_failing_tests_and_files_changed_after_they_were_read(project):
+    engine = engine_for(project, closed)
+    read = {"Assets/A.cs": engine.state()["Assets/A.cs"], "Assets/P.prefab": engine.state()["Assets/P.prefab"]}
+    assert engine.state_note(read, just_told=False) == ""
+    edit(project, *EDITS["A"])
+    note = engine.state_note(read, just_told=False)
+    assert "- Tests: not run on these files yet." in note and note.endswith("- Changed after you last read it: Assets/A.cs")
+    engine.report(asked=True)
+    edit(project, *EDITS["A"]) if "a = bad" in (project / "Assets/A.cs").read_text() else None  # it was set aside
+    note = engine.state_note(read, just_told=False)
+    assert "- Tests: 7/8 visible tests pass; failing: Spikes." in note
+    assert "Tests:" not in engine.state_note(read, just_told=True)
+    assert Engine(FakeToolbox(project, closed), state_block=False).state_note(read, just_told=False) == ""
+
+
+UNITY = {
+    "Assets/Scripts/Enemy.cs": "using UnityEngine;\npublic class Enemy : MonoBehaviour\n{\n    public float speed = 2f;\n    public int attack = 5;\n    public GameObject target;\n}\n",
+    "Assets/Scripts/Enemy.cs.meta": "guid: 0123456789abcdef0123456789abcdef\n",
+    "Assets/Scripts/Plain.cs": "public static class Plain\n{\n    public static int One() { return 1; }\n}\n",
+    "Assets/Prefabs/Enemy.prefab": "%YAML 1.1\n--- !u!1 &100\nGameObject:\n  m_Component:\n  - component: {fileID: 200}\n  m_Name: Enemy\n--- !u!114 &200\nMonoBehaviour:\n  m_GameObject: {fileID: 100}\n  m_Script: {fileID: 11500000, guid: 0123456789abcdef0123456789abcdef, type: 3}\n  speed: 2\n  attack: 0\n  target: {fileID: 0}\n",
+}
+
+
+def test_the_values_saved_for_a_script_are_told_with_their_places(tmp_path):
+    for rel, text in UNITY.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    graph = CodeAssetGraph(tmp_path)
+    assert saved_values.note(graph, "Assets/Scripts/Enemy.cs") == (
+        f"{saved_values.HEADER}\n- Assets/Prefabs/Enemy.prefab 'Enemy' (Enemy): speed = 2 [line 11]; attack = 0 (script: 5) [line 12]"
+    )
+    assert saved_values.note(graph, "Assets/Scripts/Plain.cs") == ""
+
+
+def test_the_new_texts_give_no_advice_and_can_be_switched_off(project, monkeypatch, tmp_path_factory):
+    start = {"A.cs": b"a\nb\n"}
+    note = history.state(diff(start, {"A.cs": b"a\nc\n"}), "7/8 visible tests pass", ["T"] * 9, ["A.cs", "B.cs"])
+    assert "and 3 more" in note
+    sent, _ = history.without_refused_edits(refused_chat("ValueError: old_string was not found"))
+    for text in (note, sent[2]["content"], saved_values.HEADER):
+        assert not ADVICE.search(text), text
+    wrong = edit_call(project, "a = baad;", "a = good;")
+    options = {"state_block": False, "short_refusals": False, "saved_values": False}
+    _, models, _, _ = play(project, monkeypatch, closed, [[[change(project, "A")], [wrong], [LOOK]]], tmp_path_factory, revert=False, **options)
+    assert "[state]" not in json.dumps(models[0].seen) and "a = baad;" in json.dumps(models[0].seen[2])

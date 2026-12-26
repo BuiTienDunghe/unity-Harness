@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 MAX_FACTS = 3
 MAX_LOGS = 3  # failing tests whose log is shown
 MAX_LOGGED = 12  # values per test
+MAX_OUTPUT = 40  # last lines a test printed; what is left out is said
 # Findings that compare code with other code: 0 of 9 were right on the v7 exam logs.
 _GUESSES = frozenset({"code_peers"})
 _EMPTY = re.compile(r"(\w+) is \{fileID: 0\} \(empty\) on (\w+) of '[^']*' in (\S+?):(\d+)")
@@ -33,6 +34,8 @@ class Measured:
     mode: str
     items: tuple[dict[str, Any], ...] = field(default=(), compare=False)
     seconds: float = 0.0
+    # How often each line of the scripts ran in the failing tests of this run (line_notes.Method).
+    methods: tuple[Any, ...] = field(default=(), compare=False)
 
 
 RECONNECT_SEC = 120.0  # the Editor drops its connection while it loads changed scripts
@@ -142,7 +145,10 @@ class V8Toolbox(UnityToolbox):
         )
         if not result.failures and self._compile_errors():
             return None  # errors that came during the run: it used old assemblies
-        return Measured(result, mode, tuple(items), time.monotonic() - begun)
+        ran: tuple[Any, ...] = ()
+        if self._full_run and self.line_notes is not None and result.failures:
+            ran = tuple(method for methods in self.line_notes.by_file.values() for method in methods)
+        return Measured(result, mode, tuple(items), time.monotonic() - begun, ran)
 
     def _start(self, mode: str, request: dict[str, Any]) -> str | None:
         for _ in range(tb._PROBE_START_TRIES):
@@ -179,6 +185,8 @@ class V8Toolbox(UnityToolbox):
 
     # --- what a failing run says -------------------------------------------------------
 
+    full_report = True  # everything the tests give; False: at most MAX_LOGS logs, no output, no functions
+
     def failing(self, measured: Measured, first: str | None = None) -> str:
         """The failing tests: what each expects and what happened; `first` on top."""
         examples = []
@@ -201,6 +209,8 @@ class V8Toolbox(UnityToolbox):
         text, _ = render_test_feedback(
             condition="F2", mode=measured.mode, total=total, passed=total - failed, failed=failed, counterexamples=examples
         )
+        if getattr(self, "full_report", True):
+            return self._localize("\n".join([text, *test_details(ordered, measured.methods)]))
         # What the tests themselves logged about the game when they failed.
         seen = set()
         for item in ordered:
@@ -259,6 +269,51 @@ class V8Toolbox(UnityToolbox):
             out.append(self._localize(text))
             self.checks[finding.kind] = self.checks.get(finding.kind, 0) + 1
         return out
+
+
+def test_details(items: list[dict[str, Any]], methods: tuple[Any, ...]) -> list[str]:
+    """What else the failing tests gave: the values they logged, the functions they name and how often
+    those ran, the whole message and stack of an exception, and what was printed."""
+    logs: dict[tuple[tuple[str, str], ...], list[str]] = {}
+    named: dict[tuple[str, ...], list[str]] = {}
+    rest: list[str] = []
+    for item in items:
+        name = short(str(item.get("fullName") or item.get("name") or "?"))
+        message, stack = str(item.get("message") or ""), str(item.get("stackTrace") or "")
+        found = parse_counterexample(test_name=name, message=message, stack_trace=stack, project_frame="")
+        state = logged(message)
+        if state:
+            logs.setdefault(state, []).append(name)
+        if found.rules:
+            named.setdefault(found.rules, []).append(name)
+        if found.is_exception:
+            whole = " ".join(message.split())
+            if len(whole) > len(found.raw_message):
+                rest.append(f"Whole message of {name}: {whole}")
+            frames = [" ".join(line.split()) for line in stack.splitlines() if "Assets/" in line.replace("\\", "/")]
+            if len(frames) > 1:
+                rest += [f"Stack of {name}, project code:", *(f"  {frame}" for frame in frames)]
+        printed = [line for line in str(item.get("output") or "").splitlines() if line.strip()]
+        if printed:
+            left = len(printed) - MAX_OUTPUT
+            rest.append(f"Printed during {name}{f' (last {MAX_OUTPUT} lines, {left} before them)' if left > 0 else ''}:")
+            rest += [f"  {line}" for line in printed[-MAX_OUTPUT:]]
+    out = [f"Logged when {', '.join(names)} failed: " + ", ".join(f"{k} = {v}" for k, v in state) for state, names in logs.items()]
+    by_name = {method.name: method for method in methods}
+    for rules, names in named.items():
+        out.append(f"Functions named by {', '.join(names)}: " + "; ".join(function_runs(rule, by_name.get(rule)) for rule in rules) + ".")
+    return out + rest
+
+
+def times(count: int) -> str:
+    return f"{count} time{'' if count == 1 else 's'}"
+
+
+def function_runs(name: str, method: Any | None) -> str:
+    """"HealthModel.TakeDamage (Assets/Scripts/Core/HealthModel.cs:23) ran 0 times in the failing tests"."""
+    if method is None:
+        return name
+    return f"{name} ({method.file}:{method.first}) ran {times(method.calls)} in the failing tests"
 
 
 def short(name: str) -> str:

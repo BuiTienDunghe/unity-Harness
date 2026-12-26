@@ -19,11 +19,12 @@ from frognano.harness.leaf_unity.v8.ledger import (
     Decision,
     Ledger,
     Result,
+    Trial,
     Tried,
     log_changes,
 )
-from frognano.harness.leaf_unity.v8.patches import Patch, by_file, describe, in_words, places
-from frognano.harness.leaf_unity.v8.toolbox import short
+from frognano.harness.leaf_unity.v8.patches import Patch, by_file, changes, describe, in_words, places
+from frognano.harness.leaf_unity.v8.toolbox import short, times
 
 GREEN = "Every visible test passes. The harness has kept this version of the project and ended the task."
 
@@ -57,6 +58,21 @@ About the harness:
 - "Reverted" does not mean your edit is wrong. The harness keeps it and tries it again with your next edits.
 
 Never change files under Assets/Tests."""
+
+_REVERTS = '- "Reverted" does not mean your edit is wrong. The harness keeps it and tries it again with your next edits.'
+_STAYS = "- Your edits stay in the files, also when no more tests pass. To take an edit out, edit the file again."
+_BEST = "It always keeps the best version of the project, so you can try a change without risk."
+_BEST_STAYS = "It keeps a copy of the best version of the project; your edits stay in the files."
+
+
+def system(revert: bool) -> str:
+    return SYSTEM if revert else SYSTEM.replace(_REVERTS, _STAYS)
+
+
+def task(short_form: bool, revert: bool) -> str:
+    text = TASK_SHORT if short_form else TASK
+    return text if revert else text.replace(_BEST, _BEST_STAYS)
+
 
 # The first message when SYSTEM has told the rest.
 TASK_SHORT = """{report}
@@ -108,7 +124,13 @@ def decision(done: Decision, before: Result, first: Result, tested: Result | Non
         return f"[harness] With {mine}, {when}: {now}. Change kept."
     known = "".join(f"The same change to {describe(p)} was tested {ago(n)}. " for p, n in done.again)
     if done.kind == MOVED:
-        return f"[harness] With {mine}: {now} (unchanged). Logged values: {effect(before, done.result)}. {known}Change kept."
+        return f"[harness] {tested_as_before(done.change, done.result)} Logged values: {effect(before, done.result)}. {known}Change kept."
+    if done.stays:
+        if done.kind == SAME:
+            seen = "" if done.result.green else "No logged value changed. "
+            return f"[harness] {tested_as_before(done.change, done.result)} {seen}{known}The change is still in the files."
+        seen = f"Difference: {differences(before, done.result) or 'other tests fail'}."
+        return f"[harness] With {mine}: {now} (before: {count(before)}). {seen} {known}The change is still in the files."
     with_it = tested or done.result
     seen = "no test result or logged value changed" if done.kind == SAME else differences(done.result, with_it)
     text = f"[harness] With {mine}: {count(with_it)}. Without it: {now}. "
@@ -116,6 +138,42 @@ def decision(done: Decision, before: Result, first: Result, tested: Result | Non
     text += f"{known}Change reverted, queued for a retest with later edits."
     shown = places(done.change)
     return f"{text}\n[harness] {shown}" if shown else text
+
+
+def tested_as_before(patch: Patch, result: Result) -> str:
+    """The run saw the change, and the same tests fail. "6/8 visible tests pass (unchanged)" was read as
+    "the harness did not see my change" (LFM3, mp-dev-03, 2026-12-26)."""
+    done = "compiled and tested" if any(rel.endswith(".cs") for rel in patch.paths) else "tested"
+    failed = len(result.failures)
+    same = f"the same {failed} test{'s fail' if failed > 1 else ' fails'} as before it" if failed else "as before it"
+    return f"Your change to {describe(patch)} was {done}: {count(result)}, {same}."
+
+
+def changed_lines(change: Patch, methods: tuple[Any, ...], most: int = 8) -> str:
+    """How often the lines the agent wrote ran in the failing tests; "" when none of them is code that runs."""
+    hits: dict[str, dict[int, int]] = {}
+    for method in methods:
+        lines = hits.setdefault(method.file, {})
+        for line, count in method.hits.items():
+            lines[line] = max(lines.get(line, 0), count)
+    rows = []
+    for rel, before, after in change.files:
+        known = hits.get(rel)
+        if not known or before is None or after is None:
+            continue
+        wrote = [n for _, _, j1, j2 in changes(before.splitlines(), after.splitlines()) for n in range(j1 + 1, j2 + 1) if n in known]
+        rows += [f"{rel}:{n} ran {times(known[n])}" for n in wrote]
+    if not rows:
+        return ""
+    more = f"; {len(rows) - most} more lines" if len(rows) > most else ""
+    return f"[harness] Changed lines in the failing tests: {'; '.join(rows[:most])}{more}."
+
+
+def also_tested(trial: Trial, result: Result) -> str:
+    """A combination that did better than the files as they are, and was not written to them."""
+    what = [f"without the change to {describe(p)}" for p in (*trial.left_out, *trial.dropped)]
+    what += [f"with the earlier change to {describe(p)}" for p in trial.used]
+    return f"[harness] Also tested: the same files {' and '.join(what)}: {count(result)}. The files were not changed."
 
 
 def differences(without: Result, with_it: Result) -> str:
@@ -157,7 +215,7 @@ def braces(edit: ScriptEdit) -> str:
 
 
 def unchanged(result: Result) -> str:
-    return f"[harness] No change since the last test run: {count(result)}."
+    return f"[harness] The files are the same as in the last test run, so the result is the same: {count(result)}."
 
 
 def outcome(tried: Tried) -> str:

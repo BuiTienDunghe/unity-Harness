@@ -30,7 +30,7 @@ def instruction(engine: Engine, bug_report: str, repo_path: str) -> str:
     """The first message of a round: the bug report, the tools, and what is measured now."""
     ledger = engine.ledger
     assert ledger is not None
-    task = messages.TASK_SHORT if engine.system_prompt else messages.TASK
+    task = messages.task(engine.system_prompt, engine.revert)
     rows = [task.format(report=bug_report.strip(), repo=repo_path), ""]
     kept = diff(ledger.origin, ledger.base)
     if engine.notebook:

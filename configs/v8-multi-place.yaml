@@ -1,9 +1,11 @@
-# v8 arm (2026-12-26, docs/harness-v8-plan.md section 0). Same model settings, seed, steps, time limit and
-# grading as configs/v7-heldout.yaml. What differs is only under `unity`:
+# v8 arm (2026-12-26, docs/harness-v8-plan.md section 0). Same seed, steps, time limit and grading as
+# configs/v7-heldout.yaml. What differs is the token limit of a turn (v7: 8192) and, under `unity`:
 #   v8: true            four tools (Read, Search, Edit, run_tests); tests run while the model thinks; a change that
 #                       shows no effect is set aside and tried together with later ones; the best state is kept; the
-#                       task ends when every visible test passes; further rounds start in the same Editor
-#   v8_think_sec: 60    LFM3 only: a turn that has thought 60 s is asked to act (Qwen lost points with such a limit)
+#                       task ends when the model stops with every visible test passing; further rounds start in the same Editor
+#   v8_think_sec: 0     no time limit on thinking: 60 s was about 3,400 tokens on the PC and another number on any
+#                       other GPU, and it cut 19 of 50 turns in one mp-dev-03 chat (2026-12-26). A turn is limited to
+#                       15,000 tokens instead (max_tokens_per_turn, max_tokens); a cut turn is still asked to act.
 # Off, because v8 replaces them or because they told guesses: F4's list of likely places and the code-peer findings
 # (v8 never shows them), audit_cards, undo_refuted, undo_harmful, fresh_attempt, attempt_notes, pass_note,
 # new_failure_note, idle_note, test_reminder, fixation_note, compensation_note, console_frames.
@@ -36,7 +38,7 @@ max_workers: 1
 max_workers_per_seed: null
 max_attempts: 2
 max_steps: 50
-max_context_tokens: 122880
+max_context_tokens: 116000  # 131072 (num_ctx) minus the 15000 of one turn
 max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
 resume: true
 resume_retry_error_contains: null
@@ -50,7 +52,10 @@ unity:
   library_seed: ${FROGNANO_UNITY_WORKSPACES:-C:\Users\dungbt06\uw}/s/_seed-{project}
   open_scene: Assets/Scenes/Play.unity
   v8: true
-  v8_think_sec: ${FROGNANO_V8_THINK_SEC:-60}
+  v8_think_sec: ${FROGNANO_V8_THINK_SEC:-0}
+  # 2026-12-26. revert: a change that does not help stays in the files; it was taken out before, and LFM3 made it again.
+  # green_stop: the task goes on when every visible test passes, until the model stops by itself (or steps or time run out).
+  v8_off: [revert, green_stop]
   v8_rounds: 8
   start_timeout_sec: 900
   tool_timeout_sec: 120
@@ -78,8 +83,8 @@ unity:
   strict_checks: true
   # v6
   anomaly_peer_filter: true
-  green_minimality: true  # v61: tests re-run with changed files put back; unneeded edits are found
-  green_minimality_revert: true  # v61: the unneeded files stay restored to their original text
+  green_minimality: false  # off 2026-12-26: only the model takes its edits out
+  green_minimality_revert: false
   repeat_cut: 3  # v7: one call, one result, three times in a row ends the attempt
   special_values: true  # v7 step 3: where the code has a case of its own for a -1 or 0 in an asset
   line_runs: true  # v7 step 3: which lines of the scripts ran in the failing tests
@@ -115,12 +120,12 @@ model:
   thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
   repeat_abort_as_cut: true
   temperature: 0.6
-  max_tokens_per_turn: 8192
+  max_tokens_per_turn: 15000  # thinking and action of one turn; same limit on every machine
   timeout_sec: 1800
   max_retries: 2
   parallel_tool_calls: true
   extra_body:
-    max_tokens: 8192
+    max_tokens: 15000
     top_p: 0.95
     top_k: 20
     min_p: 0.0

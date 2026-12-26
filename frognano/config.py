@@ -477,8 +477,11 @@ class UnityConfig:
     # background, changes set aside and combined, the best state kept, stop at green, and further
     # rounds in the same Editor. Replaces undo_refuted, undo_harmful and fresh_attempt.
     v8: bool = False
-    # Parts of v8 to leave out, to measure one at a time: "aside", "background", "compile",
-    # "green_stop", "rounds".
+    # Parts of v8 to leave out, to measure one at a time: "aside", "revert" (a change that does not help
+    # is taken out of the files), "background", "compile", "green_stop", "rounds",
+    # "full_report" (everything the failing tests give, and how often the changed lines ran),
+    # "state_block" (changes, tests and outdated Reads at the end of each request), "short_refusals"
+    # (a refused Edit is described in the chat that is sent), "saved_values" (with a Read of a script).
     v8_off: tuple[str, ...] = ()
     # v8: a turn that has thought this long is asked to act (0: no limit; needs a loop arm that commits).
     v8_think_sec: int = 0

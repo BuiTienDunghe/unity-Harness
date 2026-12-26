@@ -14,10 +14,11 @@ from frognano.harness.leaf_unity.environment import (
     _read_text,
     under_tests,
 )
-from frognano.harness.leaf_unity.v8 import copied, edits, messages, toolset
+from frognano.harness.leaf_unity.v8 import copied, edits, history, messages, saved_values, toolset
 from frognano.harness.leaf_unity.v8.engine import Engine
 from frognano.harness.leaf_unity.v8.ledger import digest
 from frognano.harness.leaf_unity.v8.patches import diff
+from frognano.harness.leaf_unity.v8.spacing import respaced
 
 logger = logging.getLogger(__name__)
 _DONE = ("Edited ", "Wrote ")
@@ -26,34 +27,44 @@ _DONE = ("Edited ", "Wrote ")
 class V8Environment(ExtendedLeafEnvironment):
     def __init__(self, runtime: Any, *, engine: Engine, **kwargs: Any) -> None:
         self.engine = engine
-        self.system_prompt = messages.SYSTEM if engine.system_prompt else None
+        self.system_prompt = messages.system(engine.revert) if engine.system_prompt else None
         self._calls_left = 0
         self._scripts_touched = self._refused = False
         self._turn_state = digest(engine.state())
         self.understood: dict[str, int] = {}
+        self._read: dict[str, bytes | None] = {}  # files the model has read, as they were then
+        self._saved_told: set[str] = set()
+        self.state_note = ""  # for the request that comes next
         super().__init__(runtime, toolbox=engine.toolbox, **kwargs)
 
     # --- turns, called by the chat client ------------------------------------------------
 
-    def turn_starts(self, history: list[dict[str, Any]]) -> None:
+    def turn_starts(self, chat: list[dict[str, Any]]) -> None:
         """The model is about to think. After a turn without an edit, a result that is there is
         told: it is added to the last tool result, before the model sees it."""
         self.engine.wait(whole=False)  # a combination may still be on disk
-        self.engine.at_step(1 + sum(m.get("role") == "assistant" for m in history))
+        self.engine.at_step(1 + sum(m.get("role") == "assistant" for m in chat))
         now = digest(self.engine.state())
         edited, self._turn_state = now != self._turn_state, now
-        if not edited and history and history[-1].get("role") == "tool" and not self.engine.over:
+        if not edited and chat and chat[-1].get("role") == "tool" and not self.engine.over:
             try:
                 note = self.engine.report(asked=False)
             except Exception:  # noqa: BLE001 - the model goes on without it
                 logger.warning("v8: report failed", exc_info=True)
                 note = ""
             if note:
-                history[-1]["content"] = (
-                    f"{str(history[-1].get('content') or '').rstrip()}\n\n"
+                chat[-1]["content"] = (
+                    f"{str(chat[-1].get('content') or '').rstrip()}\n\n"
                     f"[harness] Test run after your last edit:\n{note}"
                 )
                 self._turn_state = digest(self.engine.state())
+        try:
+            last = str(chat[-1].get("content") or "") if chat else ""
+            told = "visible tests pass" in last or "Compile errors (tests not run)" in last
+            self.state_note = self.engine.state_note(self._read, just_told=told)
+        except Exception:  # noqa: BLE001 - the model goes on without it
+            logger.warning("v8: no state block", exc_info=True)
+            self.state_note = ""
         self.engine.think_start()
 
     def turn_ends(self, calls: int) -> None:
@@ -100,7 +111,27 @@ class V8Environment(ExtendedLeafEnvironment):
                 return f"{type(exc).__name__}: {exc}"
         if tool == "Changes":
             return self._changes()
-        return messages.technical(super()._execute_unity(tool, args))
+        observation = messages.technical(super()._execute_unity(tool, args))
+        return self._after_read(args, observation) if tool == toolset.READ else observation
+
+    def _after_read(self, args: dict[str, Any], observation: str) -> str:
+        """Remember which version was read; for a script, add the values saved for its fields."""
+        host = self._host_file(args)
+        if host is None:
+            return observation
+        try:
+            rel = host.resolve().relative_to(self.engine.project.resolve()).as_posix()
+            self._read[rel] = self.engine.state().get(rel)
+            graph = self._graph() if self.engine.saved_values and rel.endswith(".cs") else None
+            note = saved_values.note(graph, rel) if graph is not None else ""
+        except Exception:  # noqa: BLE001 - the file is shown without it
+            logger.warning("v8: no saved values", exc_info=True)
+            return observation
+        if not note or note in self._saved_told:
+            return observation
+        self._saved_told.add(note)
+        self.engine.stats["saved_value_notes"] += 1
+        return f"{observation.rstrip()}\n\n{note}"
 
     def _edit(self, tool: str, args: dict[str, Any]) -> str:
         path = str(args.get("file_path") or "")
@@ -133,6 +164,20 @@ class V8Environment(ExtendedLeafEnvironment):
                     where = ""
                 observation = f"{observation.rstrip()}\n{where}" if where else observation
         return observation
+
+    def _reindent(self, name: str, arguments: Any) -> tuple[str, str, tuple[int, int]] | None:
+        found = super()._reindent(name, arguments)
+        if found is not None or not self.edit_reindent or name != "Edit" or not isinstance(arguments, dict):
+            return found
+        host = self._host_file(arguments)
+        text = _read_text(host)
+        if host is None or text is None or host.suffix.lower() != ".cs":
+            return None
+        try:
+            return respaced(text, str(arguments.get("old_string") or ""), str(arguments.get("new_string") or ""))
+        except Exception:  # noqa: BLE001 - the Edit is refused as before
+            logger.warning("v8: spacing not matched", exc_info=True)
+            return None
 
     def _remember(self, args: dict[str, Any], before: str) -> None:
         host = self._host_file(args)
@@ -194,6 +239,12 @@ class V8ChatClient(ExtendedChatClient):
         self.environment = environment
         if hasattr(inner, "stop_when"):
             inner.stop_when = lambda: environment.engine.over
+
+    def _sent(self, messages_: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        engine = self.environment.engine
+        if engine.short_refusals:
+            messages_, engine.stats["refusals_shortened"] = history.without_refused_edits(messages_)
+        return history.with_state(messages_, self.environment.state_note)
 
     def complete(self, messages_: list[dict[str, Any]], *, tools: list[dict[str, Any]]) -> Any:
         from frognano.harness.leaf.ollama_client import StoppedByHarness

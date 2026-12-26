@@ -149,6 +149,7 @@ class Decision:
     left_out: tuple[Patch, ...] = ()  # earlier changes the combination does without
     combined: bool = False
     repeated: bool = False
+    stays: bool = False  # it did not help, and stays in the files (Ledger.revert is off)
     # The files are again those of an earlier test run, so many steps ago (None: the start of the chat).
     undone: bool = False
     ago: int | None = None
@@ -176,8 +177,12 @@ class Ledger:
     aside: list[Patch] = field(default_factory=list)
     moved: list[Patch] = field(default_factory=list)  # in `base`, not in `best`: kept, not proven
     drop_files: bool = True  # try the best state without each changed file
+    revert: bool = True  # a change that shows nothing, or makes it worse, leaves the files; False: it stays in them
     # Those of `moved` that showed nothing and are kept only because they were made twice.
     unproven: list[Patch] = field(default_factory=list)
+    # `revert` off: changes that did not help and stayed in the files. A later repair can carry them into
+    # `best`, so the project is also tested without them.
+    stayed: list[Patch] = field(default_factory=list)
     broken: int = 0
     tried: list[Tried] = field(default_factory=list)
     stats: dict[str, int] = field(default_factory=dict)
@@ -251,6 +256,10 @@ class Ledger:
             plans += [(state, (back,), (), (), (patch,)) for patch, back in backs]
             if newest:
                 plans += [(state, (back, *reversed(newest)), tuple(newest), (), (patch,)) for patch, back in backs]
+        stayed = [p for p in reversed(self.stayed) if apply(state, p) == dict(state)]
+        plans += [(state, (_undo(p),), (), (p,), ()) for p in stayed]
+        if len(stayed) > 1:
+            plans.append((state, tuple(_undo(p) for p in stayed), (), tuple(stayed), ()))
         for skipped in self.moved:
             rest = tuple(p for p in self.moved if p is not skipped)
             plans.append((self.best, (*rest, *mine), (), (skipped,), ()))
@@ -341,6 +350,13 @@ class Ledger:
             self._move(state, result)
             self.moved += by_file(change)
             return Decision(MOVED, state, result, change, again=again)
+        if not self.revert:
+            self.count("stays")
+            self.stayed += [p for p in by_file(change) if p not in self.stayed]
+            self._move(state, result)
+            self.moved += by_file(change)
+            self.unproven += by_file(change)
+            return Decision(kind, state, result, change, stays=True, again=again)
         key = digest({rel: after or b"" for rel, _, after in change.files})
         if key in self._seen_aside:
             self.count("kept_again")

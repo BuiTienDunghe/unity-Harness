@@ -966,6 +966,8 @@ def _commit_record(
         "reason": early_abort or "max_tokens_per_turn",
         "budget_chars": getattr(plan, "budget_chars", None),
         "reasoning_chars": len(_reasoning_text(stopped)),
+        # The whole text: the cut answer never enters the history, so this is its only copy.
+        "reasoning": _reasoning_text(stopped),
         "commit_tool_calls": len(getattr(message, "tool_calls", None) or []),
         "commit_content_chars": len(str(getattr(message, "content", None) or "")),
         "commit_cut": bool(choices) and _is_length_finish(choices[0]),
@@ -1079,8 +1081,7 @@ def _cutoff_record(
     turn: int, cut: Any, retry: Any, *, early_abort: str | None = None
 ) -> dict[str, Any]:
     """What a thinking cut-off cost and what asking again gave."""
-    message = cut.choices[0].message
-    reasoning = getattr(message, "reasoning_content", None) or ""
+    reasoning = _reasoning_text(cut)
     retry_choices = getattr(retry, "choices", None) or []
     retry_message = (
         getattr(retry_choices[0], "message", None) if retry_choices else None
@@ -1090,7 +1091,8 @@ def _cutoff_record(
         "completion_tokens": getattr(
             getattr(cut, "usage", None), "completion_tokens", None
         ),
-        "reasoning_chars": len(str(reasoning)),
+        "reasoning_chars": len(reasoning),
+        "reasoning": reasoning,
         "retry_tool_calls": len(getattr(retry_message, "tool_calls", None) or []),
         "retry_content_chars": len(str(getattr(retry_message, "content", None) or "")),
         "retry_cut": bool(retry_choices) and _is_length_finish(retry_choices[0]),

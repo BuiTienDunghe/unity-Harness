@@ -8,7 +8,8 @@ Editor, and only while the model is thinking (`think_start` .. `think_end`):
 
 What the worker finds is only stored. The model's thread decides (`report`): when the model
 asks for the tests, or has gone one turn without an edit. Two things do not wait: a better
-state is kept at once, and when every visible test passes the task is over.
+state is kept at once, and when every visible test passes the task is over (`green_stop`; off: the
+model goes on until it stops by itself, and its last state that passes every test is handed in).
 
 Files: during a plain run the worker reads the files once, at the start (`_importing`); after
 that the model may edit. During a combination the files on disk are not the model's
@@ -25,11 +26,11 @@ from pathlib import Path
 from typing import Any
 
 from frognano.harness.leaf_unity.green_minimality import MAX_FILE_BYTES, GreenMinimality
-from frognano.harness.leaf_unity.v8 import compile_help, messages
+from frognano.harness.leaf_unity.v8 import compile_help, history, messages
 from frognano.harness.leaf_unity.v8.edits import ScriptEdit
 from frognano.harness.leaf_unity.v8.ledger import BROKEN, Decision, Ledger, Result, Trial, digest
 from frognano.harness.leaf_unity.v8.patches import diff
-from frognano.harness.leaf_unity.v8.toolbox import Measured, V8Toolbox
+from frognano.harness.leaf_unity.v8.toolbox import Measured, V8Toolbox, short
 
 logger = logging.getLogger(__name__)
 
@@ -42,15 +43,28 @@ class Engine:
         toolbox: V8Toolbox,
         *,
         aside: bool = True,
+        revert: bool = True,
         background: bool = True,
         compile_check: bool = True,
         green_stop: bool = True,
         drop_files: bool = True,
         notebook: bool = True,
         system_prompt: bool = True,
+        full_report: bool = True,
+        state_block: bool = True,
+        short_refusals: bool = True,
+        saved_values: bool = True,
     ) -> None:
         self.toolbox = toolbox
+        self.full_report = toolbox.full_report = bool(full_report)
+        # What the model is sent besides the answers of its tools (history.py, saved_values.py).
+        self.state_block, self.short_refusals, self.saved_values = bool(state_block), bool(short_refusals), bool(saved_values)
+        self.state_log: list[dict[str, Any]] = []  # the blocks sent: the trajectory has only the chat itself
         self.aside_on, self.background = bool(aside), bool(background)
+        # Off: within a chat only the model changes the files. A combination that does better without
+        # passing every test is told, not written; the next chat may start from it.
+        self.revert = bool(revert)
+        self._spare: tuple[dict[str, bytes], Trial, Measured] | None = None
         self.compile_check, self.green_stop = bool(compile_check), bool(green_stop)
         self.drop_files = bool(drop_files)
         self.notebook, self.system_prompt = bool(notebook), bool(system_prompt)
@@ -63,6 +77,7 @@ class Engine:
         self.started = time.monotonic()
         self.green: dict[str, bytes] | None = None  # the state in which every visible test passed
         self.green_sec: float | None = None
+        self.last_green: dict[str, bytes] | None = None  # the model's last state that passed every visible test
         self.told = Result()  # the last result the model was told
         self._told_facts: set[str] = set()
         self._target: str | None = None
@@ -85,6 +100,7 @@ class Engine:
         self.stats: dict[str, Any] = {
             "runs": 0, "run_sec": 0.0, "asked": 0, "trials": 0, "trial_sec": 0.0, "combined": 0,
             "compile_checks": 0, "compile_errors": 0, "waited_sec": 0.0, "lost_runs": 0, "errors": 0,
+            "refusals_shortened": 0, "saved_value_notes": 0,
         }
 
     # --- files -------------------------------------------------------------------------
@@ -148,6 +164,9 @@ class Engine:
         key = digest(state)
         known = self._measured.get(key)
         if known is not None:
+            if known.result.green:  # it may have been a combination until now
+                with self._lock:
+                    self._passed(state)
             return known
         found = self._run(state, started=started)
         with self._lock:
@@ -160,7 +179,7 @@ class Engine:
                 if self.ledger is not None:
                     self.ledger.accept(state, found.result)
                     if found.result.green:
-                        self._over(state)
+                        self._passed(state)
         return found
 
     def _compiled(self, state: dict[str, bytes], errors: tuple[str, ...]) -> None:
@@ -176,10 +195,20 @@ class Engine:
         if self.ledger is not None:
             self.ledger.step = step
 
+    def _passed(self, state: dict[str, bytes]) -> None:
+        """Every visible test passes, and did not with the project as given."""
+        if self.first is not None and self.first.result.green:
+            return
+        self.last_green = dict(state)
+        if self.green_sec is None:
+            self.green_sec = round(time.monotonic() - self.started, 1)
+        self._over(state)
+
     def _over(self, state: dict[str, bytes]) -> None:
         if self.green is None and self.green_stop:
             self.green = dict(state)
-            self.green_sec = round(time.monotonic() - self.started, 1)
+            if self.green_sec is None:
+                self.green_sec = round(time.monotonic() - self.started, 1)
 
     @property
     def over(self) -> bool:
@@ -202,7 +231,7 @@ class Engine:
             raise RuntimeError("the visible tests could not be run on the project as given")
         result = found.result
         self._good = state
-        self.ledger = Ledger(state, result, drop_files=self.drop_files)
+        self.ledger = Ledger(state, result, drop_files=self.drop_files, revert=self.revert)
         self.told = result
         self._measured[digest(state)] = found
         # A project whose visible tests all pass from the start: green says nothing.
@@ -260,8 +289,8 @@ class Engine:
         if key not in self._measured:
             return state, None
         found = self._measured[key]
-        if found is None or not self.aside_on or key in self._wins:
-            return None
+        if found is None or not self.aside_on or key in self._wins or self.ledger.base_result.green:
+            return None  # nothing can do better than a state that passes every test
         if self._trials is None or self._trials[0] != key:
             self._trials = (key, self.ledger.trials(state, found.result, {*self._measured, *self._tried}))
         trial = next(self._trials[1], None)
@@ -387,6 +416,29 @@ class Engine:
         errors = self._errors.get(self._scripts(self.state()))
         return messages.compile_state(errors, self._broken_by, self.step) if errors else ""
 
+    def state_note(self, read: dict[str, bytes | None], *, just_told: bool) -> str:
+        """The block at the end of the next request. `read`: the files the model has read, as they were
+        then; `just_told`: the last tool result already gives the tests. Call it before `think_start`:
+        during a combination the files are not the model's."""
+        if not self.state_block or self.ledger is None or self.over:
+            return ""
+        state = self.state()
+        tests, failing = "", []
+        if not just_told:
+            with self._lock:
+                found = self._measured.get(digest(state))
+            if found is not None and found.result.compiles:
+                tests, failing = messages.count(found.result), [short(name) for name, _ in found.result.failures]
+            elif found is not None or self._errors.get(self._scripts(state)):
+                tests = "the project does not compile"
+            else:
+                tests = "not run on these files yet"
+        outdated = [rel for rel, seen in read.items() if state.get(rel) != seen]
+        note = history.state(diff(self.ledger.origin, state), tests, failing, outdated)
+        if note:
+            self.state_log.append({"step": self.step, "text": note})
+        return note
+
     def explain(self, result: Result) -> str:
         scripts = {
             rel: data.decode("utf-8", "replace").replace("\r\n", "\n")
@@ -423,6 +475,8 @@ class Engine:
                 if self._trying or self._news != key:
                     return ""
                 found = self._measured.get(key)
+                if found is not None and found.result.green:
+                    self._passed(state)
             if found is None:
                 return ""
         fresh, self._news = self._news == key, None
@@ -430,6 +484,9 @@ class Engine:
             return self._broken(state, found.result) if fresh else self.explain(found.result)
         with self._lock:
             win = self._best_win(found.result)
+            told_win = None
+            if win is not None and not self.revert and not (win[2].result.green and self.green_stop):
+                self._spare, told_win, win = win, win, None
             if win is not None:
                 done = self._take(win, state)
             elif self.aside_on:
@@ -443,9 +500,13 @@ class Engine:
         if done.result.compiles:
             self._good, self._broken_by = dict(done.state), None
         shown = self._measured.get(digest(done.state)) or found
-        if not fresh and not done.change and not done.combined and self.told == done.result:
+        if told_win is None and not fresh and not done.change and not done.combined and self.told == done.result:
             return f"{self.toolbox.failing(shown, self._first_of(shown))}\n{messages.unchanged(done.result)}"
         text = messages.decision(done, self.told, self.ledger.origin_result, found.result)
+        if done.change and self.full_report and not done.combined and (ran := messages.changed_lines(done.change, found.methods)):
+            text += f"\n{ran}"
+        if told_win is not None:
+            text += f"\n{messages.also_tested(told_win[1], told_win[2].result)}"
         self.told = done.result
         taken_out = digest(done.state) != key and not done.combined
         return self.describe(shown, text, tested=found if taken_out else None)
@@ -456,6 +517,12 @@ class Engine:
         wins = [w for w in self._wins.values() if w[2].result.rank < limit]
         self._wins.clear()
         return min(wins, key=lambda w: w[2].result.rank) if wins else None
+
+    def _spare_win(self, result: Result) -> tuple[dict[str, bytes], Trial, Measured] | None:
+        """The combination told in this chat, if it still beats everything the chat has reached."""
+        win, self._spare = self._spare, None
+        limit = min(result.rank, self.ledger.best_result.rank)
+        return win if win is not None and win[2].result.rank < limit else None
 
     def _take(self, win: tuple[dict[str, bytes], Trial, Measured], state: dict[str, bytes]) -> Decision:
         self.stats["combined"] += 1
@@ -502,14 +569,15 @@ class Engine:
 
     def finish_round(self, time_left: float) -> bool:
         """After the model has stopped: test what is untested, try what is untried, and leave
-        the best state on disk. True when every visible test passes."""
+        the best state on disk. True when every visible test passes. Without `green_stop` that is the
+        model's last state that passed them all: it may have cleaned up after the first one."""
         assert self.ledger is not None
         self.wait(whole=True)
         until = time.monotonic() + min(max(time_left, 0.0), FINISH_TRIALS_SEC)
         if not self.over:
             state = self.state()
             found = self._measure(state)
-            if found is not None and found.result.compiles and not self.over:
+            if found is not None and found.result.compiles and not self.over and self.last_green is None:
                 win = self._best_win(found.result)
                 while win is None and self.aside_on and not self.over and time.monotonic() < until:
                     step = self._next()
@@ -518,12 +586,14 @@ class Engine:
                     self._try(*step)
                     win = self._best_win(found.result)
                 if not self.over:
+                    win = win or self._spare_win(found.result)
                     if win is not None:
                         self._take(win, state)
                     elif self.aside_on:
                         self.ledger.settle(state, found.result)
-        self.write(self.green if self.green is not None else self.ledger.best)
-        return self.over
+        done = self.green if self.green is not None else self.last_green
+        self.write(done if done is not None else self.ledger.best)
+        return done is not None or (self.ledger.best_result.green and not self.ledger.origin_result.green)
 
     def polish(self, deadline: float | None) -> list[str]:
         """Every visible test passes: files whose change the result does not need go back."""
@@ -553,7 +623,7 @@ class Engine:
         self._good, self._broken_by, self.last_edit, self.step = dict(self.ledger.base), None, None, 0
         self.told = self.ledger.base_result
         self._told_facts.clear()
-        self._news = self._trials = None
+        self._news = self._trials = self._spare = None
         self._wins.clear()
 
     def record(self) -> dict[str, Any]:
@@ -569,6 +639,7 @@ class Engine:
             "failing_best": len(ledger.best_result.failures),
             "total": ledger.origin_result.total,
             "green_sec": self.green_sec,
+            "state_log": list(self.state_log),
             "reconnects": getattr(self.toolbox, "reconnects", 0),
             "reconnect_sec": round(getattr(self.toolbox, "reconnect_sec", 0.0), 1),
         }

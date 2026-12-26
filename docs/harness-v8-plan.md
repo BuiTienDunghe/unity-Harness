@@ -74,7 +74,29 @@ Chưa thử trong Unity, chưa thử với va chạm, chưa biết LFM3 có dùn
 - **Không mở lại Unity giữa hai lượt,** và không chấm điểm lượt đã bỏ.
 - **Test tự chạy trong lúc model nghĩ.** Harness chỉ báo kết quả khi model qua một lượt không sửa gì, hoặc khi model tự gọi test.
 - **Thử ghép chạy trong lúc model nghĩ.** Chạy lại test đang đỏ trước; khi test đó xanh mới chạy đủ bộ.
-- **LFM3 nghĩ quá 60 giây thì phải hành động.** Chỉ dùng cho LFM3, vì thử nghiệm cũ cho thấy Qwen giảm điểm.
+- **Mỗi lượt tối đa 15.000 token, không cắt theo giây** (chủ dự án chốt 26/12/2026). Thay cho mốc 60 giây chỉ dùng với LFM3: mốc đó
+  phụ thuộc tốc độ máy, và cắt 19/50 lượt trong một chat của bài mp-dev-03. Lịch sử tối đa 116.000 token để vừa ngữ cảnh 131.072.
+- **Không hoàn tác trong một chat** (`v8_off: [revert]`, chủ dự án chốt 26/12/2026). File giữ nguyên như model sửa; harness chỉ báo số đo.
+  Lý do: LFM3 không hiểu vì sao code quay về như cũ và sửa lại y hệt (37 lần sau 30 lần hoàn tác). Harness vẫn chạy thử ở nền bản không có
+  các sửa đổi chưa giúp gì, và chỉ báo kết quả nếu bản đó tốt hơn. Ngoại lệ: sau 3 lần sửa liên tiếp không
+  biên dịch được, file vẫn quay về bản biên dịch được gần nhất. Chat mới bắt đầu như trước.
+- **Không đóng bài khi test hiển thị xanh hết** (`v8_off: [green_stop]`, chủ dự án chốt 26/12/2026). Bài kết thúc khi model tự dừng, hoặc hết
+  lượt hay hết giờ. Lý do: ở mp-dev-03, LFM3 đạt 8/8 nhưng một dòng sửa nhầm còn nằm lại; harness đã báo số đo của dòng đó ở lượt 11, rồi đóng
+  bài trước khi model kịp xem lại. Harness không gỡ sửa đổi thừa (`green_minimality` tắt) và không có thông báo riêng để chỉ ra sửa thừa.
+  Bản nộp là bản xanh gần nhất của model. Nếu model dừng khi test đang trượt, harness nộp bản xanh gần nhất đó.
+- **Edit script khớp khi chỉ lệch khoảng trắng** (`v8/spacing.py`), nếu đoạn đó chỉ có một chỗ trong file. Phát lại log: nhận 14/14 lần Edit
+  `.cs` từng bị từ chối vì khoảng trắng. 11 lần trong prefab khớp nhiều chỗ nên vẫn bị từ chối.
+- **Ba phần thêm sau khi đọc nghiên cứu** (chủ dự án chốt 26/12/2026; mỗi phần tắt riêng bằng `v8_off`). Chưa đo tác dụng lên số bài giải được.
+  - `state_block`: cuối mỗi lượt gửi có một khối tạo mới: test, các thay đổi so với project ban đầu, file đã đổi sau lần đọc cuối. Khối không nằm
+    lại trong chat. Lý do: khoảng 24/74 lần Edit bị từ chối dùng đoạn mà chính model đã thay. LFM3 trên Ollama dùng lại được cache: thêm dưới 1 giây
+    ở 34.000 token. Nguồn: arXiv 2608.00808, 2612.21021.
+  - `short_refusals`: Edit bị từ chối vì `old_string` không có trong file được gửi lại dưới dạng Read của các dòng mà lời từ chối đã in, kèm câu nói rõ
+    đó là Edit bị từ chối. Lý do: 35/74 lần là gửi lại y hệt. Trajectory vẫn lưu lệnh gốc. Nguồn: arXiv 2608.23651 (bớt lặp, chưa thấy giải được thêm bài).
+  - `saved_values`: khi Read một script, kèm giá trị mà prefab, scene và asset đã lưu cho các trường của script, và giá trị trong script nếu khác.
+    Nguồn: arXiv 2609.27585 (đo trên câu hỏi đáp, có RedRunner).
+- **Trả đủ kết quả test cho model** (chủ dự án chốt 26/12/2026; tắt bằng `v8_off: [full_report]`). Mọi giá trị test ghi lại, các hàm test nêu tên
+  kèm số lần chạy, thông báo và stack đầy đủ của exception, và những gì test in ra. Sau mỗi lần sửa code, harness báo các dòng vừa sửa đã chạy
+  bao nhiêu lần trong các test trượt. Chỉ có số đo, không có gợi ý.
 - **Giới hạn mỗi bài giữ ở 30 phút như v7,** để so công bằng. Mức 20 phút mới là đề nghị; bản ghi có phút mà bài xanh, nên tính lại được.
 - **Đổi thứ tự khóa đề thi:** viết v8 và thử trên 5 bài luyện trước, khóa 16 bài thi ẩn sau (chủ dự án: "test trên 5 bài vừa test v7 xem hơn 1/5 không thì sẽ xem xét test sâu hơn").
   Người soạn 16 bài phải là agent không thấy thiết kế và log của v8.

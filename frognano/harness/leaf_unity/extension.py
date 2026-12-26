@@ -196,12 +196,17 @@ class LeafExtension:
         self.engine = Engine(
             self.toolbox,
             aside="aside" not in off,
+            revert="revert" not in off,
             background="background" not in off,
             compile_check="compile" not in off,
             green_stop="green_stop" not in off,
             drop_files="drop_files" not in off,
             notebook="notebook" not in off,
             system_prompt="system_prompt" not in off,
+            full_report="full_report" not in off,
+            state_block="state_block" not in off,
+            short_refusals="short_refusals" not in off,
+            saved_values="saved_values" not in off,
         )
         started = time.monotonic()
         found = self.engine.begin()
