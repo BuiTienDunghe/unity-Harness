@@ -660,3 +660,10 @@ PASS_NOTE_UNDO = (
     f"{MARK} All {{total}} visible tests pass, but not every change of yours is needed (see above): "
     "undo the changes listed above, run the tests again, then finish."
 )
+
+# v8-clean (unity.semantic_diff_gate): brief root-cause check before finishing to reduce fake/test-gaming fixes.
+PASS_NOTE_SEMANTIC_GATE = (
+    f"{MARK} All {{total}} visible tests pass. Before finishing, verify two things: "
+    "(1) your diff directly fixes the root cause described in the bug report (not a workaround or compensating constant), and "
+    "(2) no unrelated files or logic were altered. If both hold, reply with a short summary of the fix without a tool call."
+)

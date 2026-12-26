@@ -23,9 +23,15 @@ MAX_NOTES = 3
 
 
 class IdleWatch:
-    def __init__(self, open_place: Callable[[], str | None]) -> None:
+    def __init__(
+        self,
+        open_place: Callable[[], str | None],
+        *,
+        semantic_diff_gate: bool = False,
+    ) -> None:
         # The named condition not changed yet, as "`text` (Method, file:line)"; None without one.
         self.open_place = open_place
+        self.semantic_diff_gate = bool(semantic_diff_gate)
         self.idle = 0
         self.green = False  # the last run passed and nothing has changed since
         self.stats = {"notes": 0, "with_place": 0, "longest": 0}
@@ -58,6 +64,11 @@ class IdleWatch:
             return (
                 f"{head} The failing tests stopped at {place}, and that line has not been changed yet. Decide about it now: "
                 "correct it and run the tests, or say in one sentence why it is right."
+            )
+        if self.semantic_diff_gate:
+            return (
+                f"{head} State your root-cause hypothesis in one sentence, make the minimal targeted "
+                "fix for that cause (avoid workarounds), and run the tests."
             )
         return (
             f"{head} Make the most likely correction now, in one place, and run the tests: "

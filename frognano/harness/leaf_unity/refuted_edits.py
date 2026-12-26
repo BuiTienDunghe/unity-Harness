@@ -107,6 +107,15 @@ def rescued_note(rel: str) -> str:
     )
 
 
+def multi_file_grace_note(files: list[str]) -> str:
+    listed = " and ".join(files)
+    return (
+        f"[harness] Your change to {listed} did not change the failing tests yet. "
+        "It is kept for one more run in case the fix requires editing a second coupled file; "
+        "if no second file is needed, revert it and investigate the root cause elsewhere."
+    )
+
+
 class RefutedEdits:
     def __init__(
         self,
@@ -115,6 +124,7 @@ class RefutedEdits:
         resync: Callable[..., None],
         *,
         clock: Callable[[], float] = time.monotonic,
+        multi_file_safe: bool = False,
     ) -> None:
         self.project = Path(project)
         # Which files count, and writing a file back with retries, are the same as there.
@@ -122,11 +132,15 @@ class RefutedEdits:
         self.probe = probe
         self.resync = resync
         self.clock = clock
+        self.multi_file_safe = bool(multi_file_safe)
         self.green_file: str | None = None  # taken back after the last run, and every visible test passes since
         self.deadline: float | None = None
         self.touched = False
         # mode -> (signature, files) of the last full run that was read
         self.last: dict[str, tuple[tuple[tuple[str, str], ...], dict[str, bytes]]] = {}
+        # v8-clean (multi_file_safe): best state (fewest failing tests) per mode + 1-run grace window
+        self.best_state: dict[str, tuple[int, dict[str, bytes]]] = {}
+        self._grace_files: dict[str, frozenset[str]] = {}
         self.origin: dict[str, bytes] | None = None  # the files at the first run
         self._undone: set[tuple[str, str]] = set()  # (file, hash of the text that was undone)
         self.probes = 0
@@ -137,6 +151,7 @@ class RefutedEdits:
             "rescued": [],
             "kept_again": 0,
             "kept_masked": 0,
+            "grace_kept": 0,
             "errors": 0,
         }
 
@@ -167,9 +182,13 @@ class RefutedEdits:
         if self.origin is None:
             self.origin = now
         said = signature(failures)
+        best = self.best_state.get(mode)
+        if best is None or len(failures) < best[0]:
+            self.best_state[mode] = (len(failures), now)
         previous = self.last.get(mode)
         self.last[mode] = (said, now)
         if previous is None or not failures:
+            self._grace_files.pop(mode, None)
             return ""
         before_said, before = previous
         changed = {rel for rel, data in now.items() if before.get(rel) not in (None, data)}
@@ -178,10 +197,29 @@ class RefutedEdits:
         if turns_left is not None and turns_left < MIN_TURNS:
             return ""
         if said == before_said:
+            if self.multi_file_safe:
+                changed_key = frozenset(changed)
+                prev_grace = self._grace_files.get(mode)
+                if prev_grace is None:
+                    # First unchanged run: keep for 1 turn in case a second coupled file is next.
+                    self._grace_files[mode] = changed_key
+                    self.stats["grace_kept"] = int(self.stats["grace_kept"]) + 1  # type: ignore[call-overload]
+                    return multi_file_grace_note(sorted(changed))
+                # Second consecutive unchanged run: revert all files modified since origin/best.
+                self._grace_files.pop(mode, None)
+                revert_base = self.best_state[mode][1] if mode in self.best_state else self.origin
+                assert revert_base is not None
+                all_changed = sorted(
+                    rel for rel, data in now.items() if revert_base.get(rel) not in (None, data)
+                )
+                if not all_changed:
+                    return ""
+                return self._undo(mode, said, all_changed, revert_base, now)
             if before != self.origin:
                 self.stats["kept_masked"] = int(self.stats["kept_masked"]) + 1  # type: ignore[call-overload]
                 return ""
             return self._undo(mode, said, sorted(changed), before, now)
+        self._grace_files.pop(mode, None)
         if len(failures) > len(before_said) and len(changed) > 1:
             return self._rescue(mode, sorted(changed), before, now)
         return ""

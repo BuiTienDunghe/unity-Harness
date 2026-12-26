@@ -62,17 +62,19 @@ class HarmfulEdits:
     def __init__(
         self,
         project: Path,
-        probe: Callable[[str, float], Failures | None],
+        probe: Callable[..., Failures | None],
         resync: Callable[..., None],
         *,
         clock: Callable[[], float] = time.monotonic,
+        targeted: bool = False,
     ) -> None:
         self.project = Path(project)
-        # probe(mode, stop_at): the failing tests of one more run of the whole mode; None when it could not run
+        # probe(mode, stop_at, test_names=None): the failing tests of one more run; None when it could not run
         # (a compile error); raises when the outcome is unknown.
         self.probe = probe
         self.resync = resync
         self.clock = clock
+        self.targeted = bool(targeted)
         # Which files count, and writing a file back with retries, are the same as there.
         self._files = RefutedEdits(project, lambda *_: False, resync)
         self.deadline: float | None = None
@@ -83,7 +85,13 @@ class HarmfulEdits:
         # After a restore: what the last run says now, and the files it ran on (for unity.undo_refuted).
         self.result: tuple[Failures, dict[str, bytes]] | None = None
         self.kept: list[str] = []  # the files of that restore
-        self.stats: dict[str, object] = {"probes": 0, "restored": [], "green": 0, "errors": 0}
+        self.stats: dict[str, object] = {
+            "probes": 0,
+            "targeted_fast_rejects": 0,
+            "restored": [],
+            "green": 0,
+            "errors": 0,
+        }
 
     def after_run(self, mode: str, failures: Failures, turns_left: int | None = None) -> str:
         """Called with every full run whose result could be read. The note for the agent, or ""."""
@@ -140,6 +148,14 @@ class HarmfulEdits:
                     self.resync(stop_at, compiled_since_ms=since)
                 else:
                     self.resync(stop_at)
+                if self.targeted and failing:
+                    target_names = [n for n, _ in failing]
+                    fast = self.probe(mode, stop_at, test_names=target_names)
+                    if fast is None or not ({n for n, _ in fast} < {n for n, _ in failing}):
+                        self.stats["targeted_fast_rejects"] = int(self.stats["targeted_fast_rejects"]) + 1  # type: ignore[call-overload]
+                        if not self._files._files._put_back(path, now[rel]):
+                            break
+                        continue
                 result = self.probe(mode, stop_at)
             except Exception:  # noqa: BLE001 - no answer: the agent's text returns
                 self.stats["errors"] = int(self.stats["errors"]) + 1  # type: ignore[call-overload]

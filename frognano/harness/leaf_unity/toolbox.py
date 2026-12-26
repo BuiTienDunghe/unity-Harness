@@ -241,6 +241,9 @@ class UnityToolbox:
         self.harmful: HarmfulEdits | None = None
         # unity.clear_notes, set by the extension: what the harness did is not listed as a change of the agent's.
         self.clear_notes = False
+        # v8-clean: priority-tiered note budget (note_budget.py) and semantic diff gate.
+        self.note_budget: Any | None = None
+        self.semantic_diff_gate = False
         self._code_order: list[str] = []
         # The container may have written files Unity has not imported yet.
         self._dirty = True
@@ -575,7 +578,7 @@ class UnityToolbox:
         (unity.pass_note), for a run of the whole mode; "" otherwise."""
         if not self._full_run:
             return ""
-        notes = []
+        tagged: list[tuple[str, str]] = []
         if self.changes is not None:
             try:
                 note = self.changes.after_run(
@@ -592,16 +595,16 @@ class UnityToolbox:
             except Exception:  # noqa: BLE001 - a hint must never break the episode
                 note = ""
             if note:
-                notes.append(note)
+                tagged.append(("new_failure", note))
         passing = total > 0 and failed == 0 and not failed_items
         if self.refuted is not None and total > 0:
             note = self._undo_refuted(mode, failed_items)
             if note:
-                notes.append(note)
+                tagged.append(("undo_refuted", note))
         if self.harmful is not None and total > 0:
             note = self._undo_harmful(mode, failed_items)
             if note:
-                notes.append(note)
+                tagged.append(("undo_harmful", note))
         if not passing:
             self._changes_at_failure = self._changes_total
         if failed > 0 or failed_items:
@@ -615,11 +618,11 @@ class UnityToolbox:
                 )
                 note = self._game_exceptions(self._failures_text)
                 if note:
-                    notes.append(note)
+                    tagged.append(("console_frames", note))
             restored = self.harmful is not None and self.harmful.result is not None
             note = "" if restored else self._lines_section()  # after a restore the record is of another state
             if note:
-                notes.append(note)
+                tagged.append(("line_runs", note))
         elif total > 0:
             self._failures_text = None
         # v61: edits that the green run does not need (only after a failing run of this mode).
@@ -629,8 +632,11 @@ class UnityToolbox:
             else None
         )
         if verdict is not None:
-            notes.append(
-                revert_note(verdict.files) if verdict.restored else note_for(verdict.files)
+            tagged.append(
+                (
+                    "green_minimality",
+                    revert_note(verdict.files) if verdict.restored else note_for(verdict.files),
+                )
             )
         if (
             passing
@@ -639,13 +645,16 @@ class UnityToolbox:
             and self._changes_total > self._changes_at_failure
         ):
             self.pass_notes += 1
-            template = (
-                edit_guidance.PASS_NOTE_UNDO
-                if verdict is not None and not verdict.restored
-                else edit_guidance.PASS_NOTE
-            )
-            notes.append(template.format(total=total))
-        return "\n".join(notes)
+            if verdict is not None and not verdict.restored:
+                template = edit_guidance.PASS_NOTE_UNDO
+            elif self.semantic_diff_gate:
+                template = edit_guidance.PASS_NOTE_SEMANTIC_GATE
+            else:
+                template = edit_guidance.PASS_NOTE
+            tagged.append(("pass_note", template.format(total=total)))
+        if self.note_budget is not None:
+            return "\n".join(self.note_budget.select(tagged))
+        return "\n".join(text for _, text in tagged)
 
     def _green_again(self) -> list[str]:
         """The files the harness took back after this run, when every visible test passes without them."""
@@ -903,10 +912,16 @@ class UnityToolbox:
             return None
         return data
 
-    def _probe_failures(self, mode: str, stop_at: float | None = None) -> list[tuple[str, str]] | None:
+    def _probe_failures(
+        self,
+        mode: str,
+        stop_at: float | None = None,
+        *,
+        test_names: list[str] | None = None,
+    ) -> list[tuple[str, str]] | None:
         """unity.undo_harmful: like _probe_green, with the failing tests of the run; None when it could not run."""
         self._probe_failed: list[dict[str, Any]] | None = None
-        if self._probe_green(mode, stop_at):
+        if self._probe_green(mode, stop_at, test_names=test_names):
             return []
         if not self._probe_failed:
             return None
@@ -915,11 +930,19 @@ class UnityToolbox:
             for item in self._probe_failed
         ]
 
-    def _probe_green(self, mode: str, stop_at: float | None = None) -> bool:
-        """v61: one more run of the whole mode. True when it ran without compile errors (before
-        and after) and every visible test passed; False when it was red or could not start;
-        raises when the run was lost or did not finish by `stop_at` / the test timeout."""
+    def _probe_green(
+        self,
+        mode: str,
+        stop_at: float | None = None,
+        *,
+        test_names: list[str] | None = None,
+    ) -> bool:
+        """v61: one more run of the mode (or selected test_names when targeted). True when it ran
+        without compile errors (before and after) and every selected test passed; False when it was
+        red or could not start; raises when the run was lost or did not finish by `stop_at`."""
         request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
+        if test_names:
+            request["test_names"] = list(test_names)
         if mode == "PlayMode":
             request["init_timeout"] = 120000
         job_id = None

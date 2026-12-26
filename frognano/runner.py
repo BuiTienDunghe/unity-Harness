@@ -209,13 +209,22 @@ def _run_job(
     fresh = Rounds.for_config(config)
     attempt = 0
     attempts_allowed = config.max_attempts
+    warm_runtime: KubernetesTaskRuntime | None = None
+    warm_extension: LeafExtension | None = None
     while attempt < attempts_allowed:
         attempt += 1
         if stop_event is not None and stop_event.is_set():
+            if warm_extension is not None:
+                warm_extension.close()
+            if warm_runtime is not None:
+                warm_runtime.close()
             return _cancelled_result(task, seed, attempt)
         last_exit_reason = "infrastructure_error"
-        runtime: KubernetesTaskRuntime | None = None
-        extension: LeafExtension | None = None
+        runtime: KubernetesTaskRuntime | None = warm_runtime
+        extension: LeafExtension | None = warm_extension
+        warm_runtime = None
+        warm_extension = None
+        keep_warm_for_next = False
         timings.clear()
         clock = _StageClock(timings)
         try:
@@ -227,27 +236,34 @@ def _run_job(
             # A second attempt gets what the first left of the time limit.
             max_total_time = fresh.time_left(time_limit)
             run_id = f"{seed}-{attempt}-{uuid.uuid4().hex[:6]}"
-            # None unless unity.enabled or turns_left is set in the config.
-            extension = LeafExtension.open(config, task, run_id)
-            if extension is not None and fresh.notes:
-                # unity.attempt_notes: what the given-up attempts changed, under the first prompt.
-                extension.attempt_records = list(fresh.notes)
-            runtime = _create_runtime(
-                {
-                    **task,
-                    "agent_timeout_sec": max_total_time,
-                    **(extension.task_overrides() if extension else {}),
-                },
-                config,
-                run_id=run_id,
-            )
-            clock.lap("setup_sec")  # container and task files
-            environment = (
-                extension.environment(runtime)
-                if extension
-                else LeafEnvironment(runtime)
-            )
-            clock.lap("editor_sec")  # Unity Editor start (Leaf-Unity only)
+            if runtime is not None and extension is not None:
+                # v8-clean warm_reset: reuse the running container + Unity Editor.
+                clock.lap("setup_sec")
+                environment = extension.warm_reset(runtime, list(fresh.notes))
+                warm_sec = clock.lap("editor_sec") or timings.get("editor_sec", 0.0)
+                fresh.charge_warm_reset(float(timings.get("editor_sec", 0.0)))
+            else:
+                # None unless unity.enabled or turns_left is set in the config.
+                extension = LeafExtension.open(config, task, run_id)
+                if extension is not None and fresh.notes:
+                    # unity.attempt_notes: what the given-up attempts changed, under the first prompt.
+                    extension.attempt_records = list(fresh.notes)
+                runtime = _create_runtime(
+                    {
+                        **task,
+                        "agent_timeout_sec": max_total_time,
+                        **(extension.task_overrides() if extension else {}),
+                    },
+                    config,
+                    run_id=run_id,
+                )
+                clock.lap("setup_sec")  # container and task files
+                environment = (
+                    extension.environment(runtime)
+                    if extension
+                    else LeafEnvironment(runtime)
+                )
+                clock.lap("editor_sec")  # Unity Editor start (Leaf-Unity only)
             leaf_config = LeafConfig(
                 model=config.model.name,
                 base_url=config.model.base_url,
@@ -307,10 +323,19 @@ def _run_job(
                 extension, trajectory, time_limit,
                 waited_sec=timings["queue_wait_sec"] + timings["thermal_wait_sec"],
             ):
+                can_warm = (
+                    fresh.warm_reset
+                    and extension is not None
+                    and getattr(extension, "can_warm_reset", lambda: False)()
+                )
                 _keep_first_attempt(
                     config, task, seed, runtime, extension, trajectory, task_dir,
-                    fresh, unity_verified,
+                    fresh, unity_verified, environment=environment, keep_open=can_warm,
                 )
+                if can_warm:
+                    warm_runtime = runtime
+                    warm_extension = extension
+                    keep_warm_for_next = True
                 attempts_allowed += 1
                 continue
             if unity_verified:
@@ -371,10 +396,11 @@ def _run_job(
                 attempt,
             )
         finally:
-            if extension is not None:
-                extension.close()
-            if runtime is not None:
-                runtime.close()
+            if not keep_warm_for_next:
+                if extension is not None:
+                    extension.close()
+                if runtime is not None:
+                    runtime.close()
             clock.lap("teardown_sec")
             timings["total_sec"] = round(clock.total(), 2)
     return {
@@ -445,6 +471,9 @@ def _keep_first_attempt(
     task_dir: Path,
     fresh: Rounds,
     unity_verified: bool,
+    *,
+    environment: Any | None = None,
+    keep_open: bool = False,
 ) -> None:
     """unity.fresh_attempt: the record of an attempt that is given up for a second one. Its
     grade is for the record only (the decision was made before, from the visible tests): what
@@ -452,7 +481,7 @@ def _keep_first_attempt(
     and its kept Assets to assets_seed-<n>.attempt<k>. Never raises."""
     number = fresh.started  # 1 for the first attempt
     try:
-        if unity_verified:
+        if unity_verified and not keep_open:
             from frognano.unity.verifier import unity_reward
 
             try:
@@ -464,19 +493,41 @@ def _keep_first_attempt(
             except Exception as exc:  # noqa: BLE001 - a record, not a result
                 trajectory["reward"] = None
                 trajectory["grade_error"] = f"{type(exc).__name__}: {exc}"
-        elif extension is not None:
+        elif not unity_verified and environment is not None:
+            # Fix (v8-clean): grade Docker-verified tasks (e.g. Coin Arena) on their given-up
+            # first attempt so ex-ca-09 / ex-ca-12 have valid recorded scores.
+            try:
+                reward, test_output = environment.compute_reward()
+                trajectory["reward"] = reward
+                trajectory["test_output"] = test_output
+            except Exception as exc:  # noqa: BLE001 - a record, not a result
+                trajectory["reward"] = None
+                trajectory["grade_error"] = f"{type(exc).__name__}: {exc}"
+            if extension is not None and not keep_open:
+                extension.close()
+        elif extension is not None and not keep_open:
             extension.close()
+        if keep_open and extension is not None and getattr(extension, "session", None) is not None:
+            # Copy Assets/ for the record without stopping the Unity Editor.
+            from frognano.unity.kept_assets import keep_assets
+
+            target = task_dir / f"assets_seed-{seed}.attempt{number}"
+            try:
+                keep_assets(Path(str(extension.session.workspace)), target)
+            except Exception:  # noqa: BLE001
+                logger.warning("warm_reset: could not snapshot attempt %s assets", number)
         fresh.records[-1]["reward"] = trajectory.get("reward")
         trajectory["fresh_attempt"] = {"given_up": True, **fresh.records[-1]}
         _write_json(task_dir / f"trajectory_seed-{seed}.attempt{number}.json", trajectory)
-        kept = task_dir / f"assets_seed-{seed}"
-        if kept.is_dir():
-            target = task_dir / f"assets_seed-{seed}.attempt{number}"
-            if target.exists():
-                import shutil
+        if not keep_open:
+            kept = task_dir / f"assets_seed-{seed}"
+            if kept.is_dir():
+                target = task_dir / f"assets_seed-{seed}.attempt{number}"
+                if target.exists():
+                    import shutil
 
-                shutil.rmtree(target, ignore_errors=True)
-            kept.rename(target)
+                    shutil.rmtree(target, ignore_errors=True)
+                kept.rename(target)
     except Exception:  # noqa: BLE001
         logger.exception("fresh_attempt: could not keep the first attempt's record")
 
@@ -486,7 +537,11 @@ def _create_runtime(
     config: EvalConfig,
     *,
     run_id: str,
-) -> KubernetesTaskRuntime:
+) -> Any:
+    if config.runtime == "local":
+        from frognano.runtimes.local import LocalHostRuntime
+
+        return LocalHostRuntime(task, run_id=run_id)
     if config.runtime == "docker":
         from frognano.runtimes.docker import DockerTaskRuntime
 

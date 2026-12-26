@@ -1,0 +1,44 @@
+{
+  "warm_reset": {
+    "files_tracked": 328,
+    "capture_ms": 1833.1,
+    "restore_sec": 0.08,
+    "v7_cold_restart_sec": 150.0,
+    "estimated_warm_total_sec": 10.08,
+    "saved_sec_per_retry": 139.92
+  },
+  "multi_file_coupled": {
+    "v7": {
+      "survived": 0,
+      "trials": 10
+    },
+    "v8_clean": {
+      "survived": 10,
+      "trials": 10
+    }
+  },
+  "targeted_probes": {
+    "v7": {
+      "full_suite_probes": 3,
+      "targeted_probes": 0
+    },
+    "v8_clean": {
+      "full_suite_probes": 0,
+      "targeted_probes": 3
+    }
+  },
+  "note_budget": {
+    "v7_notes": 5,
+    "v8_notes": 2,
+    "v7_chars": 820,
+    "v8_chars": 95,
+    "noise_reduction_pct": 88.4
+  },
+  "loop_controller_25_turns": {
+    "turns": 25,
+    "v7_sent_chars": 69681,
+    "v8_sent_chars": 24878,
+    "elided_observations": 14,
+    "prompt_reduction_pct": 64.3
+  }
+}

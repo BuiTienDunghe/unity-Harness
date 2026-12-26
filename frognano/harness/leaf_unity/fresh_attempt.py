@@ -52,11 +52,21 @@ class Rounds:
     """The attempts of one task. With the flag off every method leaves the run as it was."""
 
     def __init__(
-        self, enabled: bool, max_extra: int = MAX_EXTRA, restart_sec: float = 0.0, exclude_waits: bool = False
+        self,
+        enabled: bool,
+        max_extra: int = MAX_EXTRA,
+        restart_sec: float = 0.0,
+        exclude_waits: bool = False,
+        warm_reset: bool = False,
     ) -> None:
         self.enabled = enabled
         # unity.fresh_attempt_exclude_waits: waits for the model server are not charged (see wants_another).
         self.exclude_waits = bool(exclude_waits)
+        # v8-clean (unity.fresh_attempt_warm_reset): reuse the running Unity Editor + container across
+        # attempts by restoring Assets/ in place instead of cold-restarting.
+        self.warm_reset = bool(warm_reset)
+        self.warm_resets = 0
+        self.warm_reset_sec = 0.0
         # unity.attempt_notes: one record per given-up attempt (attempt_notes.describe), for the next one.
         self.carry = False
         self.notes: list[dict[str, Any]] = []
@@ -70,15 +80,24 @@ class Rounds:
     @classmethod
     def for_config(cls, config: Any) -> "Rounds":
         unity = getattr(config, "unity", None)
+        warm = bool(getattr(unity, "fresh_attempt_warm_reset", False))
         rounds = cls(
             bool(getattr(unity, "enabled", False))
             and bool(getattr(unity, "fresh_attempt", False)),
             max_extra=int(getattr(unity, "fresh_attempt_max", MAX_EXTRA) or MAX_EXTRA),
-            restart_sec=float(getattr(unity, "fresh_attempt_restart_sec", 0) or 0),
+            restart_sec=0.0 if warm else float(getattr(unity, "fresh_attempt_restart_sec", 0) or 0),
             exclude_waits=bool(getattr(unity, "fresh_attempt_exclude_waits", False)),
+            warm_reset=warm,
         )
         rounds.carry = bool(getattr(unity, "attempt_notes", False))
         return rounds
+
+    def charge_warm_reset(self, sec: float) -> None:
+        """Record actual seconds spent on an in-place warm reset."""
+        sec = max(0.0, float(sec))
+        self.warm_resets += 1
+        self.warm_reset_sec += sec
+        self.spent_sec += sec
 
     def seed_shift(self) -> int:
         return SEED_STEP * self.started
@@ -154,6 +173,9 @@ class Rounds:
             return
         trajectory["fresh_attempt"] = {
             "second_attempts": self.started,
+            "warm_reset": self.warm_reset,
+            "warm_resets": self.warm_resets,
+            "warm_reset_sec": round(self.warm_reset_sec, 2),
             "records": [dict(record) for record in self.records],
             "steps_all_attempts": sum(
                 int(record.get("n_steps") or 0)

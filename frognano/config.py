@@ -473,6 +473,21 @@ class UnityConfig:
     clear_notes: bool = False
     # v7: after ten calls without a change or a test run, one line about the place still open (idle_note.py).
     idle_note: bool = False
+    # v8-clean: reuse the running Unity Editor + container across fresh_attempt retries by restoring
+    # Assets/ in place and refreshing, avoiding the ~150s cold restart (warm_reset.py).
+    fresh_attempt_warm_reset: bool = False
+    # v8-clean: intermediate undo_harmful probes run only the currently failing tests first before
+    # confirming with a full-mode run.
+    targeted_probes: bool = False
+    # v8-clean: cap simultaneous [harness] notes per run_tests observation to the top-N highest
+    # evidence-tier signals (0 = unlimited; note_budget.py).
+    note_budget: int = 0
+    # v8-clean: protect coupled multi-file edits from premature undo_refuted reversion and track a
+    # best-state checkpoint (fewest failing tests seen so far).
+    multi_file_safe: bool = False
+    # v8-clean: replace reckless guess-prompting in idle_note and add a concise root-cause diff
+    # verification gate on pass_note to cut test-gaming / fake fixes.
+    semantic_diff_gate: bool = False
     # The words of one game that the matching may use (game_profile.py); "generic": none.
     game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
@@ -555,6 +570,11 @@ class UnityConfig:
             undo_harmful=bool(value.get("undo_harmful", False)),
             clear_notes=bool(value.get("clear_notes", False)),
             idle_note=bool(value.get("idle_note", False)),
+            fresh_attempt_warm_reset=bool(value.get("fresh_attempt_warm_reset", False)),
+            targeted_probes=bool(value.get("targeted_probes", False)),
+            note_budget=max(0, int(value.get("note_budget") or 0)),
+            multi_file_safe=bool(value.get("multi_file_safe", False)),
+            semantic_diff_gate=bool(value.get("semantic_diff_gate", False)),
             game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )
@@ -739,7 +759,7 @@ class EvalConfig:
                 WandbConfig.from_dict(dict(wandb)) if isinstance(wandb, dict) else None
             ),
             runtime=_choice(
-                value.get("runtime"), "kubernetes", ("kubernetes", "docker")
+                value.get("runtime"), "kubernetes", ("kubernetes", "docker", "local")
             ),
             docker=DockerConfig.from_dict(dict(value.get("docker") or {})),
             unity=UnityConfig.from_dict(dict(value.get("unity") or {})),
@@ -749,8 +769,8 @@ class EvalConfig:
             ),
             loop=LoopConfig.from_dict(dict(value.get("loop") or {})),
         )
-        if config.unity.enabled and config.runtime != "docker":
-            raise ValueError("unity.enabled requires runtime: docker")
+        if config.unity.enabled and config.runtime not in ("docker", "local"):
+            raise ValueError("unity.enabled requires runtime: docker or local")
         # Several Leaf-Unity episodes may run at once. The first try (check of
         # 2026-12-07, phase0/runs/parallel-2026-12-07) reached the wrong Editor:
         # both bridges started on port 6400. Each Editor now has its own port

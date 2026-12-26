@@ -243,6 +243,7 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         read_outline: bool = False,
         test_reminder: bool = False,
         idle_note: bool = False,
+        semantic_diff_gate: bool = False,
         read_annotations: bool = False,
         yaml_edit_guard: bool = False,
         track_shell_changes: bool = False,
@@ -275,7 +276,11 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         # v3 M3b: a reminder after three changes in a row without a test run.
         self.test_reminder = UntestedChangeReminder() if test_reminder else None
         # v7 (unity.idle_note): idle_note.py.
-        self.idle = IdleWatch(self._open_place) if idle_note else None
+        self.idle = (
+            IdleWatch(self._open_place, semantic_diff_gate=semantic_diff_gate)
+            if idle_note
+            else None
+        )
         # v4 P4: Reads annotated with asset paths, layer names, undefined names.
         self.read_annotations = bool(read_annotations) and toolbox is not None
         self.read_notes = {"reads": 0, "lines": 0}
