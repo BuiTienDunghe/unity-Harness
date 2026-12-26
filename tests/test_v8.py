@@ -13,7 +13,7 @@ import pytest
 from frognano.config import UnityConfig, load_config
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.tool_runner import run_tool
-from frognano.harness.leaf_unity.v8 import compile_help, copied, messages, rounds, toolset
+from frognano.harness.leaf_unity.v8 import compile_help, copied, edits, messages, rounds, toolbox, toolset
 from frognano.harness.leaf_unity.v8.engine import Engine
 from frognano.harness.leaf_unity.v8.environment import V8ChatClient, V8Environment
 from frognano.harness.leaf_unity.v8.ledger import Decision, Ledger, Result, compare, digest, log_changes, logged
@@ -937,12 +937,15 @@ def test_no_message_says_where_or_how_to_repair():
     one, two = hits({"cooldown": "0"}), Result((*hits({"cooldown": "1"}).failures, *OTHER), 8)
     said = [messages.returned(change), messages.returned(), messages.unchanged(one)]
     for kind, result_ in itertools.product(("better", "moved", "same", "worse", "broken"), (one, two)):
-        for more in ({}, {"repeated": True}, {"combined": True, "used": (change,), "left_out": (change,)}):
+        for more in ({}, {"undone": True}, {"undone": True, "ago": 3}, {"again": ((change, 2),)}, {"repeated": True, "again": ((change, 2),)}, {"repeated": True}, {"combined": True, "used": (change,), "left_out": (change,)}):
             said.append(messages.decision(Decision(kind, start, result_, change, **more), one, one, two))
     ledger = Ledger(start, one)
     ledger.settle({**start, "B": b"y\n"}, one)
     ledger.settle({**start, "A": b"a\n2\nc\n"}, hits({"cooldown": "1"}))
     said += [messages.notebook(change, ledger), messages.next_round(change, [change], two, one)]
+    broke = edits.script_edit("Assets/A.cs", 2, "{ }", "{ { }")
+    said += [messages.compile_state(("Assets/A.cs(1,2): error CS1513: } expected",), broke, 5), messages.braces(broke)]
+    said.append(edits.first_difference("int a = b;\nint c = d;\n", "int a = q;\nint c = d;"))
     for text in said:
         assert text and not ADVICE.search(text), text
 
@@ -966,3 +969,141 @@ def test_advice_of_the_shared_modules_is_taken_out():
 def test_the_config_gives_no_ready_made_repairs(monkeypatch):
     unity = load_config(REPO / "configs/v8-multi-place.yaml").unity
     assert unity.finding_fixes is False and unity.peer_component_template is False
+
+
+# --- code that does not compile, undone and repeated changes (2026-12-26, run v8-tech) -----------
+
+
+def braces(text):
+    """Compiles while the braces are in balance."""
+    if text.count("{") != text.count("}"):
+        return Result(errors=("Assets/A.cs(9,2): error CS1513: } expected",))
+    return cooldown(text)
+
+
+def edit_call(project, old, new, rel="Assets/A.cs"):
+    return ("Edit", {"file_path": str(project / rel), "old_string": old, "new_string": new})
+
+
+def last(model, turn):
+    """The last thing the model had been told before its turn number `turn` (from 1)."""
+    return model.seen[turn - 1][-1]["content"]
+
+
+def test_a_turn_on_code_that_does_not_compile_says_so(project, monkeypatch, tmp_path_factory):
+    chat = [[edit_call(project, "a = bad;", "a = bad; {")], [LOOK], [LOOK], [edit_call(project, "a = bad; {", "a = bad;")], [LOOK]]
+    _, models, _, _ = play(project, monkeypatch, braces, [chat], tmp_path_factory)
+    first = last(models[0], 2)
+    assert "Compile errors (tests not run)" in first and first.endswith("Last edit (lines 3): `{` +1, `}` +0.")
+    assert "[harness] Compile:" not in first  # the errors themselves are there
+    assert last(models[0], 3) == "found\n[harness] Compile: failing since the edit of A.cs 1 step ago. A.cs(9,2): CS1513."
+    assert "A.cs 2 steps ago." in last(models[0], 4)
+    assert "Compile" not in last(models[0], 5) and "Compile" not in last(models[0], 6)
+
+
+def test_refused_edits_on_broken_code_bring_the_last_good_version_back(project, monkeypatch, tmp_path_factory):
+    """mp-dev-04: nine refused Edits in a row on a file that did not compile, until the time was over."""
+    wrong = edit_call(project, "a = baad;", "a = good;")
+    chat = [[edit_call(project, "// one", "// 1")], [edit_call(project, "a = bad;", "a = bad; {")], [wrong], [LOOK], [wrong], [LOOK]]
+    engine, models, _, _ = play(project, monkeypatch, braces, [chat], tmp_path_factory)
+    assert "Files restored" not in last(models[0], 4) and "Compile: failing since" in last(models[0], 4)
+    assert "Files restored to the last version that compiles. Assets/A.cs now:" in last(models[0], 6)
+    assert "Compile" not in last(models[0], 7)
+    assert engine.ledger.stats["broken_returned"] == 1
+
+
+def test_refused_edits_on_code_that_compiles_change_nothing(project, monkeypatch, tmp_path_factory):
+    wrong = edit_call(project, "a = baad;", "a = good;")
+    engine, models, _, _ = play(project, monkeypatch, braces, [[[edit_call(project, "// one", "// 1")], *[[wrong]] * 4]], tmp_path_factory)
+    assert "broken_returned" not in engine.ledger.stats
+    assert "First difference, line 3: `baad` in old_string, `bad` in the file." in last(models[0], 3)
+
+
+def test_the_version_that_comes_back_does_not_have_a_change_that_was_taken_out(project):
+    def rule(text):
+        found = braces(text)
+        return found if found.errors or "c = wrong" not in text else Result((*found.failures, *OTHER), 8)
+
+    engine = engine_for(project, rule)
+    edit(project, *EDITS["W"])
+    assert engine.after_edits() == ""  # it compiles
+    assert "Change reverted" in engine.report(asked=True)
+    for old, new in (("// one", "// one {"), ("one {", "one {{"), ("one {{", "one {{{")):
+        edit(project, old, new)
+        note = engine.after_edits()
+    text = (project / "Assets/A.cs").read_text()
+    assert "Files restored" in note and "c = ok" in text and "one {" not in text
+
+
+def test_a_change_that_is_taken_back_is_called_undone(project):
+    """mp-dev-02: "Change kept" was said to the right change, to its reverse and to the change again."""
+    engine = engine_for(project, cooldown)
+    engine.at_step(3)
+    edit(project, "a = bad", "a = good")
+    assert "Change kept." in engine.report(asked=True)
+    engine.at_step(8)
+    edit(project, "a = good", "a = bad")
+    note = engine.report(asked=True)
+    assert "[harness] Files identical to those at the start of this chat: 7/8 visible tests pass. The changes made since then are undone." in note
+    assert engine.ledger.moved == [] and engine.ledger.halves() == [] and engine.ledger.aside == []
+    engine.at_step(12)
+    edit(project, "a = bad", "a = good")
+    note = engine.report(asked=True)
+    assert "[harness] Files identical to those in the test run 9 steps ago: 7/8 visible tests pass." in note
+    assert [p.paths for p in engine.ledger.moved] == [["Assets/A.cs"]]
+    engine.finish_round(0)
+    engine.next_round()
+    assert "a = good" in (project / "Assets/A.cs").read_text()  # still a half repair for the next chat
+    assert "Changes in the files, no additional test passed:" in rounds.instruction(engine, "x", "/app")
+
+
+def test_a_change_that_was_tested_before_is_named(project):
+    engine = engine_for(project, closed)
+    engine.at_step(2)
+    edit(project, *EDITS["W"])
+    edit(project, "p: bad", "p: junk", rel="Assets/P.prefab")
+    assert "tested" not in engine.report(asked=True)
+    engine.at_step(7)
+    edit(project, *EDITS["W"])
+    assert "The same change to Assets/A.cs (line 9) was tested 5 steps ago. Change reverted" in engine.report(asked=True)
+    engine.at_step(9)
+    edit(project, *EDITS["W"])
+    assert "With your change to Assets/A.cs (line 9), the same as 2 steps ago: 7/8 visible tests pass. Change kept." in engine.report(asked=True)
+
+
+@pytest.mark.parametrize(
+    ("old", "said"),
+    [
+        ("if (enemy.ColdownRemaining > 0f)\n{\n    Hit();\n}", "First difference, line 2: `ColdownRemaining` in old_string, `CooldownRemaining` in the file."),
+        ("if (enemy.CooldownRemaining > 0f)\n{\n    Hit(1);\n}", "First difference, line 4: old_string has `1`, the file does not."),
+        ("if (enemy.CooldownRemaining > 0f)\n{\n    ();\n}", "First difference, line 4: the file has `Hit`, old_string does not."),
+        ("nothing like it", ""),
+    ],
+)
+def test_the_first_difference_of_a_refused_edit(old, said):
+    text = "void A() {\n  if (enemy.CooldownRemaining > 0f)\n  {\n    Hit();\n  }\n}\n"
+    assert edits.first_difference(text, old) == said
+
+
+def test_a_call_is_sent_again_while_the_editor_is_away(monkeypatch):
+    """v8-tech: the Editor drops its connection while it loads changed scripts."""
+    clock = [0.0]
+    monkeypatch.setattr(toolbox, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s), time=time.time))
+    gone = {"success": False, "error": "No Unity Editor instances found. Please ensure Unity is running with MCP for Unity bridge."}
+    back = [0.0]
+    sent = []
+
+    def call(self, name, arguments, *, timeout=None):
+        sent.append(name)
+        return {"success": True, "data": {}} if clock[0] >= back[0] else dict(gone)
+
+    monkeypatch.setattr(toolbox.UnityToolbox, "_call", call)
+    box = V8Toolbox.__new__(V8Toolbox)
+    back[0] = 30.0
+    assert box._call("refresh_unity", {})["success"] is True and clock[0] == 30.0 and box.reconnects == 1
+    back[0] = 1e9
+    assert box._call("refresh_unity", {})["success"] is False and clock[0] == 150.0
+    assert box._call("refresh_unity", {})["success"] is False and clock[0] == 160.0  # it stayed away: no long wait again
+    back[0] = 0.0
+    count = len(sent)
+    assert box._call("run_tests", {})["success"] is True and len(sent) == count + 1 and not box._away

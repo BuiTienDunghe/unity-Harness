@@ -35,7 +35,37 @@ class Measured:
     seconds: float = 0.0
 
 
+RECONNECT_SEC = 120.0  # the Editor drops its connection while it loads changed scripts
+RECONNECT_AGAIN_SEC = 10.0  # once it has stayed away that long
+_RECONNECT_POLL_SEC = 2.0
+
+
+def _gone(answer: dict[str, Any]) -> bool:
+    """The call reached no Editor, so it did nothing and can be sent again."""
+    text = str(answer)
+    return len(text) < 1000 and "no unity editor instances found" in text.lower()
+
+
 class V8Toolbox(UnityToolbox):
+    reconnects, reconnect_sec, _away = 0, 0.0, False
+
+    def _call(self, name: str, arguments: dict[str, Any], *, timeout: float | None = None) -> dict[str, Any]:
+        """v8-tech, mp-dev-04: four test runs were lost in the seconds the Editor was away."""
+        answer = super()._call(name, arguments, timeout=timeout)
+        if not _gone(answer):
+            self._away = False
+            return answer
+        began = time.monotonic()
+        limit = RECONNECT_AGAIN_SEC if self._away else RECONNECT_SEC
+        while _gone(answer) and time.monotonic() - began < limit:
+            time.sleep(_RECONNECT_POLL_SEC)
+            answer = super()._call(name, arguments, timeout=timeout)
+        self._away = _gone(answer)
+        self.reconnects += 1
+        self.reconnect_sec += time.monotonic() - began
+        logger.warning("v8: no Editor for %.0f s (%s)%s", time.monotonic() - began, name, ", still none" if self._away else "")
+        return answer
+
     # Set when the last import of changed scripts was seen to compile them.
     checked_compile = True
 

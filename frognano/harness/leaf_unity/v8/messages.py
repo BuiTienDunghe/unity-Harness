@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import re
 
+from frognano.harness.leaf_unity.v8.edits import ScriptEdit
 from frognano.harness.leaf_unity.v8.ledger import (
     BETTER,
     BROKEN,
+    BROKEN_LIMIT,
     DROPPED,
     MOVED,
     SAME,
@@ -63,6 +65,7 @@ The project is in {repo}; scripts, prefabs and scenes are text files under Asset
 
 Fix the project so the game behaves as described."""
 
+_ERROR = re.compile(r"(?P<file>[^/\\\s(]+)\((?P<at>\d+,\d+)\): error (?P<code>CS\d+)")
 MAX_KEPT, MAX_TRIED, MAX_BROKEN = 3, 6, 2  # lines of the notebook
 
 
@@ -70,6 +73,10 @@ def count(result: Result) -> str:
     if not result.compiles:
         return "the project does not compile"
     return f"{result.total - len(result.failures)}/{result.total} visible tests pass"
+
+
+def ago(steps: int) -> str:
+    return "in this step" if steps < 1 else f"{steps} step{'s' if steps > 1 else ''} ago"
 
 
 def change(patch: Patch) -> str:
@@ -91,16 +98,22 @@ def decision(done: Decision, before: Result, first: Result, tested: Result | Non
         return f"[harness] {now} (before: {count(before)}). Change kept."
     if not done.change:
         return f"[harness] {now[0].upper()}{now[1:]}."
+    if done.undone:
+        then = "at the start of this chat" if done.ago is None else f"in the test run {ago(done.ago)}"
+        return f"[harness] Files identical to those {then}: {now}. The changes made since then are undone."
     mine = change(done.change)
-    if done.kind == MOVED:
-        return f"[harness] With {mine}: {now} (unchanged). Logged values: {effect(before, done.result)}. Change kept."
     if done.repeated:
-        return f"[harness] With {mine}, made a second time: {now}. Change kept."
+        steps = min((n for _, n in done.again), default=None)
+        when = "made a second time" if steps is None else f"the same as {ago(steps)}"
+        return f"[harness] With {mine}, {when}: {now}. Change kept."
+    known = "".join(f"The same change to {describe(p)} was tested {ago(n)}. " for p, n in done.again)
+    if done.kind == MOVED:
+        return f"[harness] With {mine}: {now} (unchanged). Logged values: {effect(before, done.result)}. {known}Change kept."
     with_it = tested or done.result
     seen = "no test result or logged value changed" if done.kind == SAME else differences(done.result, with_it)
     text = f"[harness] With {mine}: {count(with_it)}. Without it: {now}. "
     text += f"Difference: {seen}. " if seen else ""
-    text += "Change reverted, queued for a retest with later edits."
+    text += f"{known}Change reverted, queued for a retest with later edits."
     shown = places(done.change)
     return f"{text}\n[harness] {shown}" if shown else text
 
@@ -126,9 +139,21 @@ def _values(before: Result, after: Result) -> list[str]:
 def returned(change: Patch | None = None) -> str:
     shown = places(change) if change else ""
     return (
-        "[harness] 3 consecutive changes did not compile. Files restored to the last version that compiles. "
+        f"[harness] {BROKEN_LIMIT} edits in a row left the project not compiling. Files restored to the last version that compiles. "
         + (shown or "Read the file again before you edit it.")
     )
+
+
+def compile_state(errors: tuple[str, ...], edit: ScriptEdit | None, step: int) -> str:
+    """One line for a turn on code that does not compile: "GameSimulation.cs(182,9): CS0106"."""
+    found = [_ERROR.search(error) for error in errors]
+    where = "; ".join(f"{m['file']}({m['at']}): {m['code']}" for m in found[:3] if m)
+    since = f" since the edit of {edit.path.rsplit('/', 1)[-1]} {ago(step - edit.step)}" if edit else ""
+    return f"[harness] Compile: failing{since}.{f' {where}.' if where else ''}"
+
+
+def braces(edit: ScriptEdit) -> str:
+    return f"    Last edit (lines {edit.lines}): `{{` {edit.opened:+d}, `}}` {edit.closed:+d}."
 
 
 def unchanged(result: Result) -> str:

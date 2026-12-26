@@ -149,6 +149,10 @@ class Decision:
     left_out: tuple[Patch, ...] = ()  # earlier changes the combination does without
     combined: bool = False
     repeated: bool = False
+    # The files are again those of an earlier test run, so many steps ago (None: the start of the chat).
+    undone: bool = False
+    ago: int | None = None
+    again: tuple[tuple[Patch, int], ...] = ()  # parts of the change that were tested before, and how many steps ago
 
 
 @dataclass(frozen=True)
@@ -179,10 +183,32 @@ class Ledger:
     stats: dict[str, int] = field(default_factory=dict)
     _seen_aside: set[str] = field(default_factory=set)
     _halves: list[Patch] = field(default_factory=list)
+    step: int = 0  # of the present chat
+    _bases: dict[str, int | None] = field(default_factory=dict)  # states the project was in, and the step
+    _tested: dict[str, int] = field(default_factory=dict)  # changes to one file, and the step of their run
 
     def __post_init__(self) -> None:
         self.base = self.best = self.origin
         self.base_result = self.best_result = self.origin_result
+        self._new_chat()
+
+    def _new_chat(self) -> None:
+        self._bases, self._tested, self.step = {digest(self.base): None}, {}, 0
+
+    def _move(self, state: State, result: Result) -> None:
+        self.base, self.base_result = state, result
+        self._bases[digest(state)] = self.step
+
+    def _again(self, change: Patch) -> tuple[tuple[Patch, int], ...]:
+        """The parts of `change` that a run has seen before in this chat; the whole is remembered."""
+        found = []
+        for patch in by_file(change):
+            rel, _, after = patch.files[0]
+            key = digest({rel: after or b""})
+            if key in self._tested:
+                found.append((patch, self.step - self._tested[key]))
+            self._tested[key] = self.step
+        return tuple(found)
 
     def count(self, key: str) -> None:
         self.stats[key] = self.stats.get(key, 0) + 1
@@ -300,27 +326,36 @@ class Ledger:
         if kind == BETTER:
             self.accept(state, result)
             return Decision(BETTER, state, result, change)
+        again = self._again(change)
+        before = digest(state)
+        if kind in (MOVED, SAME) and before in self._bases:
+            then = self._bases[before]
+            self.count("undone")
+            self._move(state, result)
+            self.moved = by_file(diff(self.best, state))
+            self.unproven = [p for p in self.unproven if p in self.moved]
+            return Decision(kind, state, result, change, undone=True, ago=None if then is None else self.step - then)
         self.note(change, kind, self.base_result, result)
         if kind == MOVED:
             self.count("moved")
-            self.base, self.base_result = state, result
+            self._move(state, result)
             self.moved += by_file(change)
-            return Decision(MOVED, state, result, change)
+            return Decision(MOVED, state, result, change, again=again)
         key = digest({rel: after or b"" for rel, _, after in change.files})
         if key in self._seen_aside:
             self.count("kept_again")
             self.aside = [p for p in self.aside if p not in by_file(change)]
-            self.base, self.base_result = state, result
+            self._move(state, result)
             self.moved += by_file(change)
             self.unproven += by_file(change)
-            return Decision(kind, state, result, change, repeated=True)
+            return Decision(kind, state, result, change, repeated=True, again=again)
         self._seen_aside.add(key)
         self.count("set_aside")
         self._put_aside(change)
-        return Decision(kind, self.base, self.base_result, change)
+        return Decision(kind, self.base, self.base_result, change, again=again)
 
     def _keep(self, state: State, result: Result) -> None:
-        self.base, self.base_result = state, result
+        self._move(state, result)
         if result.rank < self.best_result.rank:
             self.best, self.best_result = state, result
             self.moved, self.unproven = [], []
@@ -353,6 +388,8 @@ class Ledger:
         halves, self._halves = self._halves, []
         if state != self.best and result is not None and result.rank <= self.best_result.rank:
             self.base, self.base_result, self.moved = state, result, halves
+            self._new_chat()
             return
+        self._new_chat()
         for patch in halves:
             self._put_aside(patch)

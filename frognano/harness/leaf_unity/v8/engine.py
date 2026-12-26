@@ -26,6 +26,7 @@ from typing import Any
 
 from frognano.harness.leaf_unity.green_minimality import MAX_FILE_BYTES, GreenMinimality
 from frognano.harness.leaf_unity.v8 import compile_help, messages
+from frognano.harness.leaf_unity.v8.edits import ScriptEdit
 from frognano.harness.leaf_unity.v8.ledger import BROKEN, Decision, Ledger, Result, Trial, digest
 from frognano.harness.leaf_unity.v8.patches import diff
 from frognano.harness.leaf_unity.v8.toolbox import Measured, V8Toolbox
@@ -69,6 +70,10 @@ class Engine:
         # Combinations that did better: the state they were made from, the trial, its result.
         self._wins: dict[str, tuple[dict[str, bytes], Trial, Measured]] = {}
         self._good: dict[str, bytes] = {}  # the last state known to compile
+        self._errors: dict[str, tuple[str, ...]] = {}  # digest of the scripts -> what the compiler said
+        self.step = 0  # of the present chat
+        self.last_edit: ScriptEdit | None = None  # the last Edit of a script
+        self._broken_by: ScriptEdit | None = None  # the one after which nothing has compiled
         self._tried: set[str] = set()  # combinations tested, whatever came out
         self._news: str | None = None  # digest of a state with a result not told yet
         self._last_scripts: str | None = None  # what the Editor has compiled last
@@ -151,11 +156,25 @@ class Engine:
                 self.stats["runs"] += 1
                 self.stats["run_sec"] += found.seconds
                 self._news = key
+                self._compiled(state, found.result.errors)
                 if self.ledger is not None:
                     self.ledger.accept(state, found.result)
                     if found.result.green:
                         self._over(state)
         return found
+
+    def _compiled(self, state: dict[str, bytes], errors: tuple[str, ...]) -> None:
+        """What the compiler said about the model's own files."""
+        self._errors[self._scripts(state)] = errors
+        if not errors:
+            self._good, self._broken_by = state, None
+        elif self._broken_by is None:
+            self._broken_by = self.last_edit
+
+    def at_step(self, step: int) -> None:
+        self.step = step
+        if self.ledger is not None:
+            self.ledger.step = step
 
     def _over(self, state: dict[str, bytes]) -> None:
         if self.green is None and self.green_stop:
@@ -326,9 +345,9 @@ class Engine:
             logger.warning("v8: compile check failed", exc_info=True)
             return ""
         self._last_scripts = scripts
+        self._compiled(state, tuple(errors))
         if not errors:
             self.ledger.edited(True)
-            self._good = state
             return ""
         found = Measured(Result(errors=tuple(errors)), self.mode)
         self._measured[digest(state)] = found
@@ -338,11 +357,35 @@ class Engine:
     def _broken(self, state: dict[str, bytes], result: Result) -> str:
         self.stats["compile_errors"] += 1
         self.ledger.note(diff(self.ledger.base, state), BROKEN, self.ledger.base_result, result)
+        text = self.explain(result)
+        edit = self.last_edit
+        if edit is not None and edit.unbalanced and any(edit.path in error for error in result.errors):
+            text += f"\n{messages.braces(edit)}"
         if self.ledger.edited(False):
-            text = self.explain(result)
-            self.write(self._good)
-            return f"{text}\n{messages.returned(diff(self._good, state))}"
-        return self.explain(result)
+            return f"{text}\n{self._restore(state)}"
+        return text
+
+    def _restore(self, state: dict[str, bytes]) -> str:
+        self.write(self._good)
+        self._broken_by = None
+        return messages.returned(diff(self._good, state))
+
+    def refused_edit(self) -> str:
+        """An Edit of a script was refused. On code that does not compile it counts as a try to repair
+        it: mp-dev-04 ended twice in a row of refused Edits, for the file was not what the model thought."""
+        if not self.compile_check or self.ledger is None or self.over:
+            return ""
+        state = self.state()
+        if self._errors.get(self._scripts(state)) and self.ledger.edited(False):
+            return self._restore(state)
+        return ""
+
+    def compile_line(self) -> str:
+        """"" when the files compile, or when that is not known."""
+        if self.over:
+            return ""
+        errors = self._errors.get(self._scripts(self.state()))
+        return messages.compile_state(errors, self._broken_by, self.step) if errors else ""
 
     def explain(self, result: Result) -> str:
         scripts = {
@@ -397,6 +440,8 @@ class Engine:
         if digest(done.state) != key:
             self.wait(whole=False)
             self.write(done.state)
+        if done.result.compiles:
+            self._good, self._broken_by = dict(done.state), None
         shown = self._measured.get(digest(done.state)) or found
         if not fresh and not done.change and not done.combined and self.told == done.result:
             return f"{self.toolbox.failing(shown, self._first_of(shown))}\n{messages.unchanged(done.result)}"
@@ -505,6 +550,7 @@ class Engine:
             self._measured[digest(state)] = found
         self.ledger.start_from(state, found.result if found is not None else None)
         self.write(self.ledger.base)
+        self._good, self._broken_by, self.last_edit, self.step = dict(self.ledger.base), None, None, 0
         self.told = self.ledger.base_result
         self._told_facts.clear()
         self._news = self._trials = None
@@ -523,4 +569,6 @@ class Engine:
             "failing_best": len(ledger.best_result.failures),
             "total": ledger.origin_result.total,
             "green_sec": self.green_sec,
+            "reconnects": getattr(self.toolbox, "reconnects", 0),
+            "reconnect_sec": round(getattr(self.toolbox, "reconnect_sec", 0.0), 1),
         }

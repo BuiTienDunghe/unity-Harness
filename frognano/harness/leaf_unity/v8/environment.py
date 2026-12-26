@@ -14,7 +14,7 @@ from frognano.harness.leaf_unity.environment import (
     _read_text,
     under_tests,
 )
-from frognano.harness.leaf_unity.v8 import copied, messages, toolset
+from frognano.harness.leaf_unity.v8 import copied, edits, messages, toolset
 from frognano.harness.leaf_unity.v8.engine import Engine
 from frognano.harness.leaf_unity.v8.ledger import digest
 from frognano.harness.leaf_unity.v8.patches import diff
@@ -28,7 +28,7 @@ class V8Environment(ExtendedLeafEnvironment):
         self.engine = engine
         self.system_prompt = messages.SYSTEM if engine.system_prompt else None
         self._calls_left = 0
-        self._scripts_touched = False
+        self._scripts_touched = self._refused = False
         self._turn_state = digest(engine.state())
         self.understood: dict[str, int] = {}
         super().__init__(runtime, toolbox=engine.toolbox, **kwargs)
@@ -39,6 +39,7 @@ class V8Environment(ExtendedLeafEnvironment):
         """The model is about to think. After a turn without an edit, a result that is there is
         told: it is added to the last tool result, before the model sees it."""
         self.engine.wait(whole=False)  # a combination may still be on disk
+        self.engine.at_step(1 + sum(m.get("role") == "assistant" for m in history))
         now = digest(self.engine.state())
         edited, self._turn_state = now != self._turn_state, now
         if not edited and history and history[-1].get("role") == "tool" and not self.engine.over:
@@ -58,7 +59,7 @@ class V8Environment(ExtendedLeafEnvironment):
     def turn_ends(self, calls: int) -> None:
         self.engine.think_end()
         self._calls_left = calls
-        self._scripts_touched = False
+        self._scripts_touched = self._refused = False
 
     # --- tools ---------------------------------------------------------------------------
 
@@ -82,11 +83,13 @@ class V8Environment(ExtendedLeafEnvironment):
         else:
             self.engine.wait(whole=False)
             observation = self._look(tool, args)
-        if self._scripts_touched and self._calls_left <= 0:
-            self._scripts_touched = False
-            broken = self.engine.after_edits()
-            if broken:
-                observation = f"{observation.rstrip()}\n{broken}"
+        if self._calls_left <= 0:
+            touched, refused = self._scripts_touched, self._refused
+            self._scripts_touched = self._refused = False
+            news = self.engine.after_edits() if touched else self.engine.refused_edit() if refused else ""
+            news = news or self.engine.compile_line()
+            if news:
+                observation = f"{observation.rstrip()}\n{news}"
         return observation
 
     def _look(self, tool: str, args: dict[str, Any]) -> str:
@@ -111,11 +114,33 @@ class V8Environment(ExtendedLeafEnvironment):
             try:
                 args = self._as_in_file(args)
             except copied.NotThere as refused:
+                self._refused = path.lower().endswith(".cs")
                 return f"ERROR: nothing was changed in {path}. {refused}"
+        before = _read_text(self._host_file(args))
         observation = messages.technical(super()._execute_unity(tool, args))
-        if path.lower().endswith(".cs") and observation.lstrip().startswith(_DONE):
-            self._scripts_touched = True
+        script = path.lower().endswith(".cs")
+        if observation.lstrip().startswith(_DONE):
+            if script:
+                self._scripts_touched = True
+                self._remember(args, before or "")
+        else:
+            self._refused = self._refused or script
+            if tool == "Edit" and before and "old_string was not found" in observation:
+                try:
+                    where = edits.first_difference(before, str(args.get("old_string") or ""))
+                except Exception:  # noqa: BLE001 - the refusal is told without it
+                    logger.warning("v8: refused edit not compared", exc_info=True)
+                    where = ""
+                observation = f"{observation.rstrip()}\n{where}" if where else observation
         return observation
+
+    def _remember(self, args: dict[str, Any], before: str) -> None:
+        host = self._host_file(args)
+        after = _read_text(host)
+        if host is None or after is None:
+            return
+        rel = host.resolve().relative_to(self.engine.project.resolve()).as_posix()
+        self.engine.last_edit = edits.script_edit(rel, self.engine.step, before, after)
 
     def _as_in_file(self, args: dict[str, Any]) -> dict[str, Any]:
         """The call without what Search and Read print around a line."""
