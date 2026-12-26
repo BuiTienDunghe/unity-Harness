@@ -1,0 +1,193 @@
+{
+ "c039": {
+  "sample": "2026-12-19",
+  "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+  "file_id": "",
+  "place": "Update",
+  "hidden": [
+   "Jump_OnlyFromGround",
+   "Jump_ReachesDesignHeight"
+  ]
+ },
+ "c139": {
+  "sample": "2026-12-19",
+  "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+  "file_id": "",
+  "place": "ChooseFrom",
+  "hidden": [
+   "Death_OpensEndScreenAfterDelay",
+   "Fall_BelowLevelKills",
+   "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+   "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+   "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+   "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+   "Jump_OnlyFromGround",
+   "Jump_ReachesDesignHeight",
+   "Restart_AfterLongRunIsClean",
+   "Restart_RestoresRun",
+   "Run_FacesMoveDirection",
+   "Run_StartsAtRunSpeedAndAccelerates",
+   "Score_FollowsFurthestDistance",
+   "Terrain_StaysAhead(1)",
+   "Terrain_StaysAhead(2)",
+   "Terrain_StaysAhead(3)",
+   "Terrain_UsesEveryMiddleBlock"
+  ]
+ },
+ "c121": {
+  "sample": "2026-12-19",
+  "file": "Assets/Scripts/RedRunner/Skeleton/Skeleton.cs",
+  "file_id": "",
+  "place": "SetActive",
+  "hidden": [
+   "Restart_RestoresRun"
+  ]
+ },
+ "c087": {
+  "sample": "2026-12-19",
+  "file": "Assets/Scripts/RedRunner/Enemies/Saw.cs",
+  "file_id": "",
+  "place": "Kill",
+  "hidden": [
+   "BlockHazards_KillOnContact(\"Middle_4\")",
+   "BlockHazards_KillOnContact(\"Middle_5\")",
+   "BlockHazards_KillOnContact(\"Middle_6\")",
+   "BlockHazards_KillOnContact(\"Middle_7\")",
+   "BlockHazards_KillOnContact(\"Middle_8\")",
+   "BlockHazards_KillOnContact(\"Middle_9\")",
+   "BlockHazards_KillOnContact(\"Middle_10\")",
+   "BlockHazards_KillOnContact(\"Middle_11\")",
+   "BlockHazards_KillOnContact(\"Middle_12\")",
+   "BlockHazards_KillOnContact(\"Middle_13\")"
+  ]
+ },
+ "c076": {
+  "sample": "2026-12-19",
+  "file": "Assets/Scripts/RedRunner/GameManager.cs",
+  "file_id": "",
+  "place": "ResumeGame",
+  "hidden": [
+   "BlockChest_DropsCoins(\"Middle_6\")",
+   "BlockChest_DropsCoins(\"Middle_9\")",
+   "BlockChest_DropsCoins(\"Middle_14\")",
+   "BlockCoins_CollectedOnce(\"Start\")",
+   "BlockCoins_CollectedOnce(\"Middle\")",
+   "BlockCoins_CollectedOnce(\"Middle_1\")",
+   "BlockCoins_CollectedOnce(\"Middle_2\")",
+   "BlockCoins_CollectedOnce(\"Middle_3\")",
+   "BlockCoins_CollectedOnce(\"Middle_4\")",
+   "BlockCoins_CollectedOnce(\"Middle_5\")",
+   "BlockCoins_CollectedOnce(\"Middle_6\")",
+   "BlockCoins_CollectedOnce(\"Middle_7\")",
+   "BlockCoins_CollectedOnce(\"Middle_8\")",
+   "BlockCoins_CollectedOnce(\"Middle_9\")",
+   "BlockCoins_CollectedOnce(\"Middle_10\")",
+   "BlockCoins_CollectedOnce(\"Middle_11\")",
+   "BlockCoins_CollectedOnce(\"Middle_12\")",
+   "BlockCoins_CollectedOnce(\"Middle_13\")",
+   "BlockHazards_KillOnContact(\"Start\")",
+   "BlockHazards_KillOnContact(\"Middle\")",
+   "BlockHazards_KillOnContact(\"Middle_1\")",
+   "BlockHazards_KillOnContact(\"Middle_2\")",
+   "BlockHazards_KillOnContact(\"Middle_4\")",
+   "BlockHazards_KillOnContact(\"Middle_5\")",
+   "BlockHazards_KillOnContact(\"Middle_6\")",
+   "BlockHazards_KillOnContact(\"Middle_7\")",
+   "BlockHazards_KillOnContact(\"Middle_8\")",
+   "BlockHazards_KillOnContact(\"Middle_9\")",
+   "BlockHazards_KillOnContact(\"Middle_10\")",
+   "BlockHazards_KillOnContact(\"Middle_11\")",
+   "BlockHazards_KillOnContact(\"Middle_12\")",
+   "BlockHazards_KillOnContact(\"Middle_13\")",
+   "BlockHazards_KillOnContact(\"Middle_14\")",
+   "BlockHazards_KillOnContact(\"Middle_15\")",
+   "ChestCoins_CanBeCollected",
+   "Death_OpensEndScreenAfterDelay",
+   "Fall_BelowLevelKills",
+   "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+   "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+   "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+   "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+   "Jump_OnlyFromGround",
+   "Jump_ReachesDesignHeight",
+   "Restart_RestoresRun",
+   "Run_FacesMoveDirection",
+   "Run_StartsAtRunSpeedAndAccelerates",
+   "Score_FollowsFurthestDistance"
+  ]
+ },
+ "c079": {
+  "sample": "2026-12-19",
+  "file": "Assets/Scripts/RedRunner/GameManager.cs",
+  "file_id": "",
+  "place": "EndGame",
+  "hidden": [
+   "Death_OpensEndScreenAfterDelay"
+  ]
+ },
+ "a233": {
+  "sample": "2026-12-20",
+  "file": "Assets/Prefabs/Blocks/Middle_9.prefab",
+  "file_id": "61852537628798734",
+  "place": "m_Enabled",
+  "hidden": [
+   "BlockHazards_KillOnContact(\"Middle_9\")"
+  ]
+ },
+ "a214": {
+  "sample": "2026-12-19",
+  "file": "Assets/Prefabs/Blocks/Middle_3.prefab",
+  "file_id": "114360093489285718",
+  "place": "m_UseOnTriggerEnter2D",
+  "hidden": [
+   "BlockCoins_CollectedOnce(\"Middle_3\")"
+  ]
+ },
+ "a210": {
+  "sample": "2026-12-20",
+  "file": "Assets/Prefabs/Blocks/Middle_13.prefab",
+  "file_id": "61887860088196000",
+  "place": "m_IsTrigger",
+  "hidden": [
+   "BlockCoins_CollectedOnce(\"Middle_13\")"
+  ]
+ },
+ "a240": {
+  "sample": "2026-12-20",
+  "file": "Assets/Prefabs/Blocks/Middle_7.prefab",
+  "file_id": "1448000151753492",
+  "place": "m_IsActive",
+  "hidden": [
+   "BlockHazards_KillOnContact(\"Middle_7\")"
+  ]
+ },
+ "a305": {
+  "sample": "2026-12-19",
+  "file": "Assets/Prefabs/Blocks/Middle_10.prefab",
+  "file_id": "114837835571553444",
+  "place": "m_Probability",
+  "hidden": [
+   "Terrain_UsesEveryMiddleBlock"
+  ]
+ },
+ "a251": {
+  "sample": "2026-12-19",
+  "file": "Assets/Prefabs/Blocks/Start.prefab",
+  "file_id": "1612487570652780",
+  "place": "m_IsActive",
+  "hidden": [
+   "Death_OpensEndScreenAfterDelay",
+   "Fall_BelowLevelKills",
+   "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+   "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+   "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+   "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+   "Jump_OnlyFromGround",
+   "Jump_ReachesDesignHeight",
+   "Restart_RestoresRun",
+   "Run_FacesMoveDirection",
+   "Run_StartsAtRunSpeedAndAccelerates",
+   "Score_FollowsFurthestDistance"
+  ]
+ }
+}

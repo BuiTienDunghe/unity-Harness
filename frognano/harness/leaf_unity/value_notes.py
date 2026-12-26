@@ -142,7 +142,16 @@ def value_layers(graph: Any, owner: str, field: str, code_field_id: str) -> list
     return [f"{owner}.{field}{init} is set in:", *lines]
 
 
-def note_for_code_change(graph: Any, file_rel: str, before: str, after: str) -> str | None:
+def _only_references(graph: Any, code_field_id: str) -> bool:
+    """Every saved value of the field points to an asset or object: naming the field in changed code is a use of what it
+    points to, not a new value for it."""
+    nodes = _bound_assets(graph, code_field_id)
+    return bool(nodes) and all(re.match(r"\{fileID: -?[1-9]", str(node.value or "").strip()) for node in nodes)
+
+
+def note_for_code_change(
+    graph: Any, file_rel: str, before: str, after: str, *, skip_references: bool = False
+) -> str | None:
     """The note after a change to a C# file, or None."""
     if not file_rel.endswith(".cs"):
         return None
@@ -160,6 +169,8 @@ def note_for_code_change(graph: Any, file_rel: str, before: str, after: str) -> 
     blocks = []
     for field in named:
         owner, node_id = fields[field]
+        if skip_references and _only_references(graph, node_id):
+            continue
         layers = value_layers(graph, owner, field, node_id)
         if layers:
             blocks.append("\n".join(layers))

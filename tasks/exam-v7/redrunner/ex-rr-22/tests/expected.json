@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-22",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Collectables/Coin Rigidbody2D.prefab",
+   "kind": "asset",
+   "file_id": "61681886728854472",
+   "type": "BoxCollider2D",
+   "object": "Coin Rigidbody2D",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The coins that jump out of a chest do not stay on the ground: they fall straight through it and are lost."
+}

@@ -231,6 +231,10 @@ class LeafAgent:
                 self.config.model,
             )
             emit_checkpoint()
+            if getattr(environment, "attempt_over", None):
+                # Only an extended environment sets this (unity.repeat_cut, stall.py).
+                exit_reason = "stalled"
+                break
             if (
                 self.config.max_context_tokens > 0
                 and context_tokens >= self.config.max_context_tokens

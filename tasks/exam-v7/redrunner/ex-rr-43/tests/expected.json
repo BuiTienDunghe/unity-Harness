@@ -1,0 +1,26 @@
+{
+ "task": "ex-rr-43",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.DeathCrt"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The end screen does not keep to game time after a death: when the game is run faster than real time for testing, it comes far too late after the runner dies."
+}

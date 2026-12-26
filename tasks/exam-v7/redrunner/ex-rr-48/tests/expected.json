@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-48",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_5.prefab",
+   "kind": "asset",
+   "file_id": "114546030562783916",
+   "type": "MonoBehaviour",
+   "object": "Middle_5",
+   "field": "m_Probability"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "One of the level blocks never shows up in the level, however far the runner goes and however many runs are played."
+}

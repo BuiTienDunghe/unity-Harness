@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Saw.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Saw.cs
+@@ -33,7 +33,7 @@
+ 
+ 		void Start ()
+ 		{
+-			if (!(targetRotation == null)) {
++			if (targetRotation == null) {
+ 				targetRotation = transform;
+ 			}
+ 		}

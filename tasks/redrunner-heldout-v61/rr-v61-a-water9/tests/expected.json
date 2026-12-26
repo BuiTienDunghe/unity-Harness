@@ -1,0 +1,28 @@
+{
+ "task": "rr-v61-a-water9",
+ "split": "heldout-v61",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_9\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_9.prefab",
+   "kind": "asset",
+   "file_id": "61852537628798734",
+   "type": "BoxCollider2D",
+   "object": "Water (10)",
+   "field": "m_Enabled"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a233 of sample 2026-12-20",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "One of the water hazards in the level blocks does not kill the runner on contact."
+}

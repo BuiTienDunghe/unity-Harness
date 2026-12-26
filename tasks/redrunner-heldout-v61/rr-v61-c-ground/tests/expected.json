@@ -1,0 +1,26 @@
+{
+ "task": "rr-v61-c-ground",
+ "split": "heldout-v61",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "Jump_OnlyFromGround",
+  "Jump_ReachesDesignHeight"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+   "kind": "code",
+   "symbol": "GroundCheck.Update"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c039 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "The runner can jump again while it is still in the air."
+}

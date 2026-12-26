@@ -1,0 +1,26 @@
+{
+ "task": "ex-rr-55",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.Start"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The runner dies, but the game does not react to it: the end screen never opens."
+}

@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-03",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_11\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_11.prefab",
+   "kind": "asset",
+   "file_id": "58665357762094294",
+   "type": "CircleCollider2D",
+   "object": "Saw with circle (6)",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "One of the saws in the level is harmless: the runner goes straight through it and does not die."
+}

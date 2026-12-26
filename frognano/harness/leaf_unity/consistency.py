@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
+from frognano.harness.leaf_unity import game_profile, peer_flags, peer_template
 from frognano.harness.leaf_unity.code_asset_graph import tokenize_identifier
 from frognano.harness.leaf_unity.prefab_fields import (
     GuidIndex,
@@ -143,6 +144,8 @@ class Finding:
     # Code-peer findings are shown only when the words of both parts ("Class|method call")
     # meet the failure or the report.
     subject: str = ""
+    # v61-peer (unity.peer_component_template): lines shown under the finding (peer_template.py).
+    template: str = ""
 
 
 @dataclass
@@ -581,9 +584,6 @@ def _diff_text(diff: Diff, guids: GuidIndex) -> str:
 # --- message parsing ------------------------------------------------------------------
 
 _NAMED = re.compile(r"\b([A-Z]\w*) '([^'\[\]:]{1,80})'")
-_BLOCK = re.compile(
-    r"\b(?:block of|in block|on block)\s+([A-Za-z_]\w*)|\bthe ([A-Z]\w*) block\b"
-)
 _MISSING = re.compile(r"\bmissing ([A-Za-z_][\w]*(?:\s*,\s*[A-Za-z_]\w*)*)")
 _TEST_ARG = re.compile(r"\(\"([A-Za-z_]\w*)\"\)")
 _UNITY_FRAME = re.compile(
@@ -627,7 +627,7 @@ def named_entities(
     missing: list[str] = []
     for failure in failures:
         text = failure.message
-        block_names = [a or b for a, b in _BLOCK.findall(text)] + _TEST_ARG.findall(
+        block_names = [a or b for a, b in game_profile.active().container_name.findall(text)] + _TEST_ARG.findall(
             failure.test
         )
         block = block_names[0] if block_names else None
@@ -719,6 +719,8 @@ def check(
     for item in sorted(findings, key=lambda f: f.priority):
         if all(item.text != other.text for other in unique):
             unique.append(item)
+    if peer_flags.enabled("peer_component_template"):
+        peer_template.attach(model, unique[:_MAX_FINDINGS])
     return unique
 
 
@@ -739,6 +741,9 @@ def render(findings: list[Finding]) -> str:
             break
         lines.append(line)
         used += len(line) + 1
+        if finding.template:
+            # v61-peer: outside the 2200-char budget, at most peer_template.MAX_CHARS.
+            lines.append(finding.template)
     return "\n".join(lines)
 
 

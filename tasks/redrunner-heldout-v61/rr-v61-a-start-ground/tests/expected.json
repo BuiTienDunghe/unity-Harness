@@ -1,0 +1,39 @@
+{
+ "task": "rr-v61-a-start-ground",
+ "split": "heldout-v61",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Fall_BelowLevelKills",
+  "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+  "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+  "Jump_OnlyFromGround",
+  "Jump_ReachesDesignHeight",
+  "Restart_RestoresRun",
+  "Run_FacesMoveDirection",
+  "Run_StartsAtRunSpeedAndAccelerates",
+  "Score_FollowsFurthestDistance"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Start.prefab",
+   "kind": "asset",
+   "file_id": "1612487570652780",
+   "type": "GameObject",
+   "object": "GrassMid",
+   "field": "m_IsActive"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a251 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "A piece of ground is missing at the very start of the level and the runner falls through."
+}

@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Blocks/Middle_6.prefab
++++ b/Assets/Prefabs/Blocks/Middle_6.prefab
+@@ -35453,7 +35453,7 @@
+   m_SpriteRenderer: {fileID: 212098005811508210}
+   m_Collider2D: {fileID: 61014345600171610}
+   m_Animator: {fileID: 95580501853655936}
+-  m_UseOnTriggerEnter2D: 0
++  m_UseOnTriggerEnter2D: 1
+ --- !u!61 &61014345600171610
+ BoxCollider2D:
+   m_ObjectHideFlags: 0

@@ -1,0 +1,26 @@
+{
+ "task": "ex-rr-38",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Restart_AfterLongRunIsClean",
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.OnDestroy"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "When the game scene has been loaded a second time in the same session, restarting does not work any more: errors appear and no proper new run starts. The first time it works."
+}

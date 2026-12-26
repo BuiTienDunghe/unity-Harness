@@ -1,0 +1,27 @@
+{
+ "task": "rr-v62-c-chest-extra",
+ "split": "heldout-v62",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "BlockChest_DropsCoins(\"Middle_9\")",
+  "BlockChest_DropsCoins(\"Middle_14\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Chest.cs",
+   "kind": "code",
+   "symbol": "Chest.OnChestOpened"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c051 of sample 2026-12-20",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "A chest drops one coin more than it is set to."
+}

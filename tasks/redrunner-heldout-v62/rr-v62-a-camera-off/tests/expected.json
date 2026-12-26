@@ -1,0 +1,46 @@
+{
+ "task": "rr-v62-a-camera-off",
+ "split": "heldout-v62",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "medium",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Start\")",
+  "BlockHazards_KillOnContact(\"Middle\")",
+  "BlockHazards_KillOnContact(\"Middle_1\")",
+  "BlockHazards_KillOnContact(\"Middle_2\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")",
+  "BlockHazards_KillOnContact(\"Middle_9\")",
+  "BlockHazards_KillOnContact(\"Middle_10\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_12\")",
+  "BlockHazards_KillOnContact(\"Middle_13\")",
+  "BlockHazards_KillOnContact(\"Middle_14\")",
+  "BlockHazards_KillOnContact(\"Middle_15\")",
+  "Death_OpensEndScreenAfterDelay",
+  "Fall_BelowLevelKills",
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "12",
+   "type": "GameObject",
+   "object": "Main Camera",
+   "field": "m_IsActive"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a191 of sample 2026-12-20",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "The game shows no picture, and errors appear when the runner dies."
+}

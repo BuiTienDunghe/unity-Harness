@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-20",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_14\")",
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "BlockChest_DropsCoins(\"Middle_9\")",
+  "ChestCoins_CanBeCollected"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Collectables/Chest.cs",
+   "kind": "code",
+   "symbol": "Chest.OnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "When the runner touches a chest, the chest opens but only a single coin comes out, and an error appears."
+}

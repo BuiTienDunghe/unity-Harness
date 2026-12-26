@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/Utils/Property.cs
++++ b/Assets/Scripts/Utils/Property.cs
+@@ -99,7 +99,7 @@
+             try
+             {
+                 // Here comes the magic: if monoBehaviour has been already removed we'll have null here
+-                if (el.HasMb && el.Mb == null)
++                if (el.HasMb && el.Mb != null)
+                     return true;
+ 
+                 if (!el.HasMb || (el.Mb.gameObject.activeInHierarchy && el.Mb.enabled) || el.CallEvenIfDisabled)

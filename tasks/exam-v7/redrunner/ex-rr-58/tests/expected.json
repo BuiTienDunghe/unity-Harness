@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-58",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Terrain_StaysAhead(1)"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_8.prefab",
+   "kind": "asset",
+   "file_id": "114469388096941680",
+   "type": "MonoBehaviour",
+   "object": "Middle_8",
+   "field": "m_Width"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "After one of the level blocks there is a huge gap without any ground before the level goes on. The runner cannot get across and falls to its death."
+}

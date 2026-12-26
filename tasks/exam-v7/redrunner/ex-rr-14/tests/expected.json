@@ -1,0 +1,29 @@
+{
+ "task": "ex-rr-14",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Restart_AfterLongRunIsClean",
+  "Terrain_StaysAhead(1)",
+  "Terrain_StaysAhead(2)",
+  "Terrain_StaysAhead(3)",
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Generate"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The level ends right after its starting section: no more ground appears ahead, and the runner falls off the edge."
+}

@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -141,7 +141,7 @@
+ 				else if ( m_GeneratedMiddleBlocksCount < m_Settings.MiddleBlocksCount || m_Settings.MiddleBlocksCount <= 0 )
+ 				{
+ 					isMiddle = true;
+-
++					block = ChooseFrom ( m_Settings.MiddleBlocks );
+ 				}
+ 				else if ( m_GeneratedEndBlocksCount < m_Settings.EndBlocksCount || m_Settings.EndBlocksCount <= 0 )
+ 				{

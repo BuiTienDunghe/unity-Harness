@@ -1,0 +1,41 @@
+{
+ "task": "rr-v62-c-gen-awake",
+ "split": "heldout-v62",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Fall_BelowLevelKills",
+  "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+  "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+  "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+  "Jump_OnlyFromGround",
+  "Jump_ReachesDesignHeight",
+  "Restart_AfterLongRunIsClean",
+  "Restart_RestoresRun",
+  "Run_FacesMoveDirection",
+  "Run_StartsAtRunSpeedAndAccelerates",
+  "Score_FollowsFurthestDistance",
+  "Terrain_StaysAhead(1)",
+  "Terrain_StaysAhead(2)",
+  "Terrain_StaysAhead(3)",
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+   "kind": "code",
+   "symbol": "TerrainGenerator.Awake"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c135 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "There is no level when the game starts: no ground appears and the runner falls."
+}

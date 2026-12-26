@@ -1,0 +1,28 @@
+{
+  "task": "ex-rr-08 (RedRunner exam-v7)",
+  "model": "qwen3.5:4b on Google Colab Tesla T4",
+  "v7": {
+    "arm": "v7 (loop=off, 5 notes)",
+    "elided_observations": 0,
+    "prompt_tokens": 3915,
+    "completion_tokens": 181,
+    "thinking_chars": 737,
+    "elapsed_sec": 203.21,
+    "identifies_root_cause": false,
+    "answer_preview": ""
+  },
+  "v8_clean": {
+    "arm": "v8-clean (LoopController + NoteBudget=2)",
+    "elided_observations": 5,
+    "prompt_tokens": 3553,
+    "completion_tokens": 543,
+    "thinking_chars": 1942,
+    "elapsed_sec": 14.09,
+    "identifies_root_cause": false,
+    "answer_preview": ""
+  },
+  "delta": {
+    "prompt_tokens_reduction_pct": 9.2,
+    "latency_speedup_x": 14.42
+  }
+}

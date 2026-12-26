@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Unity-EvoHarness — Real-Time Agent & Diff Studio</title>
+<title>Unity-EvoHarness — Ra lệnh cho agent sửa game</title>
 <style>
   :root {
+    color-scheme: dark;
     --bg: #0a0e16;
     --panel: #111826;
     --panel-2: #182234;
@@ -216,6 +217,7 @@
   .diff-add { color: #3fb950; background: rgba(63,185,80,0.14); display: block; }
   .diff-del { color: #f85149; background: rgba(248,81,73,0.14); display: block; }
   .diff-hdr { color: #79c0ff; display: block; }
+  .diff-ctx { display: block; }
 
   .tool-block {
     margin-top: 6px; padding: 7px 9px; border-radius: 7px;
@@ -262,6 +264,17 @@
   .video-bar input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--accent); }
   .video-bar select { width: auto; padding: 4px 8px; font-size: 11.5px; }
   .video-bar button { padding: 5px 10px; font-size: 11.5px; }
+  /* One before/after video pair per fault */
+  .fault-card { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; background: var(--panel-2); }
+  .fault-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 12.5px; }
+  .fault-label { font-weight: 800; color: var(--accent); }
+  .fault-where { font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+  .fault-rule { font-size: 12px; color: var(--muted); margin: 3px 0 6px; }
+  .fault-video { width: 100%; aspect-ratio: 16 / 9; border-radius: 7px; border: 1px solid var(--border); background: #0d1522; display: block; margin-top: 6px; }
+  .fault-verdict { margin-top: 5px; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+  .fault-verdict.ok { background: rgba(46,160,67,0.18); color: #7ee787; }
+  .fault-verdict.bad { background: rgba(218,54,51,0.18); color: #ffa198; }
+  .fault-note { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 
   /* In-page Image Lightbox Modal */
   .lightbox {
@@ -313,6 +326,49 @@
     padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; font-family: var(--mono);
   }
 
+  /* Prompt tab: what to change, on which game, then the result */
+  .prompt-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .prompt-grid { grid-template-columns: minmax(0, 1fr); } }
+  .prompt-title { display: block; margin: 0 0 6px; font-size: 17px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
+  .prompt-text {
+    width: 100%; min-height: 132px; resize: vertical; padding: 11px 13px; border-radius: 9px;
+    background: var(--bg); color: var(--text); border: 1.5px solid #3b5175;
+    font-family: var(--sans); font-size: 15.5px; line-height: 1.5;
+  }
+  .prompt-text::placeholder { color: #7587a3; }
+  .prompt-text:focus-visible, .prompt-grid select:focus-visible, .prompt-grid button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .prompt-meta { display: flex; justify-content: space-between; gap: 10px; margin: 4px 0 12px; font-size: 12px; color: var(--muted); }
+  .prompt-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .prompt-opts label, .sample-head label { font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .prompt-opts select, .sample-head select { width: 100%; font-size: 13.5px; padding: 8px 9px; }
+  .prompt-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .prompt-run .primary { font-size: 15px; padding: 10px 24px; white-space: nowrap; }
+  #promptCount { white-space: nowrap; }
+  .prompt-run .danger { font-size: 13.5px; padding: 10px 14px; }
+  .check-inline { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text); cursor: pointer; }
+  .prompt-alert { margin: 0 0 12px; padding: 9px 12px; border-radius: 8px; font-size: 13px; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(227,179,65,0.4); }
+  .sample-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sample-list { max-height: 318px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+  .sample-group { position: sticky; top: 0; padding: 6px 11px; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--panel-2); }
+  .sample {
+    display: block; width: 100%; padding: 8px 11px; text-align: left; cursor: pointer; font-family: var(--sans);
+    background: none; color: var(--text); border: none; border-top: 1px solid var(--border);
+  }
+  .sample:hover, .sample.picked { background: rgba(88,166,255,0.12); }
+  .sample b { font-size: 13px; }
+  .sample .lvl { float: right; font-size: 11.5px; color: var(--muted); }
+  .sample span.txt { display: block; margin-top: 1px; font-size: 12.5px; color: #a9b8ce; }
+  .result-card { border-left: 4px solid var(--border); }
+  .result-card.ok { border-left-color: var(--accent); }
+  .result-card.warn { border-left-color: var(--amber); }
+  .result-card.bad { border-left-color: var(--red); }
+  .result-verdict { font-size: 16px; font-weight: 700; }
+  .result-prompt { margin: 4px 0 8px; color: #cdd9e8; font-size: 13.5px; }
+  .result-card h4 { margin: 12px 0 4px; font-size: 13px; }
+  .run-row { cursor: pointer; }
+  .run-row:hover td { background: rgba(88,166,255,0.08); }
+  @media (max-width: 700px) { .tabs { flex-wrap: wrap; } .prompt-text { font-size: 16px; } .prompt-run .primary { flex: 1 0 60%; } }
+
   .empty-state {
     padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px;
     border: 1px dashed var(--border); border-radius: 9px;
@@ -331,35 +387,81 @@
 <body>
 <header>
   <div class="brand">
-    <h1>Unity-EvoHarness Real-Time Studio</h1>
-    <span id="topBadge" class="mode-badge replay">REPLAY OF VERIFIED RUN (V5)</span>
+    <h1>Unity-EvoHarness Studio</h1>
+    <span id="topBadge" class="mode-badge">SẴN SÀNG</span>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" data-tab="replay">Chế độ 1 & 2: Pipeline Real-Time</button>
-    <button class="tab-btn" data-tab="compare">Chế độ 3: So sánh A0 / A1 / A2 / v4 / v5</button>
-    <button class="tab-btn" data-tab="heldout">Bài test mới: Kỳ thi mù 15 task</button>
+    <button class="tab-btn active" data-tab="prompt">Ra lệnh</button>
+    <button class="tab-btn" data-tab="replay">Lỗi có sẵn</button>
+    <button class="tab-btn" data-tab="compare">So sánh phiên bản</button>
+    <button class="tab-btn" data-tab="heldout">Kỳ thi 15 task mới</button>
   </div>
 </header>
 
 <main>
-  <!-- TAB 1: REAL-TIME 2-PANE STUDIO -->
-  <section id="tab-replay">
+  <!-- TAB: TYPE A PROMPT -->
+  <section id="tab-prompt">
+    <div class="card">
+      <div id="promptAlert" class="prompt-alert hidden" role="alert"></div>
+      <div class="prompt-grid">
+        <div>
+          <label class="prompt-title" for="promptText">Bạn muốn sửa gì trong game?</label>
+          <textarea id="promptText" class="prompt-text" placeholder="Viết bằng tiếng Việt hoặc tiếng Anh. Ví dụ: Tăng tốc độ chạy tối đa của nhân vật từ 9 lên 12."></textarea>
+          <div class="prompt-meta"><span>Nói rõ vật nào, đổi thành gì và điều gì phải giữ nguyên.</span><span id="promptCount">0 / 800</span></div>
+          <div class="prompt-opts">
+            <div>
+              <label for="promptStart">Bắt đầu từ</label>
+              <select id="promptStart"></select>
+            </div>
+            <div>
+              <label for="promptModel">Model</label>
+              <select id="promptModel"></select>
+            </div>
+          </div>
+          <div class="prompt-run">
+            <button id="btnPrompt" class="primary">▶ Chạy lệnh</button>
+            <button id="btnPromptStop" class="danger hidden">Dừng</button>
+            <label class="check-inline"><input id="promptGui" type="checkbox" /> Mở cửa sổ Unity để xem</label>
+            <span style="font-size:12px; color:var(--muted);">Mỗi lệnh thường mất 5–10 phút. Ctrl + Enter để chạy.</span>
+          </div>
+        </div>
+        <div>
+          <div class="sample-head">
+            <b style="font-size:13.5px;">Lệnh mẫu, bấm để điền</b>
+            <div><label for="sampleLang" class="hidden">Ngôn ngữ</label>
+              <select id="sampleLang" aria-label="Ngôn ngữ của lệnh mẫu"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></div>
+          </div>
+          <div id="sampleList" class="sample-list"></div>
+        </div>
+      </div>
+    </div>
+    <div id="promptResult" class="hidden"></div>
+    <details id="runHistory" class="card hidden">
+      <summary style="font-size:13px; color:var(--text);">Các lệnh đã chạy (<span id="runCount">0</span>)</summary>
+      <div style="overflow-x:auto; margin-top:8px;">
+        <table><thead><tr><th>Lúc</th><th>Lệnh</th><th>Model</th><th>Kết quả</th><th class="num">Phút</th></tr></thead><tbody id="runRows"></tbody></table>
+      </div>
+    </details>
+  </section>
+
+  <!-- TAB: KNOWN BUGS (REPLAY OR LIVE) -->
+  <section id="tab-replay" class="hidden">
     <div class="card">
       <div class="controls">
         <div>
           <label>Chế độ chạy</label>
           <select id="runMode">
-            <option value="replay-dry">Chế độ 1 — Preview nhanh (không mở Unity)</option>
-            <option value="replay-gui">Chế độ 1 — Mở Unity Editor GUI thật (3 Hồi)</option>
-            <option value="live-gui">Chế độ 2 — Chạy LIVE Model 4B + GUI (75 °C)</option>
+            <option value="replay-dry">Xem lại nhanh (không mở Unity)</option>
+            <option value="replay-gui">Xem lại, có mở Unity</option>
+            <option value="live-gui">Chạy model thật, có mở Unity</option>
           </select>
         </div>
         <div>
-          <label>Task demo</label>
+          <label>Lỗi cần sửa</label>
           <select id="replayTask"></select>
         </div>
         <div id="replayArmWrap">
-          <label>Nhánh log (cho Replay)</label>
+          <label>Lượt chạy đã lưu</label>
           <select id="replayArm">
             <option value="q-v5">Qwen v5 (Ready Fix)</option>
             <option value="f-v5">FrogNano v5 (Ready Fix)</option>
@@ -371,7 +473,7 @@
           </select>
         </div>
         <div id="liveModelWrap" class="hidden">
-          <label>Model chạy Live (Ollama)</label>
+          <label>Model</label>
           <select id="liveModel">
             <option value="qwen3.5-4b">Qwen3.5-4B (128k)</option>
             <option value="frognano-4b">FrogNano-4B (128k)</option>
@@ -394,35 +496,39 @@
       <div id="storyBox" class="story-box"></div>
     </div>
 
+  </section>
+
+  <!-- PROGRESS AND RESULT PANES, shared by the prompt tab and the known-bugs tab -->
+  <section id="studio">
     <!-- 7-STAGE LIVE PIPELINE -->
     <div class="pipeline-card">
       <div class="pipe-head">
-        <span><b>Pipeline đang chạy:</b> <span id="pipeDetail" style="color:#cdd9e8;">Sẵn sàng. Chọn task và bấm Bắt đầu.</span></span>
+        <span><b>Tiến độ:</b> <span id="pipeDetail" style="color:#cdd9e8;">Chưa chạy gì.</span></span>
         <span class="pipe-clock" id="pipeClock">⏱ 00:00</span>
       </div>
       <div class="pipe-track">
-        <div id="p-unity"    class="pipe-node"><span class="pipe-dot"></span>1. Unity GUI</div>
-        <div id="p-pretest"  class="pipe-node"><span class="pipe-dot"></span>2. Pretest (ĐỎ)</div>
-        <div id="p-diagnose" class="pipe-node"><span class="pipe-dot"></span>3. F4 & Checks</div>
-        <div id="p-llm"      class="pipe-node"><span class="pipe-dot"></span>4. Model 4B</div>
-        <div id="p-patch"    class="pipe-node"><span class="pipe-dot"></span>5. Sửa & Refresh</div>
-        <div id="p-verify"   class="pipe-node"><span class="pipe-dot"></span>6. Verify Test</div>
-        <div id="p-done"     class="pipe-node"><span class="pipe-dot"></span>7. Hoàn tất</div>
+        <div id="p-unity"    class="pipe-node"><span class="pipe-dot"></span>1. Mở Unity</div>
+        <div id="p-pretest"  class="pipe-node"><span class="pipe-dot"></span>2. Test trước khi sửa</div>
+        <div id="p-diagnose" class="pipe-node"><span class="pipe-dot"></span>3. Harness gợi ý</div>
+        <div id="p-llm"      class="pipe-node"><span class="pipe-dot"></span>4. Model suy nghĩ</div>
+        <div id="p-patch"    class="pipe-node"><span class="pipe-dot"></span>5. Sửa file</div>
+        <div id="p-verify"   class="pipe-node"><span class="pipe-dot"></span>6. Test lại</div>
+        <div id="p-done"     class="pipe-node"><span class="pipe-dot"></span>7. Xong</div>
       </div>
     </div>
 
     <!-- KPI TELEMETRY -->
     <div class="kpi-strip">
       <div class="kpi">
-        <div class="kpi-label">Bước Agent</div>
+        <div class="kpi-label">Số bước</div>
         <div id="kpiSteps" class="kpi-val accent">0 / —</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">PlayMode Verifier</div>
+        <div class="kpi-label">Test trong game</div>
         <div id="kpiTest" class="kpi-val">—</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">File đã sửa (Real-Time)</div>
+        <div class="kpi-label">File đã sửa</div>
         <div id="kpiFiles" class="kpi-val accent">0 thay đổi</div>
       </div>
       <div class="kpi">
@@ -436,12 +542,12 @@
       <!-- LEFT PANE: LIVE AGENT STREAM -->
       <div class="pane">
         <div class="pane-head">
-          <span class="pane-title">1. Luồng Agent Real-Time (Thinking · Tool Calls · Harness)</span>
+          <span class="pane-title">Model đang làm gì</span>
           <span id="leftStatusPill" class="pill">Chờ khởi chạy</span>
         </div>
         <div class="pane-body" id="leftPaneBody">
           <div id="timeline" class="timeline">
-            <div class="empty-state">Bấm <b>▶ Bắt đầu</b> để xem luồng suy luận, lời gọi tool và các bước sửa lỗi theo thời gian thực.</div>
+            <div class="empty-state">Khi chạy, từng bước suy nghĩ và sửa file của model hiện ở đây.</div>
           </div>
           <details id="rawLogBox" class="hidden" style="margin-top:10px;">
             <summary>Log hệ thống chi tiết (<span id="rawLogCount">0</span> dòng)</summary>
@@ -453,18 +559,18 @@
       <!-- RIGHT PANE: REAL-TIME CODE DIFF + GAME BEFORE/AFTER + SUMMARY -->
       <div class="pane right-sticky">
         <div class="pane-head">
-          <span class="pane-title">2. Trước ↔ Sau Real-Time (Code · Game · Đã sửa được gì)</span>
+          <span class="pane-title">Trước và sau khi sửa</span>
           <div class="subtabs">
-            <button class="subtab-btn active" data-sub="diff">Code/Asset Diff<span id="cntDiff" class="subtab-count">0</span></button>
-            <button class="subtab-btn" data-sub="game">Game & 14 Tests<span id="cntFixed" class="subtab-count">0</span></button>
-            <button class="subtab-btn" data-sub="summary">Đã sửa được gì</button>
+            <button class="subtab-btn active" data-sub="diff">Thay đổi<span id="cntDiff" class="subtab-count">0</span></button>
+            <button class="subtab-btn" data-sub="game">Game và test<span id="cntFixed" class="subtab-count">0</span></button>
+            <button class="subtab-btn" data-sub="summary">Tóm tắt</button>
           </div>
         </div>
         <div class="pane-body">
           <!-- SUB-TAB A: LIVE CODE/ASSET DIFF -->
           <div id="sub-diff">
             <div id="liveDiffList">
-              <div class="empty-state">Ngay khi agent gọi <code>Edit</code> / <code>Write</code> / <code>manage_prefabs</code>, khung so sánh 2 cột <b>TRƯỚC (Đỏ) ↔ SAU (Xanh)</b> sẽ xuất hiện trực tiếp tại đây.</div>
+              <div class="empty-state">Mỗi chỗ model sửa hiện ở đây thành hai cột: trước và sau.</div>
             </div>
           </div>
 
@@ -490,9 +596,15 @@
 
   <!-- TAB 2: COMPARE ARMS -->
   <section id="tab-compare" class="hidden">
+    <div class="card" id="latestBenchCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:14.5px;">Số liệu mới nhất <span id="latestDate" style="color:var(--muted); font-weight:400;"></span></h3>
+      </div>
+      <div id="latestBench"><div class="empty-state">Chưa có số liệu mới nhất.</div></div>
+    </div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <h3 style="margin:0; font-size:14.5px;">Tiến hóa tỷ lệ giải trên 30 task RedRunner (Kỳ thi mù — A0 → V5)</h3>
+        <h3 style="margin:0; font-size:14.5px;">Số liệu cũ (đến v5): tỷ lệ giải trên 30 task RedRunner (A0 → V5)</h3>
         <span style="font-size:12px; color:var(--green);">Toàn bộ 5 phiên bản đều chạy đánh giá trên 30 task RedRunner (18 Asset + 12 Code)</span>
       </div>
       <div id="benchChart" style="width:100%; overflow-x:auto; margin-bottom:12px;"></div>
@@ -561,6 +673,10 @@
 
   <!-- TAB 3: NEW 15 BLIND HELD-OUT TASKS (V5-HELDOUT) -->
   <section id="tab-heldout" class="hidden">
+    <div class="card" style="border-left:3px solid var(--amber); font-size:12.5px; line-height:1.5;">
+      Tab này dùng <b>bộ chấm cũ</b> (đến 15/12). Chấm lại bằng bộ test mạnh ("sạch thật") thì trên 30 lượt này A2 còn <b>17/30</b> và v5 còn <b>23/30</b>,
+      vì một số lượt sửa xong test nhưng làm hỏng chỗ khác. Số liệu mới nhất nằm ở đầu tab <b>So sánh phiên bản</b>.
+    </div>
     <div class="kpi-strip">
       <div class="kpi">
         <div class="kpi-label">Qwen3.5-4B (V5 Mù Mới)</div>
@@ -630,6 +746,28 @@ const PIPE_ORDER = ["unity", "pretest", "diagnose", "llm", "patch", "verify", "d
 
 let featuredTasks = [];
 let eventSource = null;
+let pollTimer = null, pollSince = 0, pollBusy = false;
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+  pollBusy = false;
+}
+function startPolling(since) {
+  stopPolling();
+  pollSince = since;
+  const timer = pollTimer = setInterval(async () => {
+    if (pollBusy) return;
+    pollBusy = true;
+    try {
+      const data = await fetch(`/api/poll?since=${pollSince}`, {cache: "no-store"}).then(r => r.json());
+      if (timer !== pollTimer) return;  // a newer run took over while this request was out
+      if (typeof data.seq === "number") pollSince = data.seq;
+      for (const ev of data.events || []) handleEvent(ev);
+      if (!sess.running) stopPolling();
+    } catch (e) { /* the next tick tries again */ }
+    finally { if (timer === pollTimer) pollBusy = false; }
+  }, 700);
+}
 let isPaused = false;
 let timerHandle = null;
 let startedAt = 0;
@@ -648,6 +786,7 @@ function resetSessionState() {
     snapBeforeCaption: "", snapAfterCaption: "",
     clipBefore: null, clipAfter: null,
     scenes: {}, activeScene: "",
+    faults: {}, faultOrder: [], faultInfo: null,
     crossArm: [], expected: null,
     reward: null, clean: null, finished: false, rawLogs: []
   };
@@ -713,8 +852,8 @@ function renderDiff(diffStr) {
     if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("@@")) return `<span class="diff-hdr">${esc(line)}</span>`;
     if (line.startsWith("+")) return `<span class="diff-add">${esc(line)}</span>`;
     if (line.startsWith("-")) return `<span class="diff-del">${esc(line)}</span>`;
-    return `<span>${esc(line)}</span>`;
-  }).join("\n");
+    return `<span class="diff-ctx">${esc(line) || " "}</span>`;
+  }).join("");  // each line is a block: a newline between them would show as an empty line
   return `<pre>${html}</pre>`;
 }
 
@@ -823,17 +962,19 @@ function renderGameAndTestsPane() {
   $("gameCompareBox").innerHTML = `
     <div class="ba-grid">
       <div class="ba-box before">
-        <div class="ba-title">TRONG GAME — TRƯỚC KHI SỬA (ĐỎ)</div>
+        <div class="ba-title">TEST TRONG GAME — TRƯỚC KHI SỬA</div>
         <pre>${esc(bTxt.slice(0, 900))}</pre>
       </div>
       <div class="ba-box after">
-        <div class="ba-title">TRONG GAME — SAU KHI SỬA (XANH)</div>
+        <div class="ba-title">TEST TRONG GAME — SAU KHI SỬA</div>
         <pre>${esc(aTxt.slice(0, 900))}</pre>
       </div>
     </div>`;
 
-  // Unity In-Game Camera RenderTexture Video Player (Before RED <-> After GREEN)
-  if (sess.clipBefore || sess.clipAfter) {
+  // One real video pair per fault (fault_info / fault_clip events); the old frame player stays as a fallback
+  if (sess.faultOrder && sess.faultOrder.length) {
+    renderFaultVideos();
+  } else if (sess.clipBefore || sess.clipAfter) {
     renderVideoPlayer();
   } else if (sess.snapBefore || sess.snapAfter) {
     $("snapBox").classList.remove("hidden");
@@ -868,7 +1009,9 @@ function renderGameAndTestsPane() {
       fixedCount++;
       delta = `<span class="st-fixed">ĐỎ → XANH · ĐÃ SỬA ĐƯỢC</span>`;
     } else if (bSt === "PASS" && aSt === "FAIL") {
-      delta = `<span class="st-reg">HỒI QUY (XANH → ĐỎ)</span>`;
+      delta = sess.mode === "prompt"
+        ? `<span class="st-reg">MỚI TRƯỢT · có thể do chính yêu cầu</span>`
+        : `<span class="st-reg">HỒI QUY (XANH → ĐỎ)</span>`;
     } else if (bSt === "FAIL" && aSt === "FAIL") {
       delta = `<span class="st-fail">VẪN TRƯỢT</span>`;
     } else if (bSt === "FAIL" && aSt === "—") {
@@ -895,6 +1038,10 @@ function renderGameAndTestsPane() {
 }
 
 function renderSummaryPane() {
+  if (sess.mode === "prompt") {
+    $("summaryBox").innerHTML = sess.result ? resultHtml(sess.result) : `<div class="empty-state">Tóm tắt hiện ở đây khi lệnh chạy xong.</div>`;
+    return;
+  }
   const uniqFiles = Array.from(new Set(sess.changes.map(c => c.file)));
   const failingBefore = Object.keys(sess.beforeMatrix?.failing || {});
   const failingAfter = new Set(Object.keys(sess.afterMatrix?.failing || {}));
@@ -1032,10 +1179,52 @@ async function init() {
       <td class="num">${r.after_pass ?? "—"}</td>
     </tr>`).join("");
 
+  renderLatestBench(meta.latest || {});
   const ho = meta.v5_heldout || {};
   renderHeldoutTab(ho);
 
   loadCompare();
+}
+
+function renderLatestBench(d) {
+  if (!d || !d.versions) return;
+  const pct = (a, n) => n ? Math.round(100 * a / n) + "%" : "—";
+  const num = (a, n) => `<b>${a}/${n}</b> <span style="color:var(--muted);">(${pct(a, n)})</span>`;
+  const note = t => t ? `<div style="font-size:11.5px; color:var(--muted); margin:6px 0 14px 0; line-height:1.5;">${esc(t)}</div>` : "";
+  const v = d.versions, u = d.unseen || {rows: []}, s2 = d.second_attempt || {rows: []};
+  let h = d.headline ? `<div style="font-size:13px; margin-bottom:12px; line-height:1.5;">${esc(d.headline)}</div>` : "";
+  const ex = d.exam;
+  if (ex && ex.rows.length) {
+    h += `<h4 style="margin:0 0 6px 0; font-size:13px;">${esc(ex.title)}</h4><div style="overflow-x:auto;"><table>
+      <thead><tr><th>Bản</th><th>Là gì</th><th class="num">Tất cả</th>${ex.groups.map(g => `<th class="num">${esc(g.name)}</th>`).join("")}<th class="num">Chưa giải</th><th class="num">Sửa đúng gốc</th></tr></thead><tbody>` +
+      ex.rows.map(r => `<tr><td><code>${esc(r.name)}</code></td><td>${esc(r.what)}</td><td class="num">${num(r.clean, ex.n)}</td>${ex.groups.map(g => `<td class="num">${r[g.key]}/${g.n}</td>`).join("")}
+        <td class="num">${ex.n - r.clean}</td><td class="num">${num(r.real, ex.n)}</td></tr>`).join("") +
+      `</tbody></table></div>` +
+      note(ex.pairs.map(p => `v7 so với ${p.other}: ${p.only_v7} lỗi chỉ v7 giải được, ${p.only_other} lỗi chỉ ${p.other} giải được (McNemar p ${p.p}).`).join(" ")) + note(ex.note);
+  }
+  h += `<h4 style="margin:0 0 6px 0; font-size:13px;">${esc(v.title)}</h4><div style="overflow-x:auto;"><table>
+    <thead><tr><th>Bản</th><th>Thêm gì</th><th class="num">Sạch thật</th><th class="num">Sửa giả</th><th>Đã thấy bộ này khi làm?</th></tr></thead><tbody>` +
+    v.rows.map(r => `<tr><td><code>${esc(r.name)}</code></td><td>${esc(r.what)}</td><td class="num">${num(r.clean, r.n)}</td>
+      <td class="num">${r.fake == null ? "—" : r.fake}</td><td class="${r.blind ? "scope-out" : "scope-in"}">${r.blind ? "Chưa thấy" : "Đã thấy"}</td></tr>`).join("") +
+    `</tbody></table></div>` + note(v.note);
+  if (u.rows.length) {
+    const t = u.total || {};
+    h += `<h4 style="margin:0 0 6px 0; font-size:13px;">${esc(u.title)}</h4><div style="overflow-x:auto;"><table>
+      <thead><tr><th>Bộ lỗi</th><th>Bản mới</th><th class="num">Bản mới</th><th class="num">A2</th><th class="num">Chỉ bản mới giải được</th><th class="num">Chỉ A2 giải được</th></tr></thead><tbody>` +
+      u.rows.map(r => `<tr><td>${esc(r.set)}</td><td><code>${esc(r.new_name)}</code></td><td class="num">${num(r.new, r.n)}</td><td class="num">${num(r.a2, r.n)}</td>
+        <td class="num">${r.only_new}</td><td class="num">${r.only_a2}</td></tr>`).join("") +
+      (t.n ? `<tr><td><b>Cộng</b></td><td></td><td class="num">${num(t.new, t.n)}</td><td class="num">${num(t.a2, t.n)}</td><td class="num">${t.only_new}</td><td class="num">${t.only_a2}</td></tr>` : "") +
+      `</tbody></table></div>` + note((t.p != null ? `Kiểm định McNemar chính xác trên ${t.n} cặp: p = ${String(t.p).replace(".", ",")}. ` : "") + (u.note || ""));
+  }
+  if (s2.rows.length) {
+    h += `<h4 style="margin:0 0 6px 0; font-size:13px;">${esc(s2.title)}</h4><div style="overflow-x:auto;"><table>
+      <thead><tr><th>Bộ lỗi</th><th>Bản</th><th class="num">Một lượt</th><th class="num">Hai lượt</th></tr></thead><tbody>` +
+      s2.rows.map(r => `<tr><td>${esc(r.set)}</td><td><code>${esc(r.arm)}</code></td><td class="num">${num(r.one, r.n)}</td><td class="num">${num(r.two, r.n)}</td></tr>`).join("") +
+      `</tbody></table></div>` + note(s2.note);
+  }
+  if ((d.sources || []).length) h += `<div style="font-size:11.5px; color:var(--muted);">Nguồn: ${d.sources.map(x => `<code>${esc(x)}</code>`).join(", ")}</div>`;
+  $("latestBench").innerHTML = h;
+  $("latestDate").textContent = d.updated ? "(cập nhật " + d.updated.split("-").reverse().join("/") + ")" : "";
 }
 
 function renderHeldoutTab(ho) {
@@ -1091,20 +1280,146 @@ function renderHeldoutTab(ho) {
     </tr>`).join("");
 }
 
+// --- Prompt tab ---
+let promptPresets = [];
+let promptRuns = [];
+let promptAllowed = false;
+let promptMax = 800;
+let nextPrompt = null;  // the payload the start handler sends instead of the known-bugs form
+
+function renderSamples() {
+  const lang = $("sampleLang").value;
+  let group = "", html = "";
+  promptPresets.forEach((p, i) => {
+    if (p.group !== group) { group = p.group; html += `<div class="sample-group">${esc(group)}</div>`; }
+    html += `<button type="button" class="sample" data-i="${i}"><span class="lvl">${esc(p.level)}</span><b>${esc(p.title)}</b><span class="txt">${esc(p[lang])}</span></button>`;
+  });
+  $("sampleList").innerHTML = html;
+  $("sampleList").querySelectorAll(".sample").forEach(b => b.onclick = () => {
+    const p = promptPresets[Number(b.dataset.i)];
+    $("promptText").value = p[$("sampleLang").value];
+    $("promptStart").value = p.start;
+    $("sampleList").querySelectorAll(".sample").forEach(x => x.classList.toggle("picked", x === b));
+    syncPromptBox();
+    $("promptText").focus();
+  });
+}
+
+function syncPromptBox() {
+  const n = $("promptText").value.trim().length;
+  $("promptCount").textContent = `${n} / ${promptMax}`;
+  $("promptCount").style.color = n > promptMax ? "var(--red)" : "";
+  $("btnPrompt").disabled = !promptAllowed || sess.running || n < 10 || n > promptMax;
+  $("btnPromptStop").classList.toggle("hidden", !(sess.running && sess.mode === "prompt"));
+}
+
+function promptAlert(text) {
+  $("promptAlert").textContent = text || "";
+  $("promptAlert").classList.toggle("hidden", !text);
+}
+
+// "ok" only means the old tests still pass: they do not know what was asked, so it is not a green tick.
+const KIND_ICON = { ok: "👁", warn: "⚠", bad: "✘" };
+
+function resultHtml(r) {
+  const files = (r.files || []).map(f => `
+    <details ${r.files.length <= 3 ? "open" : ""}>
+      <summary><code>${esc(f.path)}</code>${f.new ? " (file mới)" : ""}${f.deleted ? " (đã xóa)" : ""}</summary>
+      ${f.diff ? renderDiff(f.diff) : ""}
+    </details>`).join("");
+  const failed = (r.failed_tests || []).map(t => `<li><code>${esc(t)}</code></li>`).join("");
+  return `<div class="card result-card ${esc(r.kind)}">
+    <div class="result-verdict">${KIND_ICON[r.kind] || ""} ${esc(r.verdict)}</div>
+    <div class="result-prompt"><b>Lệnh:</b> ${esc(r.prompt)}</div>
+    <div style="font-size:12.5px; color:var(--muted);">${esc(r.model)} · ${r.start_title ? "game lỗi: " + esc(r.start_title) : "game đang ổn"} · ${r.steps ?? "?"} bước · ${r.minutes} phút · ${esc(r.finished_at)}</div>
+    ${files ? `<h4>Đã thay đổi (${r.files.length} file)</h4>${files}` : ""}
+    ${failed ? `<h4>Test đang trượt</h4><ul style="margin:0 0 0 18px; padding:0; font-size:12.5px;">${failed}</ul>` : ""}
+    ${r.message ? `<details style="margin-top:10px;"><summary>Model tự tóm tắt (chưa kiểm chứng)</summary><pre>${esc(r.message)}</pre></details>` : ""}
+    <div style="margin-top:8px; font-size:12px; color:var(--muted);">Lưu tại <code>${esc(r.folder)}</code></div>
+  </div>`;
+}
+
+function showResult(r) {
+  $("promptResult").innerHTML = resultHtml(r);
+  $("promptResult").classList.remove("hidden");
+}
+
+function renderRuns() {
+  $("runHistory").classList.toggle("hidden", !promptRuns.length);
+  $("runCount").textContent = String(promptRuns.length);
+  $("runRows").innerHTML = promptRuns.map((r, i) => `
+    <tr class="run-row" data-i="${i}" tabindex="0">
+      <td style="white-space:nowrap;">${esc(r.finished_at)}</td><td>${esc(r.prompt)}</td><td>${esc(r.model)}</td>
+      <td>${KIND_ICON[r.kind] || ""} ${esc((r.verdict || "").split(/[.:,]/)[0])}</td><td class="num">${r.minutes}</td>
+    </tr>`).join("");
+  $("runRows").querySelectorAll(".run-row").forEach(row => {
+    const open = () => { showResult(promptRuns[Number(row.dataset.i)]); $("promptResult").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    row.onclick = open;
+    row.onkeydown = (e) => { if (e.key === "Enter") open(); };
+  });
+}
+
+async function initPrompt() {
+  const data = await fetch("/api/prompts").then(r => r.json());
+  promptPresets = data.presets || [];
+  promptRuns = data.runs || [];
+  promptAllowed = !!data.allowed;
+  promptMax = data.max_chars || 800;
+  $("promptStart").innerHTML = `<option value="">Game đang ổn (bản gốc)</option><optgroup label="Game đang lỗi">${
+    promptPresets.filter(p => p.start).map(p => `<option value="${esc(p.start)}">${esc(p.start_title)}</option>`).join("")}</optgroup>`;
+  $("promptModel").innerHTML = Object.entries(data.models || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  if (!promptAllowed) {
+    promptAlert("Bạn đang mở qua link public. Ô này chỉ chạy lệnh khi mở trang trên chính máy có Unity (http://127.0.0.1).");
+    for (const o of $("runMode").options) {  // the server refuses these through a link too
+      if (o.value !== "replay-dry") { o.disabled = true; o.textContent += " (chỉ trên máy có Unity)"; }
+    }
+    $("runMode").value = "replay-dry";
+    syncModeControls();
+  }
+  renderSamples();
+  renderRuns();
+  syncPromptBox();
+}
+
+async function startPrompt() {
+  if ($("btnPrompt").disabled) return;
+  promptAlert("");
+  $("promptResult").classList.add("hidden");
+  nextPrompt = {
+    mode: "prompt",
+    prompt: $("promptText").value,
+    start: $("promptStart").value,
+    model_name: $("promptModel").value,
+    gui: $("promptGui").checked
+  };
+  await $("btnStart").onclick();
+}
+
+$("promptText").oninput = syncPromptBox;
+$("promptText").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); startPrompt(); } };
+$("sampleLang").onchange = renderSamples;
+$("btnPrompt").onclick = startPrompt;
+$("btnPromptStop").onclick = () => $("btnStop").click();
+
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const tab = btn.dataset.tab;
+    $("tab-prompt").classList.toggle("hidden", tab !== "prompt");
     $("tab-replay").classList.toggle("hidden", tab !== "replay");
+    $("studio").classList.toggle("hidden", tab !== "prompt" && tab !== "replay");
     $("tab-compare").classList.toggle("hidden", tab !== "compare");
     $("tab-heldout").classList.toggle("hidden", tab !== "heldout");
     if (tab === "compare") {
-      $("topBadge").textContent = "COMPARE MODE (A0 / A1 / A2 / V4 / V5)";
+      $("topBadge").textContent = "SO SÁNH PHIÊN BẢN";
       $("topBadge").className = "mode-badge compare";
     } else if (tab === "heldout") {
-      $("topBadge").textContent = "BLIND HELDOUT EXAM (15 NEW TASKS)";
+      $("topBadge").textContent = "KỲ THI 15 TASK MỚI";
       $("topBadge").className = "mode-badge live";
+    } else {
+      $("topBadge").textContent = sess.running ? "ĐANG CHẠY" : (sess.finished ? "ĐÃ CHẠY XONG" : "SẴN SÀNG");
+      $("topBadge").className = "mode-badge" + (sess.running ? " live" : "");
     }
   };
 });
@@ -1124,13 +1439,23 @@ $("btnStart").onclick = async () => {
   const task_id = $("replayTask").value;
   const arm_key = $("replayArm").value;
   const model_name = $("liveModel").value;
+  const promptRun = nextPrompt;  // a typed prompt, or null for the known-bugs tab
+  nextPrompt = null;
   const record_video = $("liveRecordVideo").checked;
   const step_delay = parseFloat($("stepDelay").value) || 1.5;
 
   resetSessionState();
   startClock();
   $("btnStart").disabled = true;
-  $("btnPause").disabled = modeVal === "live-gui";
+  $("btnPause").disabled = !!promptRun || modeVal === "live-gui";
+  sess.running = true;
+  sess.mode = promptRun ? "prompt" : modeVal;
+  if (promptRun) {  // shown at once: the first events can be sent before the page listens
+    setPipelineStage("unity", "Đang chuẩn bị game và mở Unity (1–2 phút)…");
+    $("topBadge").textContent = "ĐANG CHẠY LỆNH";
+    $("topBadge").className = "mode-badge live";
+  }
+  syncPromptBox();
   $("btnStop").disabled = false;
   isPaused = false;
   $("btnPause").textContent = "Tạm dừng";
@@ -1138,13 +1463,16 @@ $("btnStart").onclick = async () => {
   $("leftStatusPill").className = "pill warn";
 
   if (eventSource) eventSource.close();
-  eventSource = new EventSource("/api/events");
-  eventSource.onmessage = (ev) => handleEvent(JSON.parse(ev.data));
+  stopPolling();
+  if (promptAllowed) {  // on this machine: a live event stream
+    eventSource = new EventSource("/api/events");
+    eventSource.onmessage = (ev) => handleEvent(JSON.parse(ev.data));
+  }
 
   const resp = await fetch("/api/start", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
+    body: JSON.stringify(promptRun || {
       mode: modeVal === "live-gui" ? "live" : "replay",
       dry_run: modeVal === "replay-dry",
       task_id, arm_key, step_delay, model_name, record_video
@@ -1156,6 +1484,10 @@ $("btnStart").onclick = async () => {
     handleEvent({ type: "error", message: `Không khởi động được: ${msg}` });
     $("btnStart").disabled = false;
     $("btnStop").disabled = true;
+  } else if (!promptAllowed) {  // a public link does not carry the stream: ask for new events
+    let since = 0;
+    try { since = (await resp.json()).since || 0; } catch (e) {}
+    startPolling(since);
   }
 };
 
@@ -1178,6 +1510,10 @@ $("btnStop").onclick = async () => {
   $("pipeDetail").textContent = "Đã dừng / đóng Unity Editor.";
   $("leftStatusPill").textContent = "Đã dừng";
   $("leftStatusPill").className = "pill";
+  $("topBadge").textContent = "ĐÃ DỪNG";
+  $("topBadge").className = "mode-badge";
+  sess.running = false;
+  syncPromptBox();
 };
 
 function addBadges(badges) {
@@ -1229,6 +1565,17 @@ function handleEvent(ev) {
     </div>`);
     renderGameAndTestsPane();
     $("leftPaneBody").scrollTop = $("leftPaneBody").scrollHeight;
+  } else if (ev.type === "fault_info") {
+    sess.faultInfo = ev;
+    for (const f of ev.faults || []) {
+      if (!sess.faults[f.id]) { sess.faults[f.id] = { meta: f, before: null, after: null }; sess.faultOrder.push(f.id); }
+      else sess.faults[f.id].meta = f;
+    }
+    renderGameAndTestsPane();
+  } else if (ev.type === "fault_clip") {
+    if (!sess.faults[ev.fault_id]) { sess.faults[ev.fault_id] = { meta: ev.fault || { id: ev.fault_id }, before: null, after: null }; sess.faultOrder.push(ev.fault_id); }
+    sess.faults[ev.fault_id][ev.phase] = { base_url: ev.base_url, manifest: ev.manifest || {} };
+    renderGameAndTestsPane();
   } else if (ev.type === "video_clip") {
     const clip = {
       phase: ev.phase,
@@ -1296,9 +1643,29 @@ function handleEvent(ev) {
     renderGameAndTestsPane();
     renderSummaryPane();
     switchSubtab("game");
+  } else if (ev.type === "prompt_result") {
+    sess.result = ev.result;
+    promptRuns.unshift(ev.result);
+    renderRuns();
+    showResult(ev.result);
+    renderSummaryPane();
+  } else if (ev.type === "session_end" && ev.mode === "prompt") {
+    stopClock();
+    sess.finished = true;
+    sess.running = false;
+    setPipelineStage("done", `${ev.verdict} (${ev.n_steps ?? "?"} bước)`, ev.kind === "bad");
+    $("leftStatusPill").textContent = { ok: "ĐÃ SỬA, HÃY XEM LẠI", warn: "⚠ CẦN XEM LẠI", bad: "✘ CHƯA LÀM ĐƯỢC" }[ev.kind] || "XONG";
+    $("leftStatusPill").className = "pill " + ({ ok: "", warn: "warn", bad: "err" }[ev.kind] || "");
+    $("topBadge").textContent = "ĐÃ CHẠY XONG";
+    $("btnStart").disabled = false;
+    $("btnStop").disabled = true;
+    syncPromptBox();
+    $("promptResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } else if (ev.type === "session_end") {
     stopClock();
     sess.finished = true;
+    sess.running = false;
+    syncPromptBox();
     const ok = ev.reward === 1.0;
     setPipelineStage("done", ok
       ? `Hoàn tất: GIẢI ĐƯỢC (${ev.clean ? "Sạch" : "Có hồi quy"}) sau ${ev.n_steps} bước.`
@@ -1315,6 +1682,9 @@ function handleEvent(ev) {
     tl.insertAdjacentHTML("beforeend", `<div class="step-card dot-red" style="border-color:var(--red)">
       <b style="color:var(--red)">Lỗi:</b> ${esc(ev.message)}
     </div>`);
+    if (sess.mode === "prompt") promptAlert(ev.message);
+    sess.running = false;
+    syncPromptBox();
     $("leftStatusPill").textContent = "LỖI";
     $("leftStatusPill").className = "pill err";
     $("btnStart").disabled = false;
@@ -1683,6 +2053,73 @@ window.exportBeforeAfterWebm = async function() {
   }
 };
 
+// --- One before/after video pair per fault ---
+function faultClipHtml(clip, phase) {
+  if (!clip) {
+    return `<div style="color:var(--muted); font-size:12px; padding:24px 0; text-align:center;">${phase === "before" ? "Đang quay video trước khi sửa…" : "Đang chờ quay video sau khi sửa…"}</div>`;
+  }
+  const m = clip.manifest || {};
+  if (!m.video) {
+    const still = (m.stills || [])[0];
+    return `${still ? `<img class="snap-img" src="${clip.base_url}/${esc(still)}" />` : ""}
+      <div class="fault-note">Không quay được video${m.error ? ": " + esc(m.error) : ""}.</div>`;
+  }
+  const verdict = m.verdict ? `<div class="fault-verdict ${m.ok ? "ok" : "bad"}">${esc(m.verdict)}</div>` : "";
+  const facts = [];
+  if (typeof m.duration === "number") facts.push(`${m.duration.toFixed(1)} s`);
+  if (m.dead_at >= 0) facts.push(`chết ở giây ${Number(m.dead_at).toFixed(1)}`);
+  else if (m.scenario === "object" || m.scenario === "fall") facts.push("không chết");
+  if (m.coins_end > m.coins_start) facts.push(`xu ${m.coins_start} → ${m.coins_end}`);
+  if (m.chest_drops >= 0) facts.push(`rương rơi ${m.chest_drops} xu`);
+  if (typeof m.rise1 === "number") facts.push(`nhảy cao ${m.rise1.toFixed(2)}`);
+  if (m.check === "no_air_jump" && typeof m.rise2 === "number") facts.push(`bấm nhảy lần 2 giữa không trung: lên thêm tới ${m.rise2.toFixed(2)}`);
+  if (m.end_screen_frames >= 0) facts.push(`màn hình kết thúc mở sau ${(m.end_screen_frames * 0.02).toFixed(2)} s`);
+  if (m.scenario === "restart") facts.push(m.restart_alive ? "sau khi chơi lại: sống" : "sau khi chơi lại: vẫn chết");
+  if (Array.isArray(m.missing_blocks) && m.scenario === "terrain") facts.push(m.missing_blocks.length ? `thiếu khối ${m.missing_blocks.join(", ")}` : "đủ các loại khối");
+  if (m.error) facts.push("lỗi khi quay: " + m.error);
+  return `<video class="fault-video" data-phase="${phase}" src="${clip.base_url}/${esc(m.video)}" controls muted loop playsinline preload="auto"></video>
+    ${verdict}<div class="fault-note">Đo trong game: ${esc(facts.join(" · ") || "—")}</div>`;
+}
+
+function renderFaultVideos() {
+  const box = $("snapBox");
+  box.classList.remove("hidden");
+  const info = sess.faultInfo || {};
+  const head = `
+    <div style="padding:10px 12px; border-radius:8px; background:rgba(88,166,255,0.09); border:1px solid rgba(88,166,255,0.3); margin-bottom:8px; font-size:12.5px;">
+      <div style="font-weight:700; color:var(--accent);">Mỗi lỗi một cặp video: TRƯỚC khi sửa ↔ SAU khi sửa (${sess.faultOrder.length} lỗi)</div>
+      ${info.symptom ? `<div style="margin-top:3px;"><b>Triệu chứng (mô tả của task):</b> ${esc(info.symptom)}</div>` : ""}
+      ${info.after_source ? `<div style="margin-top:3px; color:var(--muted);">Bản SAU khi sửa lấy từ: ${esc(info.after_source)}. Camera đặt cố định đúng chỗ lỗi, giống nhau ở hai video.</div>` : ""}
+      ${info.model_claim ? `<details style="margin-top:4px;"><summary>Model tự tóm tắt bản sửa (chưa kiểm chứng)</summary><pre style="white-space:pre-wrap;">${esc(info.model_claim)}</pre></details>` : ""}
+    </div>`;
+  const cards = sess.faultOrder.map(id => {
+    const f = sess.faults[id];
+    const meta = f.meta || {};
+    return `<div class="fault-card" id="fault-${esc(id)}">
+      <div class="fault-head"><span class="fault-label">${esc(meta.label || id)}</span><span class="fault-where">${esc(meta.where_long || meta.where || "")}</span></div>
+      <div class="fault-rule">${esc(meta.rule || "")}</div>
+      <div class="ba-grid">
+        <div class="ba-box before"><div class="ba-title">TRƯỚC KHI SỬA</div>${faultClipHtml(f.before, "before")}</div>
+        <div class="ba-box after"><div class="ba-title">SAU KHI SỬA</div>${faultClipHtml(f.after, "after")}</div>
+      </div>
+      <div class="video-bar"><button class="btn-secondary" onclick="playFaultPair('${esc(id)}')">▶ Phát cả hai từ đầu</button>
+        <select onchange="setFaultSpeed('${esc(id)}', this.value)"><option value="1">1.0x</option><option value="0.5">0.5x (chậm)</option><option value="0.25">0.25x</option></select></div>
+    </div>`;
+  }).join("");
+  box.innerHTML = head + cards;
+}
+
+window.playFaultPair = function(id) {
+  const card = $("fault-" + id);
+  if (!card) return;
+  card.querySelectorAll("video").forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+};
+window.setFaultSpeed = function(id, val) {
+  const card = $("fault-" + id);
+  if (!card) return;
+  card.querySelectorAll("video").forEach(v => { v.playbackRate = parseFloat(val) || 1; });
+};
+
 // --- In-page Image Lightbox ---
 let lbCurrent = "before";
 window.openLightbox = function(which) {
@@ -1717,6 +2154,11 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") switchLightbox("after");
 });
 
+resetSessionState();
+$("timeline").innerHTML = `<div class="empty-state">Khi chạy, từng bước suy nghĩ và sửa file của model hiện ở đây.</div>`;
+$("liveDiffList").innerHTML = `<div class="empty-state">Mỗi chỗ model sửa hiện ở đây thành hai cột: trước và sau.</div>`;
+$("summaryBox").innerHTML = `<div class="empty-state">Tóm tắt hiện ở đây khi chạy xong.</div>`;
+initPrompt().catch(() => promptAlert("Không tải được danh sách lệnh mẫu. Hãy tải lại trang."));
 init();
 </script>
 

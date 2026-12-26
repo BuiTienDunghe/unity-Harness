@@ -1,0 +1,43 @@
+{
+ "task": "ex-rr-05",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockChest_DropsCoins(\"Middle_14\")",
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "BlockChest_DropsCoins(\"Middle_9\")",
+  "BlockCoins_CollectedOnce(\"Middle_1\")",
+  "BlockCoins_CollectedOnce(\"Middle_10\")",
+  "BlockCoins_CollectedOnce(\"Middle_11\")",
+  "BlockCoins_CollectedOnce(\"Middle_13\")",
+  "BlockHazards_KillOnContact(\"Middle_1\")",
+  "BlockHazards_KillOnContact(\"Middle_10\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_13\")",
+  "BlockHazards_KillOnContact(\"Middle_14\")",
+  "BlockHazards_KillOnContact(\"Middle_15\")",
+  "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+  "Restart_AfterLongRunIsClean",
+  "Restart_RestoresRun",
+  "Terrain_StaysAhead(2)",
+  "Terrain_StaysAhead(3)",
+  "Terrain_UsesEveryMiddleBlock"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Utilities/PathFollower.cs",
+   "kind": "code",
+   "symbol": "PathFollower.Update"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "Maces, and the big saws that should start moving when the runner comes near, never move, and errors keep appearing while they are in the level."
+}

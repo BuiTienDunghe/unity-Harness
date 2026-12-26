@@ -1,0 +1,25 @@
+{
+ "task": "ex-rr-10",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_1\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Mace.cs",
+   "kind": "code",
+   "symbol": "Mace.OnCollisionEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "Touching a mace does not always kill the runner: with some touches the runner stays alive and an error appears instead."
+}

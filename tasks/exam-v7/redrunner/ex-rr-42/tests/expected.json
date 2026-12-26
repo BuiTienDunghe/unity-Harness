@@ -1,0 +1,25 @@
+{
+ "task": "ex-rr-42",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/UIManager.cs",
+   "kind": "code",
+   "symbol": "UIManager.CloseScreen"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "Screens never close: the start, pause and end screens are all open on top of each other from the beginning, so the end screen is already there before the runner has died."
+}

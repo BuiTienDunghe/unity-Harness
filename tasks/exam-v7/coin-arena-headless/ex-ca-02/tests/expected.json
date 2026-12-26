@@ -1,0 +1,30 @@
+{
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "difficulty": "drawn",
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/ScoreModel.cs",
+   "kind": "code",
+   "symbol": "ScoreModel.AddCoin"
+  }
+ ],
+ "kind": "code",
+ "target_tests": [
+  "CoinOnContactBoundaryIsCollected",
+  "ReachingTargetWinsAndNotBefore",
+  "TwoCoinsGiveTwoPoints"
+ ],
+ "task": "ex-ca-02"
+}

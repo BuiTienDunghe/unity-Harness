@@ -1,0 +1,34 @@
+{
+ "task": "rr-v61-c-saw-kill",
+ "split": "heldout-v61",
+ "family": "C3",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")",
+  "BlockHazards_KillOnContact(\"Middle_9\")",
+  "BlockHazards_KillOnContact(\"Middle_10\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_12\")",
+  "BlockHazards_KillOnContact(\"Middle_13\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Saw.cs",
+   "kind": "code",
+   "symbol": "Saw.Kill"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c087 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "Saws no longer kill the runner on contact."
+}

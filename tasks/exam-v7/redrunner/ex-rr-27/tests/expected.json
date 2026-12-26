@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-27",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_10\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_10.prefab",
+   "kind": "asset",
+   "file_id": "58308423649777364",
+   "type": "CircleCollider2D",
+   "object": "Saw 512 With Circle",
+   "field": "m_IsTrigger"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "One of the big saws in the level is harmless: the runner goes straight through it and does not die."
+}

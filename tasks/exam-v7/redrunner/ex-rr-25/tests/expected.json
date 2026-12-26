@@ -1,0 +1,26 @@
+{
+ "task": "ex-rr-25",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "code",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Utils/Property.cs",
+   "kind": "code",
+   "symbol": "Property.ChangeValue"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The coin counter on the screen does not go up when coins are collected, and when the runner dies the end screen never opens."
+}

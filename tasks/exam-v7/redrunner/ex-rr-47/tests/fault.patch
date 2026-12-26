@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs
++++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs
+@@ -178,7 +178,7 @@
+ 		{
+ 			Physics2D.IgnoreCollision (collider2D1, collider2D2, true);
+ 			yield return new WaitForSeconds (0.3f);
+-			Physics2D.IgnoreCollision (collider2D1, collider2D2, false);
++
+ 		}
+ 	
+ 	}

@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -213,7 +213,7 @@
+ 			List<Block> blocksToRemove = new List<Block> ();
+ 			foreach ( KeyValuePair<Vector3, Block> block in m_Blocks )
+ 			{
+-				if ( block.Value.transform.position.x + m_CurrentX > m_DestroyRange )
++				if ( block.Value.transform.position.x - m_CurrentX > m_DestroyRange )
+ 				{
+ 					blocksToRemove.Add ( block.Value );
+ 				}

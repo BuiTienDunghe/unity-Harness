@@ -1,0 +1,183 @@
+# Harness v8-clean (2026-12-26): streamlined 4-pillar architecture focused on speed,
+# smoothness, root-cause accuracy, and generalization (non-overfitting).
+#
+# Pillar 1 — Runtime Evidence & Code-Asset Graph:
+#   pretest + F4 (code_asset_graph + localize_text_fixes) + console_frames + line_runs
+# Pillar 2 — NLP Loop & Context Management (enabled, previously OFF in v7):
+#   context_view: mask (obs_window=5, compact_every=10, past_reasoning=keep_last)
+#   thinking_policy: phase (compact budgets on action turns + loop detector + commit_on_cut)
+#   repeat_cut: 3
+# Pillar 3 — Edit Safety & Anti-Fake-Fix:
+#   edit_feedback + edit_reindent + yaml_edit_guard + consistency + finding_fixes + strict_checks
+#   + undo_refuted (with multi_file_safe: true) + undo_harmful (with targeted_probes: true)
+#   + green_minimality + green_minimality_revert + note_budget: 2 + semantic_diff_gate: true
+# Pillar 4 — Fast Multi-Attempt Recovery:
+#   fresh_attempt (max 3) + fresh_attempt_warm_reset: true (~10s instead of 150s reboot)
+#   + attempt_notes
+#
+# Dropped / disabled vs v7 (noisy or slow on 4B models):
+#   audit_cards: false (up to 90s overhead), compensation_note: false (ignored by 4B),
+#   special_values: false (narrow -1/0 heuristic).
+
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/exam-v7/redrunner}
+task_ids:
+  - ex-rr-02
+  - ex-rr-08
+  - ex-rr-22
+  - ex-rr-23
+  - ex-rr-25
+  - ex-rr-51
+  - ex-rr-54
+  - ex-rr-56
+output_dir: ${FROGNANO_OUTPUT_ROOT:-../phase0/runs/v8-clean}/v8
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: ${FROGNANO_RUNTIME:-local}
+
+num_tasks: null
+seed: 42
+seeds_per_task: 1
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-D:\Unity\Editors\2022.3.62f3\Editor\Unity.exe}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-D:\Unity\uw}/s
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-D:\Unity\uw}/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-F4}
+  localize_top_k: 5
+  localize_text_fixes: true
+
+  # Pillar 1: Runtime observation
+  pretest: true
+  pretest_retry: true
+  console_frames: true
+  line_runs: true
+  strip_unstable_fields: true
+
+  # Pillar 2: Loop & stall control
+  repeat_cut: 3
+  idle_note: true
+  fixation_note: true
+  test_reminder: true
+
+  # Pillar 3: Edit safety, multi-file protection, and anti-fake-fix
+  edit_feedback: true
+  edit_reindent: true
+  tool_repair: true
+  read_outline: true
+  error_hints: true
+  consistency: true
+  read_annotations: true
+  yaml_edit_guard: true
+  finding_fixes: true
+  strict_checks: true
+  new_failure_note: true
+  pass_note: true
+  track_shell_changes: true
+  anomaly_peer_filter: true
+  referenced_duplicate_filter: true
+  peer_component_template: true
+  green_minimality: true
+  green_minimality_revert: true
+  undo_refuted: true
+  undo_harmful: true
+  clear_notes: true
+  # v8-clean additions
+  targeted_probes: true
+  note_budget: 2
+  multi_file_safe: true
+  semantic_diff_gate: true
+
+  # Disabled noisy/slow v6-v7 flags
+  audit_cards: false
+  audit_rank: false
+  compensation_note: false
+  special_values: false
+  value_notes: true
+
+  # Pillar 4: Fast multi-attempt recovery
+  fresh_attempt: true
+  fresh_attempt_max: 3
+  fresh_attempt_warm_reset: true
+  fresh_attempt_restart_sec: 150
+  fresh_attempt_exclude_waits: true
+  attempt_notes: true
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-D:\Unity\Editors\2022.3.62f3\Editor\Unity.exe}
+  workspace_root: ${FROGNANO_UNITY_WORKSPACES:-D:\Unity\uw}/eval
+  library_seed: ${FROGNANO_UNITY_WORKSPACES:-D:\Unity\uw}/eval/_seed-{project}
+  timeout_sec: 480
+  baseline: null
+  workers: 1
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5:4b}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-75}
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-true}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  repeat_abort_as_cut: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+# Pillar 2 (NLP core): KV-cache-safe observation masking + phase-aware thinking budgets
+loop:
+  thinking_policy: "phase"
+  phase_budget_chars:
+    after_edit: 1200
+    after_test_pass: 800
+    after_nav: 2400
+    after_compile_error: 2400
+  default_budget_chars: 4800
+  commit_on_cut: true
+  commit_avoid_repeats: true
+  detect_loops: true
+  context_view: "mask"
+  obs_window: 5
+  compact_every: 10
+  past_reasoning: "keep_last"
+  keep_reasoning_turns: 1
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

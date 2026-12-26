@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Spike.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Spike.cs
+@@ -34,7 +34,7 @@
+ 						break;
+ 					}
+ 				}
+-				if (!isTop) {
++				if (isTop) {
+ 					Kill (character);
+ 				}
+ 			}

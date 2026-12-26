@@ -1,0 +1,11 @@
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -159,7 +159,7 @@
+   m_Script: {fileID: 11500000, guid: f1fb6842fba9a054c88aa6922793bc14, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: 
+-  ScreenInfo: -4
++  ScreenInfo: 4
+   m_Animator: {fileID: 307}
+   m_CanvasGroup: {fileID: 237}
+   PauseButton: {fileID: 276}

@@ -1,0 +1,28 @@
+{
+ "task": "ex-rr-49",
+ "split": "exam-v7",
+ "family": "drawn",
+ "kind": "asset",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_9\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_9.prefab",
+   "kind": "asset",
+   "file_id": "61027687130774556",
+   "type": "BoxCollider2D",
+   "object": "Water (13)",
+   "field": "m_Enabled"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "drawn fault of the exam set",
+ "near_misses": [],
+ "near_miss_note": "drawn fault: no hand-made near miss",
+ "pair": null,
+ "report": "The water in one gap of the level does not kill the runner on contact: there is no splash and the runner just sinks through it."
+}

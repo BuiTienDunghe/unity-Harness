@@ -1,0 +1,30 @@
+{
+ "task": "rr-v62-c-run-flag",
+ "split": "heldout-v62",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "medium",
+ "target_tests": [
+  "Fall_BelowLevelKills",
+  "Jump_ReachesDesignHeight",
+  "Restart_RestoresRun",
+  "Run_FacesMoveDirection",
+  "Run_StartsAtRunSpeedAndAccelerates",
+  "Score_FollowsFurthestDistance"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.ResumeGame"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c076 of sample 2026-12-20",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "After pressing play the runner does not react: it does not run and does not jump."
+}

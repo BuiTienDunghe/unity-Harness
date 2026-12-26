@@ -21,12 +21,15 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from scripts.demo.clip_files import LIBRARY_DIR as CLIP_LIBRARY_DIR
+from scripts.demo.clip_files import library_index, safe_join, send_file
+from scripts.demo import prompt_runner
 from scripts.demo.live_runner import LiveAgentRunner
 from scripts.demo.replay_runner import SNAPSHOT_DIR, GuidedReplayRunner
 from scripts.demo.trajectory_loader import (
@@ -63,6 +66,9 @@ class DemoState:
         self._subscribers: list[queue.Queue[dict[str, Any]]] = []
         self._runner: GuidedReplayRunner | LiveAgentRunner | None = None
         self._thread: threading.Thread | None = None
+        # the last events, numbered, for pages that cannot hold an event stream open
+        self._history: list[tuple[int, dict[str, Any]]] = []
+        self._seq = 0
 
     def subscribe(self) -> queue.Queue[dict[str, Any]]:
         q: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=256)
@@ -75,14 +81,34 @@ class DemoState:
             if q in self._subscribers:
                 self._subscribers.remove(q)
 
+    def latest_seq(self) -> int:
+        with self._lock:
+            return self._seq
+
+    def events_since(self, since: int) -> tuple[int, list[dict[str, Any]]]:
+        """The number of the newest event and every kept event after number `since`."""
+        with self._lock:
+            return self._seq, [ev for seq, ev in self._history if seq > since]
+
     def emit(self, event: dict[str, Any]) -> None:
         with self._lock:
+            self._seq += 1
+            self._history.append((self._seq, event))
+            del self._history[:-MAX_HISTORY]
             subs = list(self._subscribers)
         for q in subs:
             try:
                 q.put_nowait(event)
             except queue.Full:
                 pass
+
+    def held_by_this_machine(self) -> bool:
+        """True while a run that uses Unity or a model is going: a link visitor must not end it."""
+        with self._lock:
+            runner, thread = self._runner, self._thread
+        if runner is None or thread is None or not thread.is_alive():
+            return False
+        return not (isinstance(runner, GuidedReplayRunner) and runner.dry_run)
 
     def stop_current(self) -> None:
         with self._lock:
@@ -105,6 +131,35 @@ class DemoState:
         step_delay = min(max(float(payload.get("step_delay", 1.5)), 0.1), 30.0)
         model_name = str(payload.get("model_name") or "qwen3.5-4b")
         gpu_pause_c = min(int(payload.get("gpu_pause_c", MAX_GPU_PAUSE_C)), MAX_GPU_PAUSE_C)
+        with self._lock:
+            busy = (
+                isinstance(self._runner, prompt_runner.PromptRunner)
+                and self._thread is not None
+                and self._thread.is_alive()
+            )
+        if busy:
+            raise ValueError("đang có một lệnh chạy, hãy đợi nó xong hoặc bấm Dừng trước")
+        if payload.get("on_this_machine") is not True:
+            # a public link shows stored runs only: nothing that opens Unity or calls a model
+            if mode == "prompt":
+                raise ValueError("chỉ ra lệnh được trên chính máy chạy Unity, không qua link public")
+            if mode != "replay" or not dry_run:
+                raise ValueError("qua link public chỉ xem lại được lượt đã lưu, không mở Unity hay chạy model")
+            if self.held_by_this_machine():
+                raise ValueError("máy chủ đang chạy một lượt có Unity, hãy thử lại sau")
+        if mode == "prompt":
+            self._launch(
+                prompt_runner.PromptRunner(
+                    prompt=payload.get("prompt"),
+                    start=str(payload.get("start") or ""),
+                    model_name=model_name,
+                    gui=bool(payload.get("gui", False)),
+                    gpu_pause_c=gpu_pause_c,
+                    emit=self.emit,
+                ),
+                mode,
+            )
+            return
         if mode not in ("replay", "live"):
             raise ValueError(f"unknown mode {mode!r}")
         if task_id not in list_available_tasks(ex_root=self.ex_root, tasks_dir=self.tasks_dir):
@@ -113,7 +168,6 @@ class DemoState:
             raise ValueError(f"unknown arm {arm_key!r}")
         if not _MODEL_NAME_RE.match(model_name):
             raise ValueError(f"bad model name {model_name!r}")
-        self.stop_current()
 
         if mode == "live":
             runner: GuidedReplayRunner | LiveAgentRunner = LiveAgentRunner(
@@ -134,12 +188,31 @@ class DemoState:
                 emit=self.emit,
             )
 
+        self._launch(runner, mode)
+
+    def _launch(self, runner: GuidedReplayRunner | LiveAgentRunner, mode: str) -> None:
+        self.stop_current()
         with self._lock:
             self._runner = runner
+            self._history.clear()  # numbers keep counting, so a page's `since` stays valid
         t = threading.Thread(target=runner.run, name=f"demo-{mode}", daemon=True)
         with self._lock:
             self._thread = t
         t.start()
+
+
+MAX_HISTORY = 500
+LATEST_BENCHMARK = Path(__file__).resolve().parent / "benchmark_latest.json"
+ACCOUNT_NAME = Path.home().name  # appears in stored paths; hidden from link visitors
+
+
+def load_latest_benchmark() -> dict[str, Any]:
+    """The newest result tables (one hand-kept file); empty when it is missing or broken."""
+    try:
+        data = json.loads(LATEST_BENCHMARK.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def make_handler(state: DemoState):
@@ -147,10 +220,18 @@ def make_handler(state: DemoState):
         def log_message(self, fmt: str, *args: Any) -> None:  # noqa: D401
             logger.debug(fmt, *args)
 
+        def _text_for_caller(self, obj: Any) -> str:
+            """JSON for the caller; a link visitor never sees this machine's account name in a path."""
+            text = json.dumps(obj, ensure_ascii=False)
+            if not self._on_this_machine() and ACCOUNT_NAME:
+                text = text.replace(ACCOUNT_NAME, "user")
+            return text
+
         def _send_json(self, obj: Any, status: int = HTTPStatus.OK) -> None:
-            body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            body = self._text_for_caller(obj).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -175,6 +256,20 @@ def make_handler(state: DemoState):
                         ),
                         "benchmark": load_benchmark_summary(state.versions_json),
                         "v5_heldout": load_v5_heldout_summary(),
+                        "latest": load_latest_benchmark(),
+                    }
+                )
+                return
+
+            if parsed.path == "/api/prompts":
+                allowed = self._on_this_machine()
+                self._send_json(
+                    {
+                        "allowed": allowed,
+                        "presets": prompt_runner.presets(),
+                        "models": prompt_runner.MODELS,
+                        "max_chars": prompt_runner.MAX_PROMPT,
+                        "runs": prompt_runner.list_runs() if allowed else [],
                     }
                 )
                 return
@@ -189,33 +284,26 @@ def make_handler(state: DemoState):
                 )
                 return
 
-            if parsed.path.startswith("/api/clip/"):
-                parts = [p for p in parsed.path[len("/api/clip/"):].split("/") if p]
-                if len(parts) not in (2, 3) or any(".." in p or "\\" in p for p in parts):
+            if parsed.path.startswith("/api/clip/") or parsed.path.startswith("/api/faultlib/"):
+                # Fault videos (.mp4/.webm with byte ranges), stills and manifests: clips of this
+                # session under SNAPSHOT_DIR, or the offline library of make_fault_clips.
+                lib = parsed.path.startswith("/api/faultlib/")
+                prefix = "/api/faultlib/" if lib else "/api/clip/"
+                parts = [unquote(p) for p in parsed.path[len(prefix):].split("/") if p]
+                clip_file = safe_join(CLIP_LIBRARY_DIR if lib else SNAPSHOT_DIR, parts)
+                if clip_file is None or len(parts) > 5:
                     self.send_error(HTTPStatus.NOT_FOUND)
                     return
-                clip_file = SNAPSHOT_DIR.joinpath(*parts).resolve()
                 try:
-                    clip_file.relative_to(SNAPSHOT_DIR.resolve())
-                except ValueError:
-                    self.send_error(HTTPStatus.FORBIDDEN)
-                    return
-                if not clip_file.is_file():
-                    self.send_error(HTTPStatus.NOT_FOUND)
-                    return
-                ext = clip_file.suffix.lower()
-                ctype = (
-                    "image/jpeg"
-                    if ext in (".jpg", ".jpeg")
-                    else ("image/png" if ext == ".png" else "application/json; charset=utf-8")
-                )
-                data = clip_file.read_bytes()
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", ctype)
-                self.send_header("Content-Length", str(len(data)))
-                self.send_header("Cache-Control", "public, max-age=3600")
-                self.end_headers()
-                self.wfile.write(data)
+                    send_file(self, clip_file)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
+
+            if parsed.path == "/api/faultlib":
+                qs = parse_qs(parsed.query)
+                task_id = (qs.get("task") or [""])[0]
+                self._send_json(library_index(task_id) or {"faults": []})
                 return
 
             if parsed.path.startswith("/api/snapshot/"):
@@ -237,6 +325,16 @@ def make_handler(state: DemoState):
                 self.wfile.write(data)
                 return
 
+            if parsed.path == "/api/poll":
+                # the same events as /api/events, for a link that does not carry an event stream
+                try:
+                    since = int((parse_qs(parsed.query).get("since") or ["0"])[0])
+                except ValueError:
+                    since = 0
+                seq, events = state.events_since(since)
+                self._send_json({"seq": seq, "events": events})
+                return
+
             if parsed.path == "/api/events":
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -248,9 +346,7 @@ def make_handler(state: DemoState):
                     while True:
                         try:
                             ev = q.get(timeout=15)
-                            msg = f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode(
-                                "utf-8"
-                            )
+                            msg = f"data: {self._text_for_caller(ev)}\n\n".encode("utf-8")
                             self.wfile.write(msg)
                             self.wfile.flush()
                         except queue.Empty:
@@ -263,6 +359,20 @@ def make_handler(state: DemoState):
                 return
 
             self.send_error(HTTPStatus.NOT_FOUND)
+
+        def _on_this_machine(self) -> bool:
+            """True for a page opened on this machine, not through a tunnel or a proxy.
+
+            A prompt makes the model write C# that the Unity Editor here compiles and runs, so a
+            public link to the studio must not accept one.
+            """
+            host = urlparse(f"//{self.headers.get('Host') or ''}").hostname
+            forwarded = ("Cf-Connecting-Ip", "X-Forwarded-For", "X-Forwarded-Host", "Forwarded")
+            return (
+                host in ("localhost", "127.0.0.1", "::1")
+                and self.client_address[0] in ("127.0.0.1", "::1")
+                and not any(self.headers.get(name) for name in forwarded)
+            )
 
         def _same_origin(self) -> bool:
             """Refuse POSTs a web page on another origin sends to this local server."""
@@ -280,16 +390,28 @@ def make_handler(state: DemoState):
             raw = self.rfile.read(length) if length > 0 else b"{}"
             try:
                 payload = json.loads(raw.decode("utf-8"))
+                payload["on_this_machine"] = self._on_this_machine()  # never the client's word
             except Exception:
                 payload = {}
 
             if self.path == "/api/start":
+                since = state.latest_seq()
                 try:
                     state.start(payload)
                 except (ValueError, TypeError) as exc:
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                     return
-                self._send_json({"ok": True})
+                self._send_json({"ok": True, "since": since})
+                return
+            if (
+                self.path in ("/api/pause", "/api/stop")
+                and payload.get("on_this_machine") is not True
+                and state.held_by_this_machine()
+            ):
+                self._send_json(
+                    {"ok": False, "error": "chỉ dừng được lượt này trên chính máy chạy Unity"},
+                    HTTPStatus.FORBIDDEN,
+                )
                 return
             if self.path == "/api/pause":
                 state.set_paused(bool(payload.get("paused", False)))

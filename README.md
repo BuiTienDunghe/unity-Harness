@@ -8,7 +8,42 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Tóm tắt kết quả trên 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
+### Kết quả mới nhất (25/12/2026): v7 trên bài thi 78 lỗi
+
+Qwen3.5-4B, mỗi bản chạy một lần trên 78 lỗi niêm phong trước. Đếm số lỗi qua mọi test ẩn. Báo cáo: [v7-ket-qua-2026-12-25.md](docs/reports/v7-ket-qua-2026-12-25.md).
+
+| Bản | Tất cả (78) | RedRunner code (40) | RedRunner scene/prefab (20) | Coin Arena (18) | Sửa đúng gốc (78) |
+|---|---:|---:|---:|---:|---:|
+| Leaf gốc | 28 | 11 | 0 | 17 | 26 |
+| A2 (thử 1 lần) | 50 | 15 | 19 | 16 | 37 |
+| A2+ (A2, thử tối đa 4 lần) | 58 | 22 | 20 | 16 | 43 |
+| **v7 (thử tối đa 4 lần)** | **73** | **36** | **19** | **18** | **61** |
+
+- v7 so với A2: 26 lỗi chỉ v7 giải được, 3 lỗi chỉ A2 giải được (McNemar p < 0,0001). So với A2+, bản có cùng số lần thử: 19 và 4 (p = 0,0026).
+- v7 còn 5 lỗi chưa giải, A2 còn 28. 11 bài của v7 chỉ qua test chứ chưa sửa đúng gốc.
+- Hai lỗi của A2+ không có điểm hợp lệ do khâu ghi điểm và tính là chưa giải; nếu tính là đã giải thì A2 52, A2+ 60, kết luận không đổi.
+- Giới hạn: một lượt mỗi bản; lỗi thi là lỗi mới nhưng cùng kiểu với lỗi dùng khi phát triển v7; chưa đo riêng từng cải tiến.
+- Cấu hình: `configs/v7-heldout.yaml`, `configs/exam-a2plus.yaml`.
+
+### Trước v7: v6.1 và v6.2 (23/12/2026)
+
+Qwen3.5-4B, 1 seed, "sạch thật" = sửa đúng và không làm hỏng test ẩn nào khác. Báo cáo: [v62-ket-qua-2026-12-23.md](docs/reports/v62-ket-qua-2026-12-23.md), [v61-ket-qua-2026-12-22.md](docs/reports/v61-ket-qua-2026-12-22.md).
+
+| Bộ lỗi chưa từng thấy | v6.1/v6.2 | A2 |
+|---|---:|---:|
+| 12 lỗi rút ngẫu nhiên (RedRunner) | v6.1: 9/12 | 9/12 |
+| Coin Arena (game thứ hai, 10 lỗi) | v6.1: 9/10 | 9/10 |
+| 22 lỗi cuối (RedRunner: 16 code, 6 asset) | v6.2: **14/22** | 11/22 |
+| **Cộng 44 lỗi** | **32/44** | **29/44** |
+
+- v6.1/v6.2 nhỉnh hơn A2 3 lỗi trên 44 (cặp lệch 6-3, McNemar p = 0,51): có xu hướng hơn, **chưa có ý nghĩa thống kê**.
+- Trên bộ giữ kín đầu tiên (15 lỗi × 2 model, sạch thật trên 30): Leaf gốc 7, A2 17, v5 23, v6 25, v6.1 26. v6 và v6.1 làm sau khi đã thấy bộ này; bằng chứng sạch là v5 hơn A2 6 lỗi.
+- **Lượt thử thứ hai** (`unity.fresh_attempt`: test còn đỏ thì làm lại từ dự án gốc, chat trống, trong cùng 1800 giây) cứu 5/7 lượt chạy lại; v6.1 và A2 đều từ 18 lên 20 trên 22 lỗi của hai bộ đầu.
+- Cấu hình: `configs/v62-heldout.yaml` (v6.1 + `undo_refuted`), `configs/v63-heldout.yaml` (thêm `fresh_attempt`). Mọi cờ mặc định tắt; vẫn cố định 7 công cụ.
+
+### Số liệu cũ (đến v5): 30 task RedRunner (18 lỗi Asset + 12 lỗi Code C#)
+
+> Bảng dưới dùng **bộ chấm cũ** (đến 15/12/2026). Chấm lại bằng bộ test mạnh thì trên 15 bài held-out × 2 model, A2 còn 17/30 và v5 còn 23/30 sạch thật (xem mục trên).
 
 | Model (4B cục bộ) | A0 (Leaf gốc) | A1 (Unity + F4) | A2 (Kỳ thi mù 30 bài) | v4 (*trong mẫu*) | v5 (*trong mẫu*) | **Kỳ thi mù V5 (15 bài mới)** |
 |---|---:|---:|---:|---:|---:|---:|
@@ -19,33 +54,17 @@
 - Trên **15 bài held-out mù hoàn toàn mới** ([v5-heldout-exam-results-2026-12-15.md](docs/reports/v5-heldout-exam-results-2026-12-15.md)), `V5` giữ vững **27/30 (90,0%) giải sạch** (không overfit, **100%** trên 5 bài scene override `A2/A3`) và **giảm 50%–52,5% số bước trung vị** so với `A2`.
 - Giữ nguyên cố định **7 công cụ** (`Read`, `Write`, `Edit`, `Glob`, `Bash` + 2 công cụ Unity MCP / `run_tests`), không fine-tune lại trọng số model.
 
-### Cập nhật cải tiến NLP/IR & Quản lý ngữ cảnh trên nhánh `LTD` (20/12/2026)
-
-Nhánh `LTD` hợp nhất toàn bộ `BTD` (`v4`/`v5`, `V5-Heldout`, Demo Studio, `mutation_coverage`) và `BTD-nlp` (`unity.localize_text_fixes`), đồng thời bổ sung 3 cải tiến trọng tâm môn NLP: **Anchor-Text Graph Token Expansion** (`_expand_anchor_tokens`), **loại trừ mồi sai `duplicate BoxCollider2D`** khi script trên cùng object tham chiếu cả 2 collider, và **Context Management an toàn KV Prefix Cache (`ContextManager` + `ToolLoopGuard`)**.
-
-1. **Đo offline trên toàn bộ 42 task `RedRunner` (`Old F4` vs `New F4`)** — [btd-nlp-42task-offline-check.json](docs/reports/btd-nlp-42task-offline-check.json):
-
-| Chỉ số (42 tasks: 12 `dev` + 30 `test`) | `Old F4` (`text_fixes=False`) | `New F4` (`text_fixes=True` + `44b5d34`) | Chênh lệch |
-|---|---:|---:|---:|
-| **`file_hit@1`** | `17/42` (`40,5%`) | **`23/42` (`54,8%`)** | **`+6` tasks (`+14,3%`)** |
-| **`file_hit@5`** | `30/42` (`71,4%`) | **`32/42` (`76,2%`)** | **`+2` tasks (`+4,8%`)** |
-| **`fine_hit@5`** | `20/42` (`47,6%`) | **`23/42` (`54,8%`)** | **`+3` tasks (`+7,2%`)** |
-| **Mồi sai `duplicate BoxCollider2D` (`Coin Rigidbody2D.prefab`)** | `1` node anomaly | **`0`** | Loại bỏ hoàn toàn |
-
-2. **Đo online trên Colab Pro (không gắn Unity Editor PlayMode; kiểm chứng động lực token & hành vi model):**
-   - **Pilot Context Management trên NVIDIA L4** (`Qwen/Qwen3.5-4B` BF16, 4 task `dev` × 12 lượt, chi phí `0,83 CU`, [nlp-online-pilot-l4.json](docs/reports/nlp-online-pilot-l4.json)): `ContextManager` + `ToolLoopGuard` giảm **`-33,3%` tổng prompt tokens** (`85.709 → 57.209`), giảm **`-41,5%` đỉnh context** (`13.075 → 7.644`), bắt trúng `2` ca lặp `Glob` thực tế; ghi nhận tăng `re-read rate` từ `44,7% → 58,4%` ở `W=4` (preset [configs/redrunner-nlp-ablation.yaml](configs/redrunner-nlp-ablation.yaml) đã nâng mặc định lên `W=6`).
-   - **Kiểm chứng live `Old F4` vs `New F4` trên Tesla T4** (`Ollama qwen3.5:4b`, 5 task trọng điểm × 8 lượt, chi phí `0,69 CU`, [btd-nlp-live-verify-t4.json](docs/reports/btd-nlp-live-verify-t4.json)): tổng prompt tokens giảm **`-14,8%`** (`85.241 → 72.638`), thời gian chạy trung bình giảm từ **`91,9s → 28,7s/episode`** (`3,2×`), `0/5` ca sửa nhầm `Chest`/`Coin Rigidbody2D` và `0/5` báo giả `ToolLoopGuard`.
-
-### Khởi chạy Real-Time Demo Studio (3 chế độ + Video TRƯỚC ↔ SAU)
+### Khởi chạy Demo Studio
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\demo\server.py --port 8765 --open
 ```
 
-- **Chế độ 1 — Preview nhanh (`replay-dry`):** Xem lại toàn bộ Pipeline 7 chặng, Thinking nguyên văn, Code/Asset Diff 2 cột và bảng 14 PlayMode Tests trong ~5 giây (không cần mở Unity).
-- **Chế độ 1 — Mở Unity Editor GUI thật (`replay-gui`):** Áp dụng bản vá thật lên Unity Editor có cửa sổ, chạy PlayMode thật (Hồi 1 ĐỎ → Hồi 2 Sửa & Refresh → Hồi 3 XANH), tự quay **Video đa cảnh TRƯỚC ↔ SAU** trực tiếp từ `Camera.main` (RenderTexture trong GPU Unity, không chụp màn hình Windows) kèm nút **⬇ Tải video `.webm`**.
-- **Chế độ 2 — Chạy LIVE Model 4B + Unity GUI (`live-gui`):** Chạy trực tiếp **`Qwen3.5-4B`** hoặc **`FrogNano-4B`** trên Ollama cục bộ (giữ ngưỡng an toàn GPU ≤ 75 °C), lưu trajectory tại `ex/live/` và tự quay video TRƯỚC ↔ SAU.
-- **Chế độ 3 — Tab So sánh (`A0 / A1 / A2 / v4 / v5`):** Biểu đồ cột SVG, bảng tổng hợp 30 task và so sánh trajectory song song hai nhánh trên cùng 1 task.
+- **Tab Ra lệnh (mở đầu tiên):** gõ điều muốn sửa bằng tiếng Việt hoặc tiếng Anh, hoặc bấm một trong 30 lệnh mẫu (`scripts/demo/prompt_presets.json`), chọn game bắt đầu (bản gốc hoặc một game lỗi) rồi bấm **Chạy lệnh**. Kết quả cho biết file nào đổi và test nào của game đang trượt; việc đã đúng ý hay chưa phải đọc diff. Mỗi lượt lưu ở `~/uw/p/`. Chỉ ra lệnh được trên chính máy chạy Unity, link public bị từ chối.
+- **Tab Lỗi có sẵn, xem lại nhanh (`replay-dry`):** Xem lại toàn bộ Pipeline 7 chặng, Thinking nguyên văn, Code/Asset Diff 2 cột và bảng 14 PlayMode Tests trong ~5 giây (không cần mở Unity).
+- **Tab Lỗi có sẵn, xem lại có mở Unity (`replay-gui`):** Áp dụng bản vá thật lên Unity Editor có cửa sổ, chạy PlayMode thật (Hồi 1 ĐỎ → Hồi 2 Sửa & Refresh → Hồi 3 XANH), tự quay **Video đa cảnh TRƯỚC ↔ SAU** trực tiếp từ `Camera.main` (RenderTexture trong GPU Unity, không chụp màn hình Windows) kèm nút **⬇ Tải video `.webm`**.
+- **Tab Lỗi có sẵn, chạy model thật (`live-gui`):** Chạy trực tiếp **`Qwen3.5-4B`** hoặc **`FrogNano-4B`** trên Ollama cục bộ (giữ ngưỡng an toàn GPU ≤ 75 °C), lưu trajectory tại `ex/live/` và tự quay video TRƯỚC ↔ SAU.
+- **Tab So sánh phiên bản:** Bảng số liệu mới nhất (đọc từ `scripts/demo/benchmark_latest.json`), rồi phần số liệu cũ `A0 / A1 / A2 / v4 / v5`: biểu đồ cột SVG, bảng tổng hợp 30 task và so sánh trajectory song song hai nhánh trên cùng 1 task.
 
 ---
 

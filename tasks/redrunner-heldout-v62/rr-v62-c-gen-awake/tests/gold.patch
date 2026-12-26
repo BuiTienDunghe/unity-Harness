@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -70,7 +70,7 @@
+ 
+ 		protected virtual void Awake ()
+ 		{
+-			if ( m_Singleton == null )
++			if ( m_Singleton != null )
+ 			{
+ 				Destroy ( gameObject );
+ 				return;

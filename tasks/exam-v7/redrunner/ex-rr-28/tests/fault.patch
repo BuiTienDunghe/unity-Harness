@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -272,7 +272,7 @@
+ 
+         public void StopGame()
+         {
+-            m_GameRunning = false;
++
+             Time.timeScale = 0f;
+         }
+ 

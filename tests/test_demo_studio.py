@@ -268,11 +268,28 @@ def test_demo_http_server_endpoints():
     try:
         with opener.open(f"http://127.0.0.1:{port}/") as r:
             assert r.status == 200
-            assert b"Unity-EvoHarness Real-Time Studio" in r.read()
+            assert b"Unity-EvoHarness Studio" in r.read()
         with opener.open(f"http://127.0.0.1:{port}/api/meta") as r:
             assert r.status == 200
             meta = json.loads(r.read().decode("utf-8"))
             assert "featured" in meta and "benchmark" in meta
+            latest = meta["latest"]
+            unseen = latest["unseen"]
+            for key in ("n", "new", "a2", "only_new", "only_a2"):
+                assert unseen["total"][key] == sum(r[key] for r in unseen["rows"])
+            for r in unseen["rows"]:  # the two counts differ exactly by the discordant pairs
+                assert r["new"] - r["a2"] == r["only_new"] - r["only_a2"]
+            exam = latest["exam"]
+            assert sum(g["n"] for g in exam["groups"]) == exam["n"]
+            exam_rows = {r["name"]: r for r in exam["rows"]}
+            for r in exam["rows"]:
+                assert r["clean"] == sum(r[g["key"]] for g in exam["groups"])
+                assert all(r[g["key"]] <= g["n"] for g in exam["groups"]) and r["real"] <= r["clean"]
+            for p in exam["pairs"]:
+                lead = exam_rows["v7"]["clean"] - exam_rows[p["other"]]["clean"]
+                assert lead == p["only_v7"] - p["only_other"]
+            assert all(0 <= r["clean"] <= r["n"] for r in latest["versions"]["rows"])
+            assert all(r["one"] <= r["two"] <= r["n"] for r in latest["second_attempt"]["rows"])
         with opener.open(
             f"http://127.0.0.1:{port}/api/compare?task=rr-test-a4-water-trigger&left=q-a2&right=q-v5"
         ) as r:

@@ -396,6 +396,100 @@ class UnityConfig:
     # without an access modifier are indexed, "speed" is not stemmed to "spe", a float
     # Min == Max pair is not flagged as an empty range, and equal scores are ordered by node id.
     localize_text_fixes: bool = False
+    # v6: up to four cards from the static audit (scripts/game_audit/static) under the first prompt.
+    audit_cards: bool = False
+    pretest_retry: bool = False
+    # v6: files under Assets/ changed by a Bash call are recorded in the change log, and a mass
+    # replace in one file is reported in that Bash call's result.
+    track_shell_changes: bool = False
+    # v6: a duplicate-collider / odd-component anomaly is not flagged when many name-stem peers
+    # show the same pattern (F4 Likely locations).
+    anomaly_peer_filter: bool = False
+    # v61: on a full run where every visible test passes, after a failing full run of the same
+    # mode, with at least two pre-existing files changed, the harness re-runs the tests with
+    # changed files put back to their original text, cumulatively (at most 3, C# first, never the
+    # last changed file), and says which edits the green run does not need.
+    green_minimality: bool = False
+    # v61: with green_minimality, the files found unneeded stay restored to their original text
+    # (the note says so and the pass note says "finish now"); without it the harness only asks
+    # the agent to undo them.
+    green_minimality_revert: bool = False
+    # v61: find_gameobjects / manage_components results drop, for an Animator only, runtime
+    # fields that hold garbage memory (numbers over 1e30, NaN/Inf) and its runtime-state keys (bodyRotation,
+    # bodyPosition, deltaPosition, deltaRotation, velocity, angularVelocity), so that two runs
+    # with the same seed and prompt see the same text.
+    strip_unstable_fields: bool = False
+    # v61: with audit_cards, the cards are ordered by word overlap (IDF-weighted) with the pretest
+    # failure text and the bug report before the (severity, detector) order; four cards, 600 chars.
+    audit_rank: bool = False
+    # v61-peer: a second collider of one type on one object that a script field points to
+    # (Coin.m_SecondCollider2D) is not reported as a duplicate in F4's Likely locations.
+    referenced_duplicate_filter: bool = False
+    # v61-peer: a check that says a component is missing where its peers have one also shows
+    # one peer's serialized values of that component (points, offset, size), to copy.
+    peer_component_template: bool = False
+    # v61-peer: on the first all-green full run, if an edit changed a number by more than 30 %,
+    # the harness names values on the same object that are outliers for the project.
+    compensation_note: bool = False
+    # A note when the agent looks at or changes an asset no scene of the game uses, or adds an
+    # input name the project does not declare (no_effect.py).
+    no_effect_note: bool = False
+    # A tool that finds nothing or too much says where the thing is, and a colour or field the
+    # Editor tool refuses is sent again in the form it accepts (locate.py).
+    locate_answers: bool = False
+    # After a full test run that still fails, edits that changed no test result go back, and a
+    # worse run after edits in several files is tried again without one of them (refuted_edits.py).
+    undo_refuted: bool = False
+    # An attempt that ends with failing visible tests is followed by one more, from the task's
+    # original project, with an empty chat and another sampling seed, inside the same time limit
+    # (fresh_attempt.py; the runner starts it).
+    fresh_attempt: bool = False
+    # v7: how many more attempts may follow the first (1 = the one second attempt of v6.3), and
+    # the seconds of the time limit that each of them is charged for starting the Editor again.
+    fresh_attempt_max: int = 1
+    fresh_attempt_restart_sec: int = 0
+    # v7: the time an attempt's model requests waited (queue at the shared server, temperature hold)
+    # is not charged to the attempt budget, so the number of attempts does not depend on machine load.
+    fresh_attempt_exclude_waits: bool = False
+    # v7: the next attempt is told which places the given-up attempts changed without fixing the
+    # visible tests (attempt_notes.py).
+    attempt_notes: bool = False
+    # v7: console entries and failing runs show where the game's own exceptions happened, and what
+    # several null-reference lines have in common (console_frames.py).
+    console_frames: bool = False
+    # v7: an attempt ends ("stalled") when one call has given one result this many times in a
+    # row; 0 = never (stall.py).
+    repeat_cut: int = 0
+    # v7: a Read of an asset, and an Edit that replaces the value, say where the code has a case of
+    # its own for a -1 or 0 (special_values.py).
+    special_values: bool = False
+    # v7: which lines of the game's scripts ran during the visible tests (line_runs.py): shown on a Read
+    # of a script and under a failing run.
+    line_runs: bool = False
+    # v7: a changed file without whose changes fewer visible tests fail goes back (harmful_edits.py).
+    undo_harmful: bool = False
+    # v7: no saved-value note for a field that only holds a reference to an asset, and what the harness put back is
+    # not listed among the agent's own changes.
+    clear_notes: bool = False
+    # v7: after ten calls without a change or a test run, one line about the place still open (idle_note.py).
+    idle_note: bool = False
+    # v8-clean: reuse the running Unity Editor + container across fresh_attempt retries by restoring
+    # Assets/ in place and refreshing, avoiding the ~150s cold restart (warm_reset.py).
+    fresh_attempt_warm_reset: bool = False
+    # v8-clean: intermediate undo_harmful probes run only the currently failing tests first before
+    # confirming with a full-mode run.
+    targeted_probes: bool = False
+    # v8-clean: cap simultaneous [harness] notes per run_tests observation to the top-N highest
+    # evidence-tier signals (0 = unlimited; note_budget.py).
+    note_budget: int = 0
+    # v8-clean: protect coupled multi-file edits from premature undo_refuted reversion and track a
+    # best-state checkpoint (fewest failing tests seen so far).
+    multi_file_safe: bool = False
+    # v8-clean: replace reckless guess-prompting in idle_note and add a concise root-cause diff
+    # verification gate on pass_note to cut test-gaming / fake fixes.
+    semantic_diff_gate: bool = False
+    # The words of one game that the matching may use (game_profile.py); "generic": none.
+    game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
     # instead of -batchmode -nographics so a live or replayed episode can be watched.
     gui: bool = False
@@ -450,6 +544,38 @@ class UnityConfig:
             new_failure_note=bool(value.get("new_failure_note", False)),
             pass_note=bool(value.get("pass_note", False)),
             localize_text_fixes=bool(value.get("localize_text_fixes", False)),
+            audit_cards=bool(value.get("audit_cards", False)),
+            pretest_retry=bool(value.get("pretest_retry", False)),
+            track_shell_changes=bool(value.get("track_shell_changes", False)),
+            anomaly_peer_filter=bool(value.get("anomaly_peer_filter", False)),
+            green_minimality=bool(value.get("green_minimality", False)),
+            green_minimality_revert=bool(value.get("green_minimality_revert", False)),
+            strip_unstable_fields=bool(value.get("strip_unstable_fields", False)),
+            audit_rank=bool(value.get("audit_rank", False)),
+            referenced_duplicate_filter=bool(value.get("referenced_duplicate_filter", False)),
+            peer_component_template=bool(value.get("peer_component_template", False)),
+            compensation_note=bool(value.get("compensation_note", False)),
+            no_effect_note=bool(value.get("no_effect_note", False)),
+            locate_answers=bool(value.get("locate_answers", False)),
+            undo_refuted=bool(value.get("undo_refuted", False)),
+            fresh_attempt=bool(value.get("fresh_attempt", False)),
+            fresh_attempt_max=min(5, max(1, int(value.get("fresh_attempt_max") or 1))),
+            fresh_attempt_restart_sec=max(0, int(value.get("fresh_attempt_restart_sec") or 0)),
+            fresh_attempt_exclude_waits=bool(value.get("fresh_attempt_exclude_waits", False)),
+            attempt_notes=bool(value.get("attempt_notes", False)),
+            console_frames=bool(value.get("console_frames", False)),
+            repeat_cut=max(0, int(value.get("repeat_cut") or 0)),
+            special_values=bool(value.get("special_values", False)),
+            line_runs=bool(value.get("line_runs", False)),
+            undo_harmful=bool(value.get("undo_harmful", False)),
+            clear_notes=bool(value.get("clear_notes", False)),
+            idle_note=bool(value.get("idle_note", False)),
+            fresh_attempt_warm_reset=bool(value.get("fresh_attempt_warm_reset", False)),
+            targeted_probes=bool(value.get("targeted_probes", False)),
+            note_budget=max(0, int(value.get("note_budget") or 0)),
+            multi_file_safe=bool(value.get("multi_file_safe", False)),
+            semantic_diff_gate=bool(value.get("semantic_diff_gate", False)),
+            game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )
         for name in (
@@ -705,7 +831,7 @@ class EvalConfig:
                 WandbConfig.from_dict(dict(wandb)) if isinstance(wandb, dict) else None
             ),
             runtime=_choice(
-                value.get("runtime"), "kubernetes", ("kubernetes", "docker")
+                value.get("runtime"), "kubernetes", ("kubernetes", "docker", "local")
             ),
             docker=DockerConfig.from_dict(dict(value.get("docker") or {})),
             unity=UnityConfig.from_dict(dict(value.get("unity") or {})),
@@ -721,8 +847,8 @@ class EvalConfig:
             ),
             loop=LoopConfig.from_dict(dict(value.get("loop") or {})),
         )
-        if config.unity.enabled and config.runtime != "docker":
-            raise ValueError("unity.enabled requires runtime: docker")
+        if config.unity.enabled and config.runtime not in ("docker", "local"):
+            raise ValueError("unity.enabled requires runtime: docker or local")
         # Several Leaf-Unity episodes may run at once. The first try (check of
         # 2026-12-07, phase0/runs/parallel-2026-12-07) reached the wrong Editor:
         # both bridges started on port 6400. Each Editor now has its own port

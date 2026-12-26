@@ -13,24 +13,23 @@ from pathlib import Path
 from typing import Any
 
 from frognano.config import EvalConfig
-from frognano.harness.leaf_unity.context_manager import (
-    ContextManager,
-    ContextManagerConfig,
-)
 from frognano.harness.leaf_unity.environment import (
     ExtendedChatClient,
     ExtendedLeafEnvironment,
     StepBudget,
     tests_digest,
 )
+from frognano.harness.leaf_unity import attempt_notes, game_profile, peer_flags
+from frognano.harness.leaf_unity.audit_cards import with_audit_cards
+from frognano.harness.leaf_unity.harmful_edits import HarmfulEdits
+from frognano.harness.leaf_unity.line_notes import LineNotes
 from frognano.harness.leaf_unity.loop_control import LoopController
-from frognano.harness.leaf_unity.loop_guard import (
-    LoopGuardConfig as RuntimeLoopGuardConfig,
-    ToolLoopGuard,
-)
+from frognano.harness.leaf_unity.note_budget import NoteBudget
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
+from frognano.harness.leaf_unity.warm_reset import AssetsSnapshot
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
+from frognano.unity import line_runs
 
 logger = logging.getLogger(__name__)
 
@@ -51,34 +50,13 @@ class LeafExtension:
         self.toolbox: UnityToolbox | None = None
         self.client: ExtendedChatClient | None = None
         self.env: ExtendedLeafEnvironment | None = None
-        self.context_manager: ContextManager | None = (
-            ContextManager(
-                ContextManagerConfig(
-                    enabled=config.context_management.enabled,
-                    mask_window_turns=config.context_management.mask_window_turns,
-                    min_mask_chars=config.context_management.min_mask_chars,
-                    prune_old_reasoning=config.context_management.prune_old_reasoning,
-                    pin_latest_test=config.context_management.pin_latest_test,
-                    inject_working_memory=config.context_management.inject_working_memory,
-                )
-            )
-            if config.context_management.enabled
-            else None
-        )
-        self.loop_guard: ToolLoopGuard | None = (
-            ToolLoopGuard(
-                RuntimeLoopGuardConfig(
-                    enabled=config.loop_guard.enabled,
-                    repeat_threshold=config.loop_guard.repeat_threshold,
-                    stuck_test_threshold=config.loop_guard.stuck_test_threshold,
-                )
-            )
-            if config.loop_guard.enabled
-            else None
-        )
         self._tests_before: str | None = None
         # The run_tests call made before the first turn (unity.pretest).
         self.pretest: dict[str, Any] | None = None
+        # v8-clean (unity.fresh_attempt_warm_reset): initial Assets/ snapshot + cached base instruction.
+        self._warm_snapshot: AssetsSnapshot | None = None
+        self._base_instruction: str | None = None
+        self.warm_reset_stats: list[dict[str, Any]] = []
         if config.unity.enabled:
             from frognano.unity.session import UnitySession
 
@@ -88,12 +66,7 @@ class LeafExtension:
     def open(
         cls, config: EvalConfig, task: dict[str, Any], run_id: str
     ) -> "LeafExtension | None":
-        if not (
-            config.unity.enabled
-            or config.turns_left
-            or config.context_management.enabled
-            or config.loop_guard.enabled
-        ):
+        if not (config.unity.enabled or config.turns_left):
             return None
         return cls(config, task, run_id)
 
@@ -127,6 +100,8 @@ class LeafExtension:
             # and the Editor should import them once, not while they change.
             self.session.start()
             unity = self.config.unity
+            game_profile.configure(unity)
+            peer_flags.configure(unity)  # v61-peer flags, read deep in the toolbox
             self.toolbox = UnityToolbox(
                 self.session,
                 open_scene=unity.open_scene,
@@ -142,7 +117,32 @@ class LeafExtension:
                 new_failure_note=getattr(unity, "new_failure_note", False),
                 pass_note=getattr(unity, "pass_note", False),
                 localize_text_fixes=getattr(unity, "localize_text_fixes", False),
+                anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
+                green_minimality=getattr(unity, "green_minimality", False),
+                green_minimality_revert=getattr(unity, "green_minimality_revert", False),
+                strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
+                locate_answers=getattr(unity, "locate_answers", False),
+                undo_refuted=getattr(unity, "undo_refuted", False),
             )
+            self.toolbox.console_frames = bool(getattr(unity, "console_frames", False))
+            if getattr(unity, "line_runs", False):
+                project = Path(str(self.session.workspace))
+                self.toolbox.line_notes = LineNotes(project, project / line_runs.RECORD)
+                self.toolbox.line_notes.earlier = attempt_notes.changed_lines(getattr(self, "attempt_records", None))
+            self.toolbox.clear_notes = bool(getattr(unity, "clear_notes", False))
+            if getattr(unity, "undo_harmful", False):
+                self.toolbox.harmful = HarmfulEdits(
+                    Path(str(self.session.workspace)),
+                    self.toolbox._probe_failures,
+                    self.toolbox._resync_now,
+                    targeted=bool(getattr(unity, "targeted_probes", False)),
+                )
+            if self.toolbox.refuted is not None and getattr(unity, "multi_file_safe", False):
+                self.toolbox.refuted.multi_file_safe = True
+            budget_n = int(getattr(unity, "note_budget", 0) or 0)
+            if budget_n > 0:
+                self.toolbox.note_budget = NoteBudget(max_notes=budget_n)
+            self.toolbox.semantic_diff_gate = bool(getattr(unity, "semantic_diff_gate", False))
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
             # The bug report only (its first paragraph): the rest of the instruction is the
@@ -150,7 +150,35 @@ class LeafExtension:
             self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
             self._tests_before = tests_digest(self.session.workspace)
             if unity.pretest:
-                instruction, self.pretest = with_pretest(instruction, self.toolbox)
+                instruction, self.pretest = with_pretest(
+                    instruction,
+                    self.toolbox,
+                    retry_busy=getattr(unity, "pretest_retry", False),
+                )
+            if self.toolbox.minimality is not None:
+                # v61: the originals are taken after the pretest, so a file Unity rewrites during
+                # the first PlayMode run is not counted as a change of the agent's.
+                self.toolbox.minimality.snapshot()
+            if getattr(unity, "fresh_attempt_warm_reset", False):
+                snap = AssetsSnapshot(Path(str(self.session.workspace)))
+                if snap.capture():
+                    self._warm_snapshot = snap
+            if getattr(unity, "audit_cards", False):
+                # v6: static-audit cards under the first prompt (audit_cards.py).
+                rank = getattr(unity, "audit_rank", False)
+                instruction, self.audit_record = with_audit_cards(
+                    instruction,
+                    Path(str(self.session.workspace)),
+                    context=rank_context(self.toolbox.context, instruction) if rank else "",
+                    rank=rank,
+                )
+            self._base_instruction = instruction
+            records = getattr(self, "attempt_records", None)
+            if records:
+                note = attempt_notes.render(records)
+                if note:
+                    instruction = f"{instruction.rstrip()}\n\n{note}\n"
+                    self.attempt_note_chars = len(note)
         self.env = ExtendedLeafEnvironment(
             runtime,
             toolbox=self.toolbox,
@@ -162,9 +190,111 @@ class LeafExtension:
             fixation_note=getattr(self.config.unity, "fixation_note", False),
             read_outline=getattr(self.config.unity, "read_outline", False),
             test_reminder=getattr(self.config.unity, "test_reminder", False),
+            idle_note=getattr(self.config.unity, "idle_note", False),
+            semantic_diff_gate=getattr(self.config.unity, "semantic_diff_gate", False),
             read_annotations=getattr(self.config.unity, "read_annotations", False),
             yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
-            loop_guard=self.loop_guard,
+            track_shell_changes=getattr(self.config.unity, "track_shell_changes", False),
+            no_effect_note=getattr(self.config.unity, "no_effect_note", False),
+            repeat_cut=int(getattr(self.config.unity, "repeat_cut", 0) or 0),
+            special_values=bool(getattr(self.config.unity, "special_values", False)),
+        )
+        return self.env
+
+    def can_warm_reset(self) -> bool:
+        """True when this extension holds a valid Assets/ snapshot and an open Unity session."""
+        return (
+            self.session is not None
+            and self.toolbox is not None
+            and self._warm_snapshot is not None
+            and self._warm_snapshot.captured
+        )
+
+    def warm_reset(
+        self, runtime: KubernetesTaskRuntime, attempt_records: list[dict[str, Any]]
+    ) -> ExtendedLeafEnvironment:
+        """v8-clean: restore Assets/ in place, resync the open Unity Editor, and build a fresh
+        environment with attempt_notes — avoiding the ~150s cold restart."""
+        assert self.session is not None and self.toolbox is not None and self._warm_snapshot is not None
+        self.attempt_records = list(attempt_records)
+        stats = self._warm_snapshot.restore()
+        self.warm_reset_stats.append(stats)
+        if not stats.get("ok"):
+            raise RuntimeError(f"warm_reset restore failed: {stats}")
+        if stats.get("restored") or stats.get("recreated") or stats.get("removed"):
+            since = int(time.time() * 1000) - 50 if stats.get("cs_changed") else None
+            self.toolbox._resync_now(compiled_since_ms=since)
+        # Re-initialize per-attempt toolbox wrappers while reusing the same live Unity session.
+        unity = self.config.unity
+        self.toolbox = UnityToolbox(
+            self.session,
+            open_scene=unity.open_scene,
+            tool_timeout_sec=unity.tool_timeout_sec,
+            test_timeout_sec=unity.test_timeout_sec,
+            feedback=unity.feedback,
+            localize_top_k=unity.localize_top_k,
+            tool_repair=getattr(unity, "tool_repair", False),
+            error_hints=getattr(unity, "error_hints", False),
+            consistency=getattr(unity, "consistency", False),
+            finding_fixes=getattr(unity, "finding_fixes", False),
+            strict_checks=getattr(unity, "strict_checks", False),
+            new_failure_note=getattr(unity, "new_failure_note", False),
+            pass_note=getattr(unity, "pass_note", False),
+            localize_text_fixes=getattr(unity, "localize_text_fixes", False),
+            anomaly_peer_filter=getattr(unity, "anomaly_peer_filter", False),
+            green_minimality=getattr(unity, "green_minimality", False),
+            green_minimality_revert=getattr(unity, "green_minimality_revert", False),
+            strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
+            locate_answers=getattr(unity, "locate_answers", False),
+            undo_refuted=getattr(unity, "undo_refuted", False),
+        )
+        self.toolbox.console_frames = bool(getattr(unity, "console_frames", False))
+        if getattr(unity, "line_runs", False):
+            project = Path(str(self.session.workspace))
+            self.toolbox.line_notes = LineNotes(project, project / line_runs.RECORD)
+            self.toolbox.line_notes.earlier = attempt_notes.changed_lines(self.attempt_records)
+        self.toolbox.clear_notes = bool(getattr(unity, "clear_notes", False))
+        if getattr(unity, "undo_harmful", False):
+            self.toolbox.harmful = HarmfulEdits(
+                Path(str(self.session.workspace)),
+                self.toolbox._probe_failures,
+                self.toolbox._resync_now,
+                targeted=bool(getattr(unity, "targeted_probes", False)),
+            )
+        if self.toolbox.refuted is not None and getattr(unity, "multi_file_safe", False):
+            self.toolbox.refuted.multi_file_safe = True
+        budget_n = int(getattr(unity, "note_budget", 0) or 0)
+        if budget_n > 0:
+            self.toolbox.note_budget = NoteBudget(max_notes=budget_n)
+        self.toolbox.semantic_diff_gate = bool(getattr(unity, "semantic_diff_gate", False))
+        if self.toolbox.minimality is not None:
+            self.toolbox.minimality.snapshot()
+        instruction = self._base_instruction or unity_instruction(runtime.task)
+        self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
+        if self.attempt_records:
+            note = attempt_notes.render(self.attempt_records)
+            if note:
+                instruction = f"{instruction.rstrip()}\n\n{note}\n"
+                self.attempt_note_chars = len(note)
+        self.env = ExtendedLeafEnvironment(
+            runtime,
+            toolbox=self.toolbox,
+            budget=self.budget,
+            instruction=instruction,
+            edit_feedback=self.config.unity.edit_feedback,
+            edit_reindent=self.config.unity.edit_reindent,
+            value_notes=getattr(self.config.unity, "value_notes", False),
+            fixation_note=getattr(self.config.unity, "fixation_note", False),
+            read_outline=getattr(self.config.unity, "read_outline", False),
+            test_reminder=getattr(self.config.unity, "test_reminder", False),
+            idle_note=getattr(self.config.unity, "idle_note", False),
+            semantic_diff_gate=getattr(self.config.unity, "semantic_diff_gate", False),
+            read_annotations=getattr(self.config.unity, "read_annotations", False),
+            yaml_edit_guard=getattr(self.config.unity, "yaml_edit_guard", False),
+            track_shell_changes=getattr(self.config.unity, "track_shell_changes", False),
+            no_effect_note=getattr(self.config.unity, "no_effect_note", False),
+            repeat_cut=int(getattr(self.config.unity, "repeat_cut", 0) or 0),
+            special_values=bool(getattr(self.config.unity, "special_values", False)),
         )
         return self.env
 
@@ -174,9 +304,25 @@ class LeafExtension:
             extra_tools=UNITY_TOOLS if self.toolbox is not None else [],
             budget=self.budget,
             loop=LoopController.from_config(self.config.loop),
-            context_manager=self.context_manager,
         )
         agent.client = self.client
+        minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
+        refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
+        harmful = getattr(self.toolbox, "harmful", None) if self.toolbox else None
+        if minimality is not None or refuted is not None or harmful is not None:
+            # v61: the probing must leave the episode time to finish, and turns to act on it.
+            # The agent's own clock starts later and leaves out queue waits, so this is early.
+            limit = getattr(agent.config, "max_total_time_sec", None) or self.task.get(
+                "agent_timeout_sec"
+            )
+            if limit:
+                for probing in (minimality, refuted, harmful):
+                    if probing is not None:
+                        probing.deadline = time.monotonic() + float(limit)
+            max_steps = getattr(agent.config, "max_steps", None)
+            client = self.client
+            if isinstance(max_steps, int) and max_steps > 0:
+                self.toolbox.turns_left = lambda: max(max_steps - client.turns, 0)
 
     def annotate(self, trajectory: dict[str, Any]) -> None:
         """Record what the model was given; Leaf logs only its own five tools."""
@@ -205,12 +351,6 @@ class LeafExtension:
             trajectory["leaf_extension"]["localized_runs"] = list(
                 self.toolbox.localized_runs
             )
-        if self.context_manager is not None:
-            trajectory["leaf_extension"]["context_management"] = (
-                self.context_manager.summary()
-            )
-        if self.loop_guard is not None:
-            trajectory["leaf_extension"]["loop_guard"] = self.loop_guard.summary()
         if self.env is not None and self.env.edit_feedback:
             # Edits that showed their lines, and failed edits that showed where
             # the file is closest (frognano/harness/leaf_unity/edit_feedback.py).
@@ -277,6 +417,52 @@ class LeafExtension:
             trajectory["leaf_extension"]["fixation_notes"] = sorted(
                 self.env.fixation.fired_for
             )
+        audit_record = getattr(self, "audit_record", None)
+        if audit_record is not None:
+            trajectory["leaf_extension"]["audit_cards"] = dict(audit_record)
+        shell = getattr(self.env, "shell_changes", None) if self.env else None
+        if shell is not None:
+            trajectory["leaf_extension"]["shell_changes"] = dict(shell.stats)
+        locator = getattr(self.toolbox, "locator", None) if self.toolbox else None
+        if locator is not None:
+            trajectory["leaf_extension"]["locate_answers"] = dict(locator.stats)
+        refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
+        if refuted is not None:
+            trajectory["leaf_extension"]["undo_refuted"] = dict(refuted.stats)
+        harmful = getattr(self.toolbox, "harmful", None) if self.toolbox else None
+        if harmful is not None:
+            trajectory["leaf_extension"]["undo_harmful"] = dict(harmful.stats)
+        if self.env is not None and getattr(self.env, "idle", None) is not None:
+            trajectory["leaf_extension"]["idle_note"] = dict(self.env.idle.stats)
+        if self.env is not None and getattr(self.env, "special_values_on", False):
+            special = self.env.special
+            trajectory["leaf_extension"]["special_values"] = special.stats if special else {"lines": 0, "edits": 0}
+        watch = getattr(self.env, "repeat_watch", None) if self.env else None
+        if watch is not None:
+            trajectory["leaf_extension"]["repeat_cut"] = dict(watch.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "line_notes", None) is not None:
+            trajectory["leaf_extension"]["line_runs"] = dict(self.toolbox.line_notes.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "console_frames", False):
+            trajectory["leaf_extension"]["console_frames"] = dict(self.toolbox.console_frame_stats)
+        if getattr(self, "attempt_records", None):
+            trajectory["leaf_extension"]["attempt_notes"] = {
+                "earlier_attempts": len(self.attempt_records),
+                "chars": int(getattr(self, "attempt_note_chars", 0)),
+            }
+        no_effect = getattr(self.env, "no_effect", None) if self.env else None
+        if no_effect is not None:
+            trajectory["leaf_extension"]["no_effect_notes"] = dict(no_effect.stats)
+        minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
+        if minimality is not None:
+            # v61: the green-minimality check (green_minimality.py).
+            trajectory["leaf_extension"]["green_minimality"] = {
+                **minimality.stats,
+                "notes": self.toolbox.minimality_notes,
+            }
+        if self.toolbox is not None and getattr(self.toolbox, "note_budget", None) is not None:
+            trajectory["leaf_extension"]["note_budget"] = dict(self.toolbox.note_budget.stats)
+        if self.warm_reset_stats:
+            trajectory["leaf_extension"]["warm_resets"] = list(self.warm_reset_stats)
         pretest = getattr(self, "pretest", None)
         if pretest is not None:
             # The run_tests call before the first turn; it is also counted in
@@ -309,6 +495,15 @@ class LeafExtension:
             )
             trajectory["leaf_extension"]["final_assets"] = name
 
+    def visible_failures(self, stop_at: float | None = None) -> int | None:
+        """unity.fresh_attempt: failing visible tests on the project as the agent left it (the
+        mode of the run before the first turn); None when there is no Unity toolbox or the
+        tests could not be run."""
+        if self.toolbox is None:
+            return None
+        mode = str((self.pretest or {}).get("mode") or "PlayMode")
+        return self.toolbox.visible_failures(mode, stop_at)
+
     def close(self) -> None:
         if self.toolbox is not None:
             try:
@@ -333,7 +528,12 @@ PRETEST_HEADER = (
 )
 
 
-def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
+_BUSY = "could not start tests: busy"
+
+
+def with_pretest(
+    instruction: str, toolbox: Any, retry_busy: bool = False, wait_sec: float = 20.0
+) -> tuple[str, dict[str, Any]]:
     """The instruction with one run_tests result under it (unity.pretest, R1).
 
     The result is exactly what the agent's own run_tests call would return at
@@ -348,6 +548,13 @@ def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
         if result.strip() == "This project has no PlayMode tests.":
             mode = "EditMode"
             result = toolbox.execute("run_tests", {"mode": mode})
+        # v6 (unity.pretest_retry): an Editor still busy (e.g. leaving play mode on a loaded
+        # machine) answers "busy"; wait and ask again, at most 3 more times.
+        tries = 0
+        while retry_busy and _BUSY in result and tries < 3:
+            tries += 1
+            time.sleep(wait_sec)
+            result = toolbox.execute("run_tests", {"mode": mode})
     except Exception:  # noqa: BLE001 - the episode must still start
         logger.exception("run_tests before the first turn failed")
         result = ""
@@ -355,12 +562,22 @@ def with_pretest(instruction: str, toolbox: Any) -> tuple[str, dict[str, Any]]:
         "mode": mode,
         "sec": round(time.monotonic() - started, 1),
         "chars": len(result),
-        "shown": bool(result.strip()) and not result.startswith("ERROR"),
+        "shown": bool(result.strip())
+        and not result.startswith("ERROR")
+        and not (retry_busy and _BUSY in result),
     }
     if not record["shown"]:
         return instruction, record
     header = PRETEST_HEADER.replace("PlayMode", mode)
     return f"{instruction.rstrip()}\n\n{header}\n{result.rstrip()}\n", record
+
+
+def rank_context(bug_report: str, instruction: str) -> str:
+    """v61 (unity.audit_rank): the bug report and the pretest result under the instruction
+    (from PRETEST_HEADER on); the bug report alone when there is no pretest result."""
+    start = instruction.find(PRETEST_HEADER[: PRETEST_HEADER.index(" on the project")])
+    pretest = instruction[start:] if start >= 0 else ""
+    return f"{bug_report}\n{pretest}".strip()
 
 
 def unity_instruction(task: dict[str, Any]) -> str:

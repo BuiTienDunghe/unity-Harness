@@ -1,0 +1,34 @@
+{
+ "task": "rr-v62-c-saw-touch",
+ "split": "heldout-v62",
+ "family": "C1",
+ "kind": "code",
+ "difficulty": "easy",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")",
+  "BlockHazards_KillOnContact(\"Middle_9\")",
+  "BlockHazards_KillOnContact(\"Middle_10\")",
+  "BlockHazards_KillOnContact(\"Middle_11\")",
+  "BlockHazards_KillOnContact(\"Middle_12\")",
+  "BlockHazards_KillOnContact(\"Middle_13\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Saw.cs",
+   "kind": "code",
+   "symbol": "Saw.OnCollisionEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant c088 of sample 2026-12-19",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "Running into a saw does nothing to the runner."
+}

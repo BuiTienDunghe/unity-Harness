@@ -1,0 +1,28 @@
+{
+ "task": "rr-v61-a-saw7",
+ "split": "heldout-v61",
+ "family": "A4",
+ "kind": "asset",
+ "difficulty": "hard",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_7\")"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_7.prefab",
+   "kind": "asset",
+   "file_id": "1448000151753492",
+   "type": "GameObject",
+   "object": "Saw Semicircular Right",
+   "field": "m_IsActive"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "mutant a240 of sample 2026-12-20",
+ "near_misses": [],
+ "near_miss_note": "drawn mutant: no hand-made near miss",
+ "pair": null,
+ "report": "One of the saws that belong in the level blocks is not there when the block appears."
+}

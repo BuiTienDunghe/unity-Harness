@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Utilities/PathFollower.cs
++++ b/Assets/Scripts/RedRunner/Utilities/PathFollower.cs
+@@ -84,7 +84,7 @@
+ 		{
+ 			if (m_Smart) {
+ 				Collider2D[] colliders = Physics2D.OverlapBoxAll (transform.position + m_RangeOffset, m_RangeSize, 0f, LayerMask.GetMask ("Characters"));
+-				for (int i = 0; i <= colliders.Length; i++) {
++				for (int i = 0; i < colliders.Length; i++) {
+ 					Character character = colliders [i].GetComponent<Character> ();
+ 					if (character != null) {
+ 						m_Stopped = false;
