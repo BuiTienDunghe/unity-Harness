@@ -1,0 +1,130 @@
+{
+ "task": "mf-rr-10",
+ "split": "multi-fault-independent",
+ "family": "independent",
+ "kind": "mixed",
+ "difficulty": "drawn",
+ "target_tests": [
+  "Run_StartsAtRunSpeedAndAccelerates",
+  "Jump_ReachesDesignHeight",
+  "Jump_OnlyFromGround",
+  "Fall_BelowLevelKills",
+  "Death_OpensEndScreenAfterDelay",
+  "BlockHazards_KillOnContact(\"Middle\")",
+  "BlockHazards_KillOnContact(\"Middle_2\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "BlockHazards_KillOnContact(\"Middle_5\")",
+  "BlockHazards_KillOnContact(\"Middle_6\")",
+  "BlockHazards_KillOnContact(\"Middle_7\")",
+  "BlockHazards_KillOnContact(\"Middle_8\")",
+  "BlockCoins_CollectedOnce(\"Start\")",
+  "BlockChest_DropsCoins(\"Middle_6\")",
+  "Terrain_UsesEveryMiddleBlock",
+  "Score_FollowsFurthestDistance"
+ ],
+ "target_keypoints": [
+  "run_accelerates",
+  "jump_height",
+  "no_air_jump",
+  "fall_death",
+  "end_screen_delay",
+  "hazard_kills",
+  "coin_collect",
+  "chest_coin_spread",
+  "terrain_variety",
+  "score_distance"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "404170161",
+   "type": "PrefabInstance",
+   "field": "m_MaxRunSpeed",
+   "extra": {
+    "target_file_id": "114034318196363972",
+    "prefab_guid": "639fab1b9d4c44d44908b5a6ecaceafc"
+   }
+  },
+  {
+   "file": "Assets/Prefabs/RedRunner.prefab",
+   "kind": "asset",
+   "file_id": "114034318196363972",
+   "type": "MonoBehaviour:RedCharacter",
+   "object": "RedRunner",
+   "field": "m_JumpStrength"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Jump"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Update"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.DeathCrt"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Spike.cs",
+   "kind": "code",
+   "symbol": "Spike.OnCollisionStay2D"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Start.prefab",
+   "kind": "asset",
+   "file_id": "114856253782820774",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin (1)",
+   "field": "m_UseOnTriggerEnter2D"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_6.prefab",
+   "kind": "asset",
+   "file_id": "114218548823741572",
+   "type": "MonoBehaviour:Chest",
+   "object": "Chest Big",
+   "field": "m_MaximumCoins"
+  },
+  {
+   "file": "Assets/Generation Settings.asset",
+   "kind": "asset",
+   "file_id": "11400000",
+   "type": "MonoBehaviour",
+   "field": "m_MiddleBlocks",
+   "extra": {
+    "removed_item": "{fileID: 114855586137282916, guid: 2d64712e7f51a2044b6538986806f5a7, type: 3}",
+    "index": 6
+   }
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.Update"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "10 independent faults (1-to-1 with visible tests)",
+ "near_misses": [],
+ "near_miss_note": "partial fixes leave remaining visible/hidden tests failing",
+ "pair": null,
+ "report": "Ten separate things are broken in this build:\n1. The runner never speeds up to full top speed during a run.\n2. Jumping does not reach the normal height.\n3. The runner can jump again while already in mid-air.\n4. Falling off the bottom of the level does not kill the runner.\n5. After death, the end screen opens much too early.\n6. Dropping onto spikes does not kill the runner.\n7. A coin on the starting block cannot be picked up.\n8. Opening a chest in one of the middle blocks drops too few coins.\n9. Terrain generation never spawns one of the middle block types.\n10. The distance score stops updating as the runner moves forward.",
+ "shape": "independent",
+ "source_tasks": [
+  "rr-dev-a3-max-override",
+  "rr-dev-a2-jump-prefab",
+  "rr-dev-c1-air-jump",
+  "rr-dev-c2-fall-threshold",
+  "rr-test-c4-end-delay",
+  "rr-dev-c1-spike-normal",
+  "rr-test-a4-start-coin-flag",
+  "rr-dev-a2-chest-narrow",
+  "rr-test-a4-generation-list",
+  "rr-test-c3-score-event"
+ ]
+}
