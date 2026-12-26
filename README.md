@@ -8,7 +8,13 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Kết quả mới nhất (26/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống với `v7`
+> **Phân tách rõ phần Cũ và phần Mới trên nhánh `main`:**
+> - **Phần Cũ (`A0 → v7`, đến 25/12/2026 — giữ nguyên 100%):** Toàn bộ pipeline `A0..v7`, bộ thi 78 lỗi (`tasks/exam-v7/`), Demo Studio, `game_audit`, cấu hình `configs/v7-heldout.yaml` và các báo cáo cũ (`v5`, `v6.1`, `v6.2`, `v7`) được giữ nguyên hành vi mặc định.
+> - **Phần Mới (`v8-clean`, 26/12/2026 — gộp từ nhánh `LTD`):** Đóng gói độc lập trong `configs/v8-clean.yaml` cùng các file mới (`frognano/harness/leaf_unity/warm_reset.py`, `note_budget.py`, `frognano/runtimes/local.py`, `tests/test_v8_improvements.py`, `scripts/eval_v8_offline.py`, `docs/reports/v8-clean-*`). **Mọi cờ `v8-clean` đều mặc định tắt** nên không làm thay đổi bất kỳ cấu hình cũ nào.
+
+---
+
+### [PHẦN MỚI — 26/12/2026] `v8-clean` (nhánh `LTD`): Tinh gọn 4 trụ cột & so sánh sống với `v7`
 
 Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và chống overfit** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`). Báo cáo phân tích đầy đủ: [v8-clean-ket-qua-2026-12-26.md](docs/reports/v8-clean-ket-qua-2026-12-26.md) | Số liệu gốc: [v8-clean-live-unity-18tasks.json](docs/reports/v8-clean-live-unity-18tasks.json).
 
@@ -35,7 +41,9 @@ Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa
 - Lưu ý khoa học: `exam-v7` đã mở từ 25/12 nên kết quả 18 bài là số liệu phát triển/chẩn đoán (1 seed, `qwen3.5-4b-32k`), chưa chạy hết 78/78 bài và chưa chạy `FrogNano-4B`.
 - Cấu hình: `configs/v8-clean.yaml`; kiểm thử tự động: `tests/test_v8_improvements.py` + `tests/test_v7_*.py` (67/67 PASS).
 
-### Trước `v8-clean`: v7 trên bài thi 78 lỗi (25/12/2026)
+---
+
+### [PHẦN CŨ — đến 25/12/2026, giữ nguyên] `v7` trên bài thi 78 lỗi
 
 Qwen3.5-4B, mỗi bản chạy một lần trên 78 lỗi niêm phong trước. Đếm số lỗi qua mọi test ẩn. Báo cáo: [v7-ket-qua-2026-12-25.md](docs/reports/v7-ket-qua-2026-12-25.md).
 
