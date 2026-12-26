@@ -54,7 +54,9 @@ def as_in_file(text: str, old: str, new: str, owner_of: Callable[[int], str]) ->
         return None
     replacement, _ = _clean(new, numbers=numbers)
     if replacement == bare:
-        raise NotThere("Without the name in brackets, which Search adds, old_string and new_string are the same: nothing to change.")
+        if owners:
+            raise NotThere("Without the name in brackets, which Search adds, old_string and new_string are the same: nothing to change.")
+        return bare, replacement
     if bare not in text:
         return _other_spacing(text, bare, replacement, set(owners), owner_of) or (bare, replacement)
     if len(set(owners)) == 1:

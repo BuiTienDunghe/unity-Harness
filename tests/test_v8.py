@@ -15,7 +15,7 @@ from frognano.config import UnityConfig, load_config
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.tool_runner import run_tool
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
-from frognano.harness.leaf_unity.v8 import compile_help, copied, edits, history, messages, rounds, saved_values, toolbox, toolset
+from frognano.harness.leaf_unity.v8 import compile_help, copied, edits, history, messages, place, rounds, saved_values, toolbox, toolset
 from frognano.harness.leaf_unity.v8.engine import Engine
 from frognano.harness.leaf_unity.v8.environment import V8ChatClient, V8Environment
 from frognano.harness.leaf_unity.v8.ledger import Decision, Ledger, Result, compare, digest, log_changes, logged
@@ -829,7 +829,8 @@ def test_the_next_round_goes_on_from_the_best_state(project, monkeypatch, tmp_pa
     engine, models, trajectory, folder = play(project, monkeypatch, independent, chats, tmp_path_factory)
     assert engine.over and len(models) == 2
     second = models[1].seen[0][1]["content"]
-    assert "Changes kept (6/8 visible tests pass before, 7/8 visible tests pass now):" in second
+    assert f"---\n{messages.NOTEBOOK_HEAD}\nChanges kept (6/8 visible tests pass before, 7/8 visible tests pass now):" in second
+    assert f"\n---\n{messages.TEST_RESULT_HEAD}\n" in second
     assert "- Assets/A.cs line 3: `a = bad;` -> `a = good;`" in second and "Changes tested earlier" not in second
     assert "Work on" not in second and "keeps the best version of the project" in second and "four tools" not in second
     assert trajectory["fresh_attempt"]["second_attempts"] == 1
@@ -841,7 +842,8 @@ def test_a_round_without_success_starts_again_from_the_given_project(project, mo
     assert not engine.over and len(models) == 3
     assert {rel: (project / rel).read_bytes() for rel in FILES} == FILES
     second = models[1].seen[0][1]["content"]
-    assert "- Assets/A.cs line 9: `c = ok;` -> `c = wrong;`. Result: no test result or logged value changed. Queued for a retest with later edits." in second
+    assert "Changes tested earlier" not in second and messages.NOTEBOOK_HEAD not in second
+    assert f"\n---\n{messages.TEST_RESULT_HEAD}\n" in second
     assert "Changes tested earlier" not in models[0].seen[0][1]["content"]
     assert models[1].seen[0][0] == {"role": "system", "content": messages.SYSTEM}
 
@@ -1014,24 +1016,30 @@ def test_the_notebook_says_what_was_changed_and_what_the_run_said():
     assert state == {**start, "A": b"a\n2\nc\n"}  # what had an effect stays for the next chat
     ledger.start_from(state, hits({"cooldown": "1"}))
     text = messages.notebook(diff(ledger.origin, ledger.best), ledger)
-    halves, tried = text.split("Changes tested earlier")
-    assert "Changes in the files, no additional test passed:" in halves and "`b` -> `2`" in halves and "`b` -> `2`" not in tried
-    assert "- B line 1: `x` -> `y`. Result: no test result or logged value changed. Queued for a retest with later edits." in text
-    assert "- A line 3: `c` -> `q`. Result: more or other tests failed. Queued for a retest with later edits." in text
+    assert "Changes in the files, no additional test passed:" in text
     assert "`b` -> `2`. Result: same tests failed; logged values: Cooldown: cooldown 0 -> 1." in text
-    assert "`a` -> `{`. Result: it did not compile (CS1513: } expected)." in text and "Changes kept" not in text
+    assert "Changes tested earlier" not in text and "`x` -> `y`" not in text and "`c` -> `q`" not in text and "`a` -> `{`" not in text
+    assert "Changes kept" not in text
 
 
 def test_the_notebook_lists_a_change_once_and_stays_short():
-    start = {"A": b"a\n"}
-    ledger = Ledger(start, result(FAIL))
-    for text in [b"1\n", b"1\n", *(b"%d\n" % n for n in range(2, 20))]:
-        ledger.base, ledger.base_result = start, result(FAIL)
-        ledger.settle({"A": text}, result(FAIL))
-    assert len(ledger.tried) == 19
-    ledger.next_round()
+    gap = "\n.\n.\n.\n.\n"
+    start = {"A": gap.join(("a", "b", "c", "d", "e")).encode() + b"\n"}
+    ledger = Ledger(start, hits({"v": "0"}))
+    # Same half-repair applied, moved away via an unrelated line, then applied again (as in mp-dev-02): listed once.
+    ledger.settle({"A": start["A"].replace(b"a", b"1")}, hits({"v": "1"}))
+    ledger.settle({"A": start["A"].replace(b"b", b"x")}, hits({"v": "0"}))
+    ledger.settle({"A": start["A"].replace(b"a", b"1").replace(b"b", b"x")}, hits({"v": "1"}))
+    ledger.settle({"A": start["A"].replace(b"a", b"1")}, hits({"v": "1"}))
+    assert len(ledger.halves()) == 2
     note = messages.notebook(diff(start, start), ledger)
-    assert len(note.splitlines()) <= 12 and "-> `19`" in note and "-> `2`" not in note
+    assert note.count("`a` -> `1`") == 1
+    # More than MAX_KEPT distinct halves: keep only the most recent MAX_KEPT unique ones.
+    for n, old_ch in enumerate(("b", "c", "d", "e"), 2):
+        ledger.settle({"A": ledger.base["A"].replace(old_ch.encode(), str(n).encode())}, hits({"v": str(n)}))
+    note = messages.notebook(diff(start, start), ledger)
+    rows = note.splitlines()
+    assert len(rows) == 1 + messages.MAX_KEPT and "`e` -> `5`" in note and "`a` -> `1`" not in note
 
 
 def test_a_change_that_is_in_the_project_is_not_listed_as_tried():
@@ -1092,7 +1100,7 @@ def test_every_order_of_the_two_halves_costs_few_runs(project):
 
 ADVICE = re.compile(
     r"do not make|another place|work on |keep it\b|keep them|not complete|something else is needed|may still be|instead, |try to|"
-    r"should|most likely|where a fault|to change only this place|\bFix \(",
+    r"should|most likely|where a fault|to change only this place|edit the place you mean|set them back|\bFix \(",
     re.I,
 )
 
@@ -1109,6 +1117,7 @@ def test_no_message_says_where_or_how_to_repair():
     ledger.settle({**start, "B": b"y\n"}, one)
     ledger.settle({**start, "A": b"a\n2\nc\n"}, hits({"cooldown": "1"}))
     said += [messages.notebook(change, ledger), messages.next_round(change, [change], two, one)]
+    said += [messages.NOTEBOOK_HEAD, messages.TEST_RESULT_HEAD, messages.NO_OP_EDIT]
     broke = edits.script_edit("Assets/A.cs", 2, "{ }", "{ { }")
     said += [messages.compile_state(("Assets/A.cs(1,2): error CS1513: } expected",), broke, 5), messages.braces(broke)]
     said.append(edits.first_difference("int a = b;\nint c = d;\n", "int a = q;\nint c = d;"))
@@ -1122,14 +1131,65 @@ def test_advice_of_the_shared_modules_is_taken_out():
         "- 1 place(s) differ from their peers (where a fault would be):\n"
         "  line 5 is 1; 12 of 12 have 0.\n"
         "    To change only this place: Edit {\"file_path\": \"A\"}\n"
-        "- 1 place(s) agree with their peers ('Coin'); changing them would make them differ."
+        "- 1 place(s) agree with their peers ('Coin'); changing them would make them differ.\n"
+        "Edit the place you mean with an old_string that occurs once (include the lines around it)."
     )
+    assert ADVICE.search("Edit the place you mean with an old_string that occurs once (include the lines around it).")
     out = messages.technical(text)
     assert not ADVICE.search(out) and "Edit {" not in out and "make them differ" not in out
-    assert "  line 5 is 1; 12 of 12 have 0.\n- 1 place(s) agree with their peers ('Coin')." in out
+    assert "  line 5 is 1; 12 of 12 have 0.\n- 1 place(s) agree with their peers ('Coin').\n" + place.CHOOSE in out
+    allowed = (
+        "Edited Assets/P.prefab (4 replacements).\n"
+        "[harness] 3 of the 4 places agreed with their peers before this edit and now differ: "
+        "'Coin 1' line 10, 'Coin 2' line 20, 'Coin 3' line 30. If they should not have changed, set them back one by one."
+    )
+    assert ADVICE.search(allowed)
+    cleaned = messages.technical(allowed)
+    assert not ADVICE.search(cleaned)
+    assert cleaned.endswith("'Coin 1' line 10, 'Coin 2' line 20, 'Coin 3' line 30.")
     outline = "[harness] Too long. Read with offset and limit, or grep, for the part you need."
     assert messages.technical(outline).endswith("Read with offset and limit, or Search, for the part you need.")
     assert messages.technical("1. // or grep (where a fault would be)") == "1. // or grep (where a fault would be)"
+
+
+def _peer_prefab(coins: int = 14, spikes: int = 4) -> str:
+    """A prefab where Spike (1) has m_IsTrigger: 1 (other Spikes have 0) and every Coin has m_IsTrigger: 1."""
+    chunks = ["%YAML 1.1"]
+    fid = 100
+    for kind, count, triggers in (("Spike", spikes, lambda i: 1 if i == 1 else 0), ("Coin", coins, lambda i: 1)):
+        for i in range(1, count + 1):
+            go, col = fid, fid + 1
+            fid += 2
+            chunks.append(
+                f"--- !u!1 &{go}\nGameObject:\n  m_Component:\n  - component: {{fileID: {col}}}\n  m_Name: {kind} ({i})\n"
+                f"--- !u!61 &{col}\nBoxCollider2D:\n  m_GameObject: {{fileID: {go}}}\n  m_IsTrigger: {triggers(i)}"
+            )
+    return "\n".join(chunks) + "\n"
+
+
+def test_refused_replace_all_lists_line_numbers_and_has_no_advice(project, monkeypatch):
+    from frognano.harness.leaf_unity.consistency import ProjectModel
+
+    (project / "Assets/Block.prefab").write_text(_peer_prefab(coins=14, spikes=4))
+    engine = engine_for(project, closed)
+    engine.toolbox.session.repo_path = str(project)
+    engine.toolbox.project_model = lambda: ProjectModel(project)
+    environment = V8Environment(Runtime(project, monkeypatch), engine=engine, instruction="x", yaml_edit_guard=True)
+    call = {**edit_call(project, "  m_IsTrigger: 1", "  m_IsTrigger: 0", "Assets/Block.prefab")[1], "replace_all": True}
+    refused = environment._edit("Edit", call)
+    assert not ADVICE.search(refused)
+    assert refused.startswith("ERROR: not applied: replace_all would change 15 places in Assets/Block.prefab, and 14 of them agree with their peers.")
+    lines = refused.splitlines()
+    listed_rows = [row for row in lines if row.startswith("- line ")]
+    assert len(listed_rows) == place.MAX_LISTED
+    assert listed_rows[0] == "- line 10: BoxCollider2D.m_IsTrigger of 'Spike (1)' is 1; 3 of 3 objects named 'Spike...' have 0"
+    assert listed_rows[1] == "- line 46: 'Coin (1)', BoxCollider2D"
+    assert any(row.startswith("- 3 more places, at lines ") for row in lines)
+    assert lines[-1] == place.CHOOSE
+    # Repeating the same replace_all is allowed by the guard and carries only the measurement note.
+    allowed = environment._edit("Edit", call)
+    assert allowed.startswith("Edited ") and "agreed with their peers before this edit and now differ:" in allowed
+    assert not ADVICE.search(allowed) and "set them back" not in allowed
 
 
 def test_the_config_gives_no_ready_made_repairs(monkeypatch):
@@ -1414,3 +1474,79 @@ def test_the_new_texts_give_no_advice_and_can_be_switched_off(project, monkeypat
     options = {"state_block": False, "short_refusals": False, "saved_values": False}
     _, models, _, _ = play(project, monkeypatch, closed, [[[change(project, "A")], [wrong], [LOOK]]], tmp_path_factory, revert=False, **options)
     assert "[state]" not in json.dumps(models[0].seen) and "a = baad;" in json.dumps(models[0].seen[2])
+
+
+# --- an old_string that is in the file several times ----------------------------------------------
+
+
+def chosen(text, old, new, line=None, facts=None):
+    """The text after the Edit, as the environment asks for the place."""
+    line = line or place.copied_line(text, old)
+    old, new = copied.as_in_file(text, old, new, owner) or (old, new)
+    pair = place.choose(text, old, new, line, owner, lambda first: facts or {})
+    return text.replace(*(pair or (old, new)))
+
+
+@pytest.mark.parametrize(
+    "old, line",
+    [
+        ("5.   m_IsTrigger: 1", None),  # as LFM3 copied it from Read
+        ("Assets/P.prefab:5: m_IsTrigger: 1", None),  # from Search
+        ("  m_IsTrigger: 1", 5),
+        ("    m_IsTrigger: 1", 5),  # other spacing
+        ("  m_IsTrigger: 1\n  m_Size: 3", None),  # there once
+    ],
+)
+def test_the_line_number_chooses_the_place(old, line):
+    after = chosen(BLOCK, old, old.replace("m_IsTrigger: 1", "m_IsTrigger: 0"), line)
+    assert after.split("\n")[4] == "  m_IsTrigger: 0" and after.split("\n")[1] == "  m_IsTrigger: 1"
+    assert len(after) == len(BLOCK)
+
+
+def test_without_a_number_each_place_is_named_and_nothing_is_changed():
+    with pytest.raises(copied.NotThere) as said:
+        chosen(BLOCK, "   m_IsTrigger: 1", "   m_IsTrigger: 0", facts={2: "PolygonCollider2D.m_IsTrigger of 'Spike Up' is 1; 11 of 12 have 0"})
+    assert str(said.value) == (
+        "old_string is in 2 places (with other spacing):\n"
+        "- line 2: PolygonCollider2D.m_IsTrigger of 'Spike Up' is 1; 11 of 12 have 0\n"
+        "- line 5: 'Coin', BoxCollider2D\n"
+        "Give the number as `line` to edit one of them."
+    )
+    assert not ADVICE.search(str(said.value))
+    with pytest.raises(copied.NotThere, match="Line 3 is not one of them. Give the number"):
+        chosen(BLOCK, "  m_IsTrigger: 1", "  m_IsTrigger: 0", 3)
+
+
+def test_an_edit_call_with_a_line_number(project, monkeypatch):
+    (project / "Assets/P.prefab").write_text(BLOCK)
+    engine = engine_for(project, closed)
+    engine.toolbox.session.repo_path = str(project)
+    monkeypatch.setattr("frognano.harness.leaf_unity.v8.toolset._owner", lambda model, rel, line: owner(line))
+    environment = V8Environment(Runtime(project, monkeypatch), engine=engine, instruction="x", edit_reindent=True)
+    ask = lambda old, new, rel="Assets/P.prefab", **more: environment._edit("Edit", {**edit_call(project, old, new, rel)[1], **more})  # noqa: E731
+    said = ask("   m_IsTrigger: 1", "   m_IsTrigger: 0")
+    assert "nothing was changed" in said and "- line 5: 'Coin', BoxCollider2D" in said and (project / "Assets/P.prefab").read_text() == BLOCK
+    assert ask("   m_IsTrigger: 1", "   m_IsTrigger: 0", line=5).startswith("Edited ")
+    assert (project / "Assets/P.prefab").read_text() == BLOCK.replace("m_IsTrigger: 1\n  m_Size", "m_IsTrigger: 0\n  m_Size")
+    (project / "Assets/A.cs").write_text("class A\n{\n  x = 1;\n  y = 2;\n  x = 1;\n}\n")
+    said = ask("  x = 1;", "  x = 3;", "Assets/A.cs")
+    assert "old_string matched 2 times" in said and said.endswith("Give the number as `line` to edit one of them.")
+    assert ask("  x = 1;", "  x = 3;", "Assets/A.cs", line=5).startswith("Edited ")
+    assert (project / "Assets/A.cs").read_text() == "class A\n{\n  x = 1;\n  y = 2;\n  x = 3;\n}\n"
+    assert toolset.understand("edit_file", {"path": "p", "old": "a", "new": "b", "line_number": 7})[1]["line"] == 7
+
+
+def test_an_edit_with_identical_old_and_new_string_is_refused(project, monkeypatch):
+    engine = engine_for(project, braces)
+    engine.toolbox.session.repo_path = str(project)
+    environment = V8Environment(Runtime(project, monkeypatch), engine=engine, instruction="x")
+    before = (project / "Assets/A.cs").read_text()
+    said = environment._edit("Edit", edit_call(project, "  a = bad;", "  a = bad;")[1])
+    assert said == f"ERROR: {messages.NO_OP_EDIT}" and (project / "Assets/A.cs").read_text() == before
+    # Copied line number stripped leaving identical old and new: refused with the same message.
+    said = environment._edit("Edit", edit_call(project, "3.   a = bad;", "  a = bad;")[1])
+    assert said == f"ERROR: {messages.NO_OP_EDIT}" and (project / "Assets/A.cs").read_text() == before
+    # On broken code, a no-op Edit does not claim "Edited" and still surfaces the compile state.
+    environment._execute_unity("Edit", edit_call(project, "a = bad;", "a = bad; {")[1])
+    again = environment._execute_unity("Edit", edit_call(project, "a = bad; {", "a = bad; {")[1])
+    assert again.startswith(f"ERROR: {messages.NO_OP_EDIT}") and "Compile: failing" in again

@@ -31,16 +31,16 @@ def instruction(engine: Engine, bug_report: str, repo_path: str) -> str:
     ledger = engine.ledger
     assert ledger is not None
     task = messages.task(engine.system_prompt, engine.revert)
-    rows = [task.format(report=bug_report.strip(), repo=repo_path), ""]
+    rows = [task.format(report=bug_report.strip(), repo=repo_path)]
     kept = diff(ledger.origin, ledger.base)
     if engine.notebook:
         note = messages.notebook(diff(ledger.origin, ledger.best), ledger)
     else:
         note = messages.next_round(kept, ledger.aside, ledger.origin_result, ledger.best_result)
     if note:
-        rows += [note, ""]
+        rows += ["", "---", messages.NOTEBOOK_HEAD, note]
     found = engine.current()
-    rows += ["The harness has run the visible tests. The result:", engine.describe(found)]
+    rows += ["", "---", messages.TEST_RESULT_HEAD, engine.describe(found)]
     return "\n".join(rows)
 
 

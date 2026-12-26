@@ -86,6 +86,13 @@ Chưa thử trong Unity, chưa thử với va chạm, chưa biết LFM3 có dùn
   Bản nộp là bản xanh gần nhất của model. Nếu model dừng khi test đang trượt, harness nộp bản xanh gần nhất đó.
 - **Edit script khớp khi chỉ lệch khoảng trắng** (`v8/spacing.py`), nếu đoạn đó chỉ có một chỗ trong file. Phát lại log: nhận 14/14 lần Edit
   `.cs` từng bị từ chối vì khoảng trắng. 11 lần trong prefab khớp nhiều chỗ nên vẫn bị từ chối.
+- **Edit khớp nhiều chỗ thì chọn bằng số dòng** (`v8/place.py`, chủ dự án chốt 26/12/2026). Số dòng lấy từ tham số mới `line`, hoặc từ số mà model
+  chép vào `old_string` (`5718.   m_IsTrigger: 1`). Không có số thì harness không sửa gì, và nêu từng chỗ kèm dòng và tên vật. Harness không đoán.
+  Lý do: ở mp-dev-02 LFM3 bị từ chối hai lần chỉ với số dòng, rồi dùng `replace_all`, đổi cả gai lẫn đồng xu và làm hỏng thêm một test.
+- **Lọc sạch câu khuyên bảo của `edit_guidance` và gọn bàn giao chat mới** (chủ dự án chốt 26–27/12/2026):
+  - `replace_all` bị chặn trên prefab liệt kê tối đa 12 chỗ kèm số dòng/tên vật và kết bằng ``Give the number as `line` to edit one of them.``; sau `replace_all` bỏ câu `If they should not have changed, set them back one by one.`.
+  - Tin nhắn đầu mỗi chat tách ranh giới bằng `---` và nhãn `[harness]` (`Previous attempt record (not part of the bug report):`, `Current visible test result:`); `notebook()` chỉ giữ thay đổi đang còn trên đĩa (bỏ `Changes tested earlier, not in the files:`) và khử dòng trùng. Lý do: ở `v8-place` (`mp-dev-02` và `mp-dev-04`), LFM3 đọc nhầm phép thử sai ở chat trước thành nội dung của bug report.
+  - Từ chối `Edit` khi `old_string == new_string` bằng `ERROR: old_string and new_string are the same; the file is unchanged.` thay vì báo `Edited ... (1 replacement)`.
 - **Ba phần thêm sau khi đọc nghiên cứu** (chủ dự án chốt 26/12/2026; mỗi phần tắt riêng bằng `v8_off`). Chưa đo tác dụng lên số bài giải được.
   - `state_block`: cuối mỗi lượt gửi có một khối tạo mới: test, các thay đổi so với project ban đầu, file đã đổi sau lần đọc cuối. Khối không nằm
     lại trong chat. Lý do: khoảng 24/74 lần Edit bị từ chối dùng đoạn mà chính model đã thay. LFM3 trên Ollama dùng lại được cache: thêm dưới 1 giây

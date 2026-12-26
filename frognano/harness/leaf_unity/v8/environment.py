@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import logging
+import re
 from types import SimpleNamespace
 from typing import Any
 
@@ -14,7 +15,7 @@ from frognano.harness.leaf_unity.environment import (
     _read_text,
     under_tests,
 )
-from frognano.harness.leaf_unity.v8 import copied, edits, history, messages, saved_values, toolset
+from frognano.harness.leaf_unity.v8 import copied, edits, history, messages, place, saved_values, toolset
 from frognano.harness.leaf_unity.v8.engine import Engine
 from frognano.harness.leaf_unity.v8.ledger import digest
 from frognano.harness.leaf_unity.v8.patches import diff
@@ -22,6 +23,7 @@ from frognano.harness.leaf_unity.v8.spacing import respaced
 
 logger = logging.getLogger(__name__)
 _DONE = ("Edited ", "Wrote ")
+_FACT = re.compile(r"^  line (\d+): (.*?)\.?$", re.M)
 
 
 class V8Environment(ExtendedLeafEnvironment):
@@ -142,11 +144,19 @@ class V8Environment(ExtendedLeafEnvironment):
         if tool == "Edit" and not str(args.get("old_string") or "") and self._host_file(args) is None:
             tool, args = "Write", {"file_path": path, "content": args.get("new_string") or ""}
         elif tool == "Edit":
+            old, new = str(args.get("old_string") or ""), str(args.get("new_string") or "")
+            if old and old == new:
+                self._refused = path.lower().endswith(".cs")
+                return f"ERROR: {messages.NO_OP_EDIT}"
             try:
-                args = self._as_in_file(args)
+                args = self._one_place(args)
             except copied.NotThere as refused:
                 self._refused = path.lower().endswith(".cs")
                 return f"ERROR: nothing was changed in {path}. {refused}"
+            old, new = str(args.get("old_string") or ""), str(args.get("new_string") or "")
+            if old and old == new:
+                self._refused = path.lower().endswith(".cs")
+                return f"ERROR: {messages.NO_OP_EDIT}"
         before = _read_text(self._host_file(args))
         observation = messages.technical(super()._execute_unity(tool, args))
         script = path.lower().endswith(".cs")
@@ -156,6 +166,8 @@ class V8Environment(ExtendedLeafEnvironment):
                 self._remember(args, before or "")
         else:
             self._refused = self._refused or script
+            if tool == "Edit" and "old_string matched" in observation and place.CHOOSE not in observation:
+                observation = f"{observation.rstrip()}\n{place.CHOOSE}"
             if tool == "Edit" and before and "old_string was not found" in observation:
                 try:
                     where = edits.first_difference(before, str(args.get("old_string") or ""))
@@ -186,6 +198,66 @@ class V8Environment(ExtendedLeafEnvironment):
             return
         rel = host.resolve().relative_to(self.engine.project.resolve()).as_posix()
         self.engine.last_edit = edits.script_edit(rel, self.engine.step, before, after)
+
+    def _guard_answer(self, name: str, arguments: Any) -> str | None:
+        """For a refused replace_all, list every place (up to MAX_LISTED) with its line number and owner."""
+        said = super()._guard_answer(name, arguments)
+        if not said or not said.startswith("ERROR: not applied: replace_all "):
+            return said
+        try:
+            target = self._guard_target(name, arguments)
+            if target is None:
+                return said
+            rel, text = target
+            clean = self._guard_arguments(arguments)
+            found, _ = place.places(text, str(clean.get("old_string") or ""), str(clean.get("new_string") or ""))
+            if not found:
+                return said
+            known = {int(number): fact for number, fact in _FACT.findall(said)}
+            rows = place.listed(
+                text, found, lambda number: toolset._owner(self.engine.toolbox.project_model(), rel, number), known
+            )
+            return "\n".join([said.split("\n", 1)[0], *rows, place.CHOOSE])
+        except Exception:  # noqa: BLE001 - the refusal is told as before
+            logger.warning("v8: replace_all places not listed", exc_info=True)
+            return said
+
+    def _one_place(self, args: dict[str, Any]) -> dict[str, Any]:
+        """The call as it is meant: without copied additions, and for the place whose line it names."""
+        host = self._host_file(args)
+        text = _read_text(host)
+        if host is None or text is None:
+            return args
+        line = args.pop("line", None)
+        try:
+            line = int(line) if line is not None else place.copied_line(text, str(args.get("old_string") or ""))
+        except (TypeError, ValueError):
+            line = None
+        args = self._as_in_file(args)
+        asset = host.suffix.lower() != ".cs"
+        if str(args.get("replace_all")).lower() in ("true", "1") or (line is None and not asset):
+            return args  # for a script the refusal of the tool itself gives the lines
+        rel = host.resolve().relative_to(self.engine.project.resolve()).as_posix()
+
+        def facts(first: place.Place) -> dict[int, str]:
+            said = self._guard_answer("Edit", {**args, "old_string": first.old, "new_string": first.new}) or ""
+            return {int(number): fact for number, fact in _FACT.findall(said)}
+
+        try:
+            meant = place.choose(
+                text, str(args.get("old_string") or ""), str(args.get("new_string") or ""), line,
+                lambda number: toolset._owner(self.engine.toolbox.project_model(), rel, number), facts,
+            )
+        except copied.NotThere:
+            self.understood["several places"] = self.understood.get("several places", 0) + 1
+            raise
+        except Exception:  # noqa: BLE001 - the call is carried out as it is
+            logger.warning("v8: place not chosen", exc_info=True)
+            meant = None
+        if meant is None:
+            return args
+        self.understood["place by line"] = self.understood.get("place by line", 0) + 1
+        return {**args, "old_string": meant[0], "new_string": meant[1]}
 
     def _as_in_file(self, args: dict[str, Any]) -> dict[str, Any]:
         """The call without what Search and Read print around a line."""

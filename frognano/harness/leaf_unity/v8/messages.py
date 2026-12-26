@@ -24,9 +24,13 @@ from frognano.harness.leaf_unity.v8.ledger import (
     log_changes,
 )
 from frognano.harness.leaf_unity.v8.patches import Patch, by_file, changes, describe, in_words, places
+from frognano.harness.leaf_unity.v8.place import CHOOSE
 from frognano.harness.leaf_unity.v8.toolbox import short, times
 
 GREEN = "Every visible test passes. The harness has kept this version of the project and ended the task."
+NOTEBOOK_HEAD = "[harness] Previous attempt record (not part of the bug report):"
+TEST_RESULT_HEAD = "[harness] Current visible test result:"
+NO_OP_EDIT = "old_string and new_string are the same; the file is unchanged."
 
 TASK = """{report}
 
@@ -232,8 +236,9 @@ def outcome(tried: Tried) -> str:
 
 
 def notebook(kept: Patch, ledger: Ledger) -> str:
-    """For a new chat, which knows nothing of the earlier ones: what is done, and what was tried
-    with which result. Only what was measured; what an earlier chat thought is not in it."""
+    """For a new chat, which knows nothing of the earlier ones: only the changes that are still in
+    the files, with what was measured for them. Discarded tries are left out so they do not anchor
+    the next chat."""
     lines = []
     if kept:
         lines.append(f"Changes kept ({count(ledger.origin_result)} before, {count(ledger.best_result)} now):")
@@ -243,20 +248,17 @@ def notebook(kept: Patch, ledger: Ledger) -> str:
             lines.append(f"- {len(files) - MAX_KEPT} more files")
     halves = ledger.halves()
     if halves:
+        covered: set[str] = set()
+        rows: list[str] = []
+        for entry in sorted(reversed(halves), key=lambda e: len(e.change.files), reverse=True):
+            parts = {in_words(p) for p in by_file(entry.change)}
+            if parts <= covered:
+                continue
+            covered |= parts
+            rows.append(f"- {in_words(entry.change)}. Result: {outcome(entry)}.")
+        rows.reverse()
         lines.append("Changes in the files, no additional test passed:")
-        lines += [f"- {in_words(entry.change)}. Result: {outcome(entry)}." for entry in halves[-MAX_KEPT:]]
-    tried = ledger.not_done()
-    broken = [t for t in tried if t.kind == BROKEN][-MAX_BROKEN:]
-    shown = [t for t in tried if t.kind != BROKEN][-MAX_TRIED:]
-    if shown or broken:
-        lines.append("Changes tested earlier, not in the files:")
-        for entry in tried:
-            if entry in shown or entry in broken:
-                again = any(patch in ledger.aside for patch in by_file(entry.change))
-                lines.append(
-                    f"- {in_words(entry.change)}. Result: {outcome(entry)}."
-                    + (" Queued for a retest with later edits." if again else "")
-                )
+        lines += rows[-MAX_KEPT:]
     return "\n".join(lines)
 
 
@@ -275,6 +277,8 @@ def next_round(kept: Patch, aside: list[Patch], first: Result, best: Result) -> 
 _SHARED = (
     (" (where a fault would be)", ""),
     ("; changing them would make them differ", ""),
+    (" If they should not have changed, set them back one by one.", ""),
+    ("Edit the place you mean with an old_string that occurs once (include the lines around it).", CHOOSE),
     ("Read with offset and limit, or grep, for the part you need.", "Read with offset and limit, or Search, for the part you need."),
 )
 _READY_EDIT = re.compile(r"\n    To change only this place: [^\n]*")

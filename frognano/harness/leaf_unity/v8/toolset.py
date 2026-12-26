@@ -52,6 +52,7 @@ TOOLS = [
             "old_string": {"type": "string", "description": "Exact text to replace."},
             "new_string": {"type": "string", "description": "Replacement text."},
             "replace_all": {"type": "boolean", "description": "Replace every occurrence instead of requiring one match."},
+            "line": {"type": "integer", "description": "Optional line number of old_string, when the file has it several times."},
         },
         ["file_path", "old_string", "new_string"],
     ),
@@ -76,11 +77,12 @@ _KEYS = {
     "path": ("directory", "dir", "folder", "file_path", "root"),
     "command": ("cmd", "script", "code"),
     "offset": ("start_line", "start", "line_start", "startLine"),
+    "line": ("line_number", "lineNumber", "at_line", "start_line"),
 }
 _FIELDS = {
     READ: ("file_path", "offset"),
     SEARCH: ("query", "path"),
-    EDIT: ("file_path", "old_string", "new_string"),
+    EDIT: ("file_path", "old_string", "new_string", "line"),
     "Write": ("file_path", "content"),
     "Bash": ("command",),
     RUN: (),
