@@ -63,7 +63,9 @@ TASKS = [
         ],
     ),
     MultiTask(
-        "mp-dev-06", "redrunner", "cascade",
+        # Meant as a cascade; measured 2026-12-26: either repair alone turns Restart_AfterLongRunIsClean green.
+        # Restart_RestoresRun needs both.
+        "mp-dev-06", "redrunner", "independent",
         "Pressing restart after a game over does not give a proper new run.",
         [
             [(RR + "Characters/RedCharacter.cs", code("            IsDead.Value = false;\n\t\t\tm_ClosingEye = false;", "\t\t\tm_ClosingEye = false;", "RedCharacter.Reset"))],

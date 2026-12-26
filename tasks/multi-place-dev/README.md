@@ -10,6 +10,6 @@ see `docs/harness-v8-plan.md`, section 4. An agent under test never sees this ta
 | `mp-dev-03` | coin-arena | closed | 2 | 2 | code | 4 |
 | `mp-dev-04` | coin-arena | closed | 3 | 3 | mixed | 1 |
 | `mp-dev-05` | redrunner | cascade | 2 | 2 | mixed | not measured |
-| `mp-dev-06` | redrunner | cascade | 2 | 2 | code | not measured |
+| `mp-dev-06` | redrunner | independent | 2 | 2 | code | not measured |
 | `mp-dev-07` | coin-arena | inverse | 2 | 2 | code | 4 |
 | `mp-dev-08` | redrunner | independent | 2 | 2 | mixed | not measured |

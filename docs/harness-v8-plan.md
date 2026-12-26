@@ -295,9 +295,9 @@ RedRunner là game chính, vì đó là game 2D thật, có vật lý và prefab
 |---|---:|---:|---|
 | Ghép kín, 2 chỗ | 3 (1) | 6 | Collider của gai + lệnh làm chết nhân vật |
 | Ghép kín, 3 chỗ | 1 (1) | 2 | Giá trị gốc + dòng đặt lại + điều kiện đánh |
-| Nối tiếp | 2 (1) | 4 | Sửa tham chiếu null rồi mới lộ điều kiện sai |
+| Nối tiếp | 1 (1) | 4 | Sửa tham chiếu null rồi mới lộ điều kiện sai |
 | Ngược | 1 (1) | 2 | Công thức sát thương + hàm trừ máu, cả hai ngược dấu |
-| Độc lập (đối chứng) | 1 (1) | 2 | Không tăng tốc + xu không nhặt được |
+| Độc lập (đối chứng) | 2 (1) | 2 | Không tăng tốc + xu không nhặt được |
 
 Ít nhất một nửa số lỗi phải nối code với asset. Ít nhất 3/4 số lỗi phải nằm ở hai file trở lên.
 
