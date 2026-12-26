@@ -8,7 +8,34 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Kết quả mới nhất (25/12/2026): v7 trên bài thi 78 lỗi
+### Kết quả mới nhất (26/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống với `v7`
+
+Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và chống overfit** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`). Báo cáo phân tích đầy đủ: [v8-clean-ket-qua-2026-12-26.md](docs/reports/v8-clean-ket-qua-2026-12-26.md) | Số liệu gốc: [v8-clean-live-unity-18tasks.json](docs/reports/v8-clean-live-unity-18tasks.json).
+
+#### 1) Thực nghiệm sống trên Unity `2022.3.62f3` thật (18 bài từ `exam-v7`, `qwen3.5-4b-32k` trên Colab T4, 1 lượt)
+
+| Nhóm bài kiểm chứng sống (18 bài) | Bản `v7` (25/12) | Bản `v8-clean` (26/12) | Khớp hệt `gold.patch` | Hiệu năng thực đo |
+|---|---:|---:|---:|---|
+| **10 bài bình thường** (5 Code + 5 Asset) | 10 / 10 pass | **10 / 10 PASS sạch** *(0 regression)* | **9 / 10** *(10/10 sửa đúng 1 file)* | Trung bình **6,4 bước**, **82,6 s agent** (LLM 48,7 s); context giảm tới **-50,7%** |
+| **3 bài RedRunner `v7` từng không sửa đúng gốc** (`ex-rr-08`, `54`, `56`) | **0 / 3** đúng gốc | **3 / 3 PASS sạch** *(52/52 test ẩn)* | **3 / 3 (100%)** | Cứu sạch cả 3 bài; `ex-rr-08` dùng `Warm-Reset` chỉ **8,69 s** (context **-46,2%**) |
+| **5 bài `v7` từng trượt hoàn toàn** (`ex-rr-02`, `22`, `23`, `25`, `51`) | 0 / 5 | 0 / 5 *(0 error)* | 0 / 5 | `Warm-Reset` chạy ổn định **0,92 – 2,55 s**/retry |
+| **Tổng 18 bài sống** | **13/18 pass, ≤10/18 đúng gốc** | **13/18 PASS sạch, 12/13 khớp hệt `gold.patch` (92,3%)** | **12 / 18** | **Tăng ròng +3 bài sửa đúng gốc**, không mất bài nào ở tập bình thường |
+
+#### 2) Đo định lượng hệ thống & kiểm thử tự động (`67/67 PASS`)
+
+| Tiêu chí hệ thống | Bản `v7` | Bản `v8-clean` | Mức cải thiện |
+|---|---:|---:|---|
+| Thời gian mỗi lần retry (`fresh_attempt`) | 150,0 s (cold restart) | **0,92 – 8,69 s** (Unity thật) | **Nhanh hơn 17× – 100×** |
+| Lỗi đa file phụ thuộc nhau (10 ca) | 0 / 10 sống sót | **10 / 10** (`multi_file_safe`) | Khắc phục lỗi xóa nhầm file 1 |
+| Probe ẩn `undo_harmful` | 3 full PlayMode suite | **0 full suite** (3 targeted probe) | Loại bỏ full-suite vô ích |
+| Nhiễu ghi chú `[harness]` / lượt | 5 ghi chú (820 ký tự) | **2 ghi chú Tier 1** (95 ký tự) | **Giảm 88,4% nhiễu prompt** |
+| Dung lượng ngữ cảnh (phiên 25 lượt) | 69.681 ký tự (`loop: off`) | **24.878 ký tự** (che 14 obs cũ) | **Giảm 64,3% dung lượng prompt** |
+| Yêu cầu Docker Desktop | Bắt buộc (`docker`) | **Không cần** (`runtime: local`) | Tiết kiệm 2–4 GB RAM |
+
+- Lưu ý khoa học: `exam-v7` đã mở từ 25/12 nên kết quả 18 bài là số liệu phát triển/chẩn đoán (1 seed, `qwen3.5-4b-32k`), chưa chạy hết 78/78 bài và chưa chạy `FrogNano-4B`.
+- Cấu hình: `configs/v8-clean.yaml`; kiểm thử tự động: `tests/test_v8_improvements.py` + `tests/test_v7_*.py` (67/67 PASS).
+
+### Trước `v8-clean`: v7 trên bài thi 78 lỗi (25/12/2026)
 
 Qwen3.5-4B, mỗi bản chạy một lần trên 78 lỗi niêm phong trước. Đếm số lỗi qua mọi test ẩn. Báo cáo: [v7-ket-qua-2026-12-25.md](docs/reports/v7-ket-qua-2026-12-25.md).
 

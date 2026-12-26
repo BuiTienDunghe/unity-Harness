@@ -1,0 +1,429 @@
+{
+  "summary": {
+    "normal_10": {
+      "passed": 10,
+      "exact_gold_match": 9,
+      "total": 10,
+      "avg_agent_sec": 82.6,
+      "avg_llm_sec": 48.7,
+      "avg_steps": 6.4
+    },
+    "hard_8": {
+      "leaf_regression_rescued": "3/3 (ex-rr-08, ex-rr-54, ex-rr-56 — 100% exact gold.patch)",
+      "v7_unsolved_5": "0/5 (ex-rr-02, ex-rr-22, ex-rr-23, ex-rr-25, ex-rr-51)"
+    }
+  },
+  "normal_10": {
+    "ex-rr-01": {
+      "reward": 1.0,
+      "n_steps": 4,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 53.78,
+      "llm_sec": 25.85,
+      "total_sec": 477.71,
+      "changed_files": [
+        "Prefabs/Blocks/Middle_10.prefab"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 5855,
+        "phase": "after_test_pass",
+        "sent_chars": 4575,
+        "think": true,
+        "turn": 4
+      }
+    },
+    "ex-rr-03": {
+      "reward": 1.0,
+      "n_steps": 3,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 67.43,
+      "llm_sec": 32.78,
+      "total_sec": 486.93,
+      "changed_files": [
+        "Prefabs/Blocks/Middle_11.prefab"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 6687,
+        "phase": "after_test_pass",
+        "sent_chars": 4911,
+        "think": true,
+        "turn": 3
+      }
+    },
+    "ex-rr-04": {
+      "reward": 1.0,
+      "n_steps": 5,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 88.1,
+      "llm_sec": 54.86,
+      "total_sec": 524.17,
+      "changed_files": [
+        "Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 22741,
+        "phase": "after_test_pass",
+        "sent_chars": 19814,
+        "think": true,
+        "turn": 5
+      }
+    },
+    "ex-rr-05": {
+      "reward": 1.0,
+      "n_steps": 14,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 110.69,
+      "llm_sec": 69.3,
+      "total_sec": 585.35,
+      "changed_files": [
+        "Scripts/RedRunner/Utilities/PathFollower.cs"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 5,
+        "budget_chars": 800,
+        "elided": 5,
+        "history_chars": 27935,
+        "phase": "after_test_pass",
+        "sent_chars": 13768,
+        "think": true,
+        "turn": 14
+      }
+    },
+    "ex-rr-06": {
+      "reward": 1.0,
+      "n_steps": 3,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 54.44,
+      "llm_sec": 27.14,
+      "total_sec": 481.72,
+      "changed_files": [
+        "Prefabs/Blocks/Middle_13.prefab"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 5688,
+        "phase": "after_test_pass",
+        "sent_chars": 5096,
+        "think": true,
+        "turn": 3
+      }
+    },
+    "ex-rr-10": {
+      "reward": 1.0,
+      "n_steps": 4,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 59.72,
+      "llm_sec": 24.79,
+      "total_sec": 487.9,
+      "changed_files": [
+        "Scripts/RedRunner/Enemies/Mace.cs"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 9083,
+        "phase": "after_test_pass",
+        "sent_chars": 8233,
+        "think": true,
+        "turn": 4
+      }
+    },
+    "ex-rr-12": {
+      "reward": 1.0,
+      "n_steps": 14,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 111.74,
+      "llm_sec": 73.33,
+      "total_sec": 542.26,
+      "changed_files": [
+        "Scripts/RedRunner/Collectables/Coin.cs"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 5,
+        "budget_chars": 800,
+        "elided": 5,
+        "history_chars": 35359,
+        "phase": "after_test_pass",
+        "sent_chars": 16138,
+        "think": true,
+        "turn": 14
+      }
+    },
+    "ex-rr-13": {
+      "reward": 1.0,
+      "n_steps": 10,
+      "attempts": 2,
+      "warm_resets": 1,
+      "warm_reset_sec": 6.98,
+      "agent_sec": 150.01,
+      "llm_sec": 108.73,
+      "total_sec": 429.34,
+      "changed_files": [
+        "Scripts/RedRunner/Enemies/Spike.cs"
+      ],
+      "exact_gold_match": false,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 31308,
+        "phase": "after_test_pass",
+        "sent_chars": 26934,
+        "think": true,
+        "turn": 10
+      }
+    },
+    "ex-rr-18": {
+      "reward": 1.0,
+      "n_steps": 4,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 70.11,
+      "llm_sec": 40.19,
+      "total_sec": 504.05,
+      "changed_files": [
+        "Prefabs/Blocks/Middle_1.prefab"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 8874,
+        "phase": "after_test_pass",
+        "sent_chars": 7414,
+        "think": true,
+        "turn": 4
+      }
+    },
+    "ex-rr-19": {
+      "reward": 1.0,
+      "n_steps": 3,
+      "attempts": 1,
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "agent_sec": 60.32,
+      "llm_sec": 30.23,
+      "total_sec": 495.64,
+      "changed_files": [
+        "Prefabs/Blocks/Middle_9.prefab"
+      ],
+      "exact_gold_match": true,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 5902,
+        "phase": "after_test_pass",
+        "sent_chars": 4756,
+        "think": true,
+        "turn": 3
+      }
+    }
+  },
+  "hard_8": {
+    "ex-rr-08": {
+      "n_steps": 19,
+      "elapsed_sec": 188.3,
+      "reward": 1.0,
+      "exit_reason": "agent",
+      "warm_resets": 1,
+      "warm_reset_sec": 8.69,
+      "loop_last_turn": {
+        "boundary": 5,
+        "budget_chars": 800,
+        "elided": 5,
+        "history_chars": 49718,
+        "phase": "after_test_pass",
+        "sent_chars": 26757,
+        "think": true,
+        "turn": 19
+      },
+      "changed": [
+        {
+          "file": "Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs",
+          "diff": "--- Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs\n\n+++ v8_clean\n\n@@ -81,3 +81,3 @@\n\n \t\t\tm_BackgroundLayers = new BackgroundLayer[m_Settings.BackgroundLayers.Length];\n-\t\t\tfor ( int i = 1; i < m_Settings.BackgroundLayers.Length; i++ )\n+\t\t\tfor ( int i = 0; i < m_Settings.BackgroundLayers.Length; i++ )\n \t\t\t{"
+        }
+      ],
+      "gold_patch": "--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs\n+++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs\n@@ -79,7 +79,7 @@\n \t\t\tm_Blocks = new Dictionary<Vector3, Block> ();\n \t\t\tm_BackgroundBlocks = new Dictionary<Vector3, BackgroundBlock> ();\n \t\t\tm_BackgroundLayers = new BackgroundLayer[m_Settings.BackgroundLayers.Length];\n-\t\t\tfor ( int i = 1; i < m_Settings.BackgroundLayers.Length; i++ )\n+\t\t\tfor ( int i = 0; i < m_Settings.BackgroundLayers.Length; i++ )\n \t\t\t{\n \t\t\t\tm_BackgroundLayers [ i ] = m_Settings.BackgroundLayers [ i ];\n \t\t\t}"
+    },
+    "ex-rr-54": {
+      "n_steps": 8,
+      "elapsed_sec": 335.0,
+      "reward": 1.0,
+      "exit_reason": "agent",
+      "warm_resets": 0,
+      "warm_reset_sec": 0.0,
+      "loop_last_turn": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 27697,
+        "phase": "after_test_pass",
+        "sent_chars": 22985,
+        "think": true,
+        "turn": 8
+      },
+      "changed": [
+        {
+          "file": "Scripts/RedRunner/Collectables/Chest.cs",
+          "diff": "--- Scripts/RedRunner/Collectables/Chest.cs\n\n+++ v8_clean\n\n@@ -152,3 +152,3 @@\n\n \t\t\t\tm_CurrentCharacter = character;\n-\n+\t\t\t\tCollect ();\n \t\t\t}"
+        }
+      ],
+      "gold_patch": "--- a/Assets/Scripts/RedRunner/Collectables/Chest.cs\n+++ b/Assets/Scripts/RedRunner/Collectables/Chest.cs\n@@ -150,7 +150,7 @@\n \t\t\tCharacter character = other.GetComponent<Character> ();\n \t\t\tif (m_UseOnTriggerEnter2D && character != null) {\n \t\t\t\tm_CurrentCharacter = character;\n-\n+\t\t\t\tCollect ();\n \t\t\t}\n \t\t}"
+    },
+    "ex-rr-02": {
+      "n_steps": 25,
+      "elapsed_sec": 232.7,
+      "reward": 0.0,
+      "exit_reason": "max_turns",
+      "warm_resets": 2,
+      "warm_reset_sec": 1.87,
+      "loop_last_turn": {
+        "boundary": 15,
+        "budget_chars": 2400,
+        "elided": 17,
+        "history_chars": 62985,
+        "phase": "after_nav",
+        "sent_chars": 20733,
+        "think": true,
+        "turn": 25
+      },
+      "changed": []
+    },
+    "ex-rr-22": {
+      "n_steps": 25,
+      "elapsed_sec": 199.6,
+      "reward": 0.0,
+      "exit_reason": "max_turns",
+      "warm_resets": 2,
+      "warm_reset_sec": 10.98,
+      "loop_last_turn": {
+        "boundary": 15,
+        "budget_chars": 2400,
+        "elided": 18,
+        "history_chars": 52009,
+        "phase": "after_nav",
+        "sent_chars": 13775,
+        "think": true,
+        "turn": 25
+      },
+      "changed": []
+    },
+    "ex-rr-23": {
+      "n_steps": 21,
+      "elapsed_sec": 347.5,
+      "reward": 0.0,
+      "exit_reason": "max_time",
+      "warm_resets": 2,
+      "warm_reset_sec": 3.52,
+      "loop_last_turn": {
+        "boundary": 15,
+        "budget_chars": 1200,
+        "elided": 15,
+        "history_chars": 100708,
+        "phase": "after_edit",
+        "sent_chars": 25588,
+        "think": true,
+        "turn": 21
+      },
+      "changed": []
+    },
+    "ex-rr-25": {
+      "n_steps": 25,
+      "elapsed_sec": 260.4,
+      "reward": 0.0,
+      "exit_reason": "max_turns",
+      "warm_resets": 2,
+      "warm_reset_sec": 2.58,
+      "loop_last_turn": {
+        "boundary": 15,
+        "budget_chars": 2400,
+        "elided": 15,
+        "history_chars": 74257,
+        "phase": "after_nav",
+        "sent_chars": 20392,
+        "think": true,
+        "turn": 25
+      },
+      "changed": []
+    },
+    "ex-rr-51": {
+      "n_steps": 25,
+      "elapsed_sec": 495.8,
+      "reward": 0.0,
+      "exit_reason": "max_turns",
+      "warm_resets": 1,
+      "warm_reset_sec": 0.96,
+      "loop_last_turn": {
+        "boundary": 15,
+        "budget_chars": 2400,
+        "elided": 14,
+        "history_chars": 116640,
+        "phase": "after_nav",
+        "sent_chars": 47795,
+        "think": true,
+        "turn": 25
+      },
+      "changed": []
+    },
+    "ex-rr-56": {
+      "n_steps": 13,
+      "elapsed_sec": 198.8,
+      "reward": 1.0,
+      "exit_reason": "agent",
+      "warm_resets": 1,
+      "warm_reset_sec": 6.73,
+      "loop_last_turn": {
+        "boundary": 5,
+        "budget_chars": 2400,
+        "elided": 10,
+        "history_chars": 48708,
+        "phase": "after_nav",
+        "sent_chars": 22886,
+        "think": true,
+        "turn": 13
+      },
+      "changed": [
+        {
+          "file": "Scripts/RedRunner/GameManager.cs",
+          "diff": "--- Scripts/RedRunner/GameManager.cs\n\n+++ v8_clean\n\n@@ -212,2 +212,3 @@\n\n \n+            UIManager.Singleton.OpenScreen(startScreen);\n         }"
+        }
+      ]
+    }
+  }
+}
