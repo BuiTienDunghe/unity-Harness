@@ -283,6 +283,10 @@ class OllamaChatClient(OpenAIChatClient):
     abort_thinking_loop: bool = False
     thinking_budget_chars: int | None = None
     repeat_abort_as_cut: bool = False
+    # v8, set by its chat client: stop a turn's thinking after this many seconds, and end a request
+    # at once when the harness has nothing more to ask (raises StoppedByHarness).
+    think_sec: float | None = None
+    stop_when: Any = None
     turns: int = 0
     # A tuple here, so no list is shared between clients; each client gets its own.
     thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
@@ -603,6 +607,8 @@ class OllamaChatClient(OpenAIChatClient):
 
         try:
             for chunk in stream:
+                if self.stop_when is not None and self.stop_when():
+                    raise StoppedByHarness
                 chunk_usage = getattr(chunk, "usage", None)
                 if chunk_usage is not None:
                     usage = chunk_usage
@@ -648,6 +654,14 @@ class OllamaChatClient(OpenAIChatClient):
                 if not content_parts and not tool_calls_by_index:
                     if budget is not None and reasoning_len >= budget:
                         early_abort = "thinking_budget"
+                        finish_reason = "length"
+                        break
+                    if (
+                        self.think_sec
+                        and first_piece is not None
+                        and time.monotonic() - asked - first_piece >= self.think_sec
+                    ):
+                        early_abort = "thinking_time"
                         finish_reason = "length"
                         break
                     if loop_detector is not None and reasoning_len >= next_check:
@@ -745,7 +759,7 @@ class OllamaChatClient(OpenAIChatClient):
                     },
                 )
             outgoing = _outgoing(messages)
-            if self._should_stream(
+            if (thinking and self.think_sec) or self._should_stream(
                 thinking=thinking,
                 budget_chars=budget_chars,
                 loop_detector=loop_detector,
@@ -802,6 +816,10 @@ class OllamaChatClient(OpenAIChatClient):
             ),
         ]
         return response, early_abort
+
+
+class StoppedByHarness(Exception):
+    """The harness ended a request on purpose (OllamaChatClient.stop_when)."""
 
 
 PLAN_NOTE_CHARS = 1000

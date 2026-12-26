@@ -1,0 +1,206 @@
+"""Every sentence v8 tells the model: measurements and the state of the files.
+
+No advice on where or how to repair (decided 2026-12-26: it overfits the harness to its tasks). The only
+instructions are on the use of a tool.
+"""
+
+from __future__ import annotations
+
+import re
+
+from frognano.harness.leaf_unity.v8.ledger import (
+    BETTER,
+    BROKEN,
+    DROPPED,
+    MOVED,
+    SAME,
+    Decision,
+    Ledger,
+    Result,
+    Tried,
+    log_changes,
+)
+from frognano.harness.leaf_unity.v8.patches import Patch, by_file, describe, in_words, places
+from frognano.harness.leaf_unity.v8.toolbox import short
+
+GREEN = "Every visible test passes. The harness has kept this version of the project and ended the task."
+
+TASK = """{report}
+
+The game is a Unity 2022.3 project in {repo}; scripts, prefabs and scenes are text files under Assets/. You have four tools:
+- Read: read a file.
+- Search: find text in the files, or files by name.
+- Edit: replace text in a file (scripts, prefabs and scenes alike).
+- run_tests: run the visible tests and get the result.
+The harness compiles the project after each change of a script. It also runs the tests by itself while you think, and tells you the result once you stop editing. It always keeps the best version of the project, so you can try a change without risk.
+
+Fix the project so the game behaves as described. Do not modify anything under Assets/Tests."""
+
+
+# Approved by the project owner on 2026-12-26. General facts only: nothing about a game or a task.
+SYSTEM = """You fix bugs in a Unity 2022.3 game. You have four tools: Read, Search, Edit, run_tests.
+
+About the project:
+- Behaviour comes from scripts (.cs) and from values saved in prefabs and scenes. A saved value replaces the default value written in the script.
+- One bug can need changes in more than one file.
+
+How to work:
+1. Read the failing test: what it expected, what happened, and the values it logged.
+2. If a logged value looks wrong, Search its name in scripts, prefabs and scenes.
+3. Read the code before you edit it. Make small edits.
+4. Call run_tests after an edit. Without a new edit, the result stays the same.
+
+About the harness:
+- Lines that start with [harness] tell you what was measured and what happened to your edit.
+- "Reverted" does not mean your edit is wrong. The harness keeps it and tries it again with your next edits.
+
+Never change files under Assets/Tests."""
+
+# The first message when SYSTEM has told the rest.
+TASK_SHORT = """{report}
+
+The project is in {repo}; scripts, prefabs and scenes are text files under Assets/. The harness compiles the project after each change of a script. It also runs the tests by itself while you think, and tells you the result once you stop editing. It always keeps the best version of the project, so you can try a change without risk.
+
+Fix the project so the game behaves as described."""
+
+MAX_KEPT, MAX_TRIED, MAX_BROKEN = 3, 6, 2  # lines of the notebook
+
+
+def count(result: Result) -> str:
+    if not result.compiles:
+        return "the project does not compile"
+    return f"{result.total - len(result.failures)}/{result.total} visible tests pass"
+
+
+def change(patch: Patch) -> str:
+    return f"your change to {describe(patch)}"
+
+
+def decision(done: Decision, before: Result, first: Result, tested: Result | None = None) -> str:
+    """What the harness did with the agent's change. `before`: the last result told. `tested`: the
+    result with the change; when the change was taken out, it is the one shown above this text."""
+    now = count(done.result)
+    if done.kind == BROKEN:
+        return "[harness] Compile failed. Tests not run."
+    if done.combined:
+        used, left_out = (" and ".join(describe(p) for p in patches) for patches in (done.used, done.left_out))
+        what = f" + earlier change to {used}" if used else ""
+        what += f", without the earlier change to {left_out}" if left_out else ""
+        return f"[harness] Combination tested: last change{what}. {now} (before: {count(before)}). Combination written to the files. Read a file again before you edit it."
+    if done.kind == BETTER or done.result.rank < before.rank:
+        return f"[harness] {now} (before: {count(before)}). Change kept."
+    if not done.change:
+        return f"[harness] {now[0].upper()}{now[1:]}."
+    mine = change(done.change)
+    if done.kind == MOVED:
+        return f"[harness] With {mine}: {now} (unchanged). Logged values: {effect(before, done.result)}. Change kept."
+    if done.repeated:
+        return f"[harness] With {mine}, made a second time: {now}. Change kept."
+    with_it = tested or done.result
+    seen = "no test result or logged value changed" if done.kind == SAME else differences(done.result, with_it)
+    text = f"[harness] With {mine}: {count(with_it)}. Without it: {now}. "
+    text += f"Difference: {seen}. " if seen else ""
+    text += "Change reverted, queued for a retest with later edits."
+    shown = places(done.change)
+    return f"{text}\n[harness] {shown}" if shown else text
+
+
+def differences(without: Result, with_it: Result) -> str:
+    """What a change that was taken out did: tests that only fail with it or without it, and logged values."""
+    new = [short(name) for name, _ in with_it.failures if name not in without.names]
+    gone = [short(name) for name, _ in without.failures if name not in with_it.names]
+    rows = [f"fails only with it: {', '.join(new[:4])}"] if new else []
+    rows += [f"passes only with it: {', '.join(gone[:4])}"] if gone else []
+    return "; ".join(rows + _values(without, with_it))
+
+
+def effect(before: Result, after: Result) -> str:
+    """"EnemyRespectsCooldown: Enemy.attackCooldown 0 -> 1"."""
+    return "; ".join(_values(before, after)) or "the failure message changed"
+
+
+def _values(before: Result, after: Result) -> list[str]:
+    return [f"{short(test)}: {key} {old} -> {new}" for test, key, old, new in log_changes(before, after)[:3]]
+
+
+def returned(change: Patch | None = None) -> str:
+    shown = places(change) if change else ""
+    return (
+        "[harness] 3 consecutive changes did not compile. Files restored to the last version that compiles. "
+        + (shown or "Read the file again before you edit it.")
+    )
+
+
+def unchanged(result: Result) -> str:
+    return f"[harness] No change since the last test run: {count(result)}."
+
+
+def outcome(tried: Tried) -> str:
+    if tried.kind == BROKEN:
+        error = tried.after.errors[0].split("error ", 1)[-1] if tried.after.errors else "compile error"
+        return f"it did not compile ({error[:140]})"
+    if tried.kind == MOVED:
+        return f"same tests failed; logged values: {effect(tried.before, tried.after)}"
+    if tried.kind == SAME:
+        return "no test result or logged value changed"
+    if tried.kind == DROPPED:
+        return "more tests passed without it; removed"
+    return "more or other tests failed"
+
+
+def notebook(kept: Patch, ledger: Ledger) -> str:
+    """For a new chat, which knows nothing of the earlier ones: what is done, and what was tried
+    with which result. Only what was measured; what an earlier chat thought is not in it."""
+    lines = []
+    if kept:
+        lines.append(f"Changes kept ({count(ledger.origin_result)} before, {count(ledger.best_result)} now):")
+        files = by_file(kept)
+        lines += [f"- {in_words(patch)}" for patch in files[:MAX_KEPT]]
+        if len(files) > MAX_KEPT:
+            lines.append(f"- {len(files) - MAX_KEPT} more files")
+    halves = ledger.halves()
+    if halves:
+        lines.append("Changes in the files, no additional test passed:")
+        lines += [f"- {in_words(entry.change)}. Result: {outcome(entry)}." for entry in halves[-MAX_KEPT:]]
+    tried = ledger.not_done()
+    broken = [t for t in tried if t.kind == BROKEN][-MAX_BROKEN:]
+    shown = [t for t in tried if t.kind != BROKEN][-MAX_TRIED:]
+    if shown or broken:
+        lines.append("Changes tested earlier, not in the files:")
+        for entry in tried:
+            if entry in shown or entry in broken:
+                again = any(patch in ledger.aside for patch in by_file(entry.change))
+                lines.append(
+                    f"- {in_words(entry.change)}. Result: {outcome(entry)}."
+                    + (" Queued for a retest with later edits." if again else "")
+                )
+    return "\n".join(lines)
+
+
+def next_round(kept: Patch, aside: list[Patch], first: Result, best: Result) -> str:
+    """For a new chat: what is already repaired, and what was tried. Measured, no advice."""
+    lines = []
+    if kept:
+        lines.append(f"Changes kept ({count(first)} before, {count(best)} now): {describe(kept)}.")
+    if aside:
+        tried = "; ".join(describe(p) for p in aside)
+        lines.append(f"Changes tested earlier, not in the files, queued for a retest with later edits: {tried}.")
+    return "\n".join(lines)
+
+
+# Sentences of modules that v3-v7 use too. Their text stays as it was for those arms.
+_SHARED = (
+    (" (where a fault would be)", ""),
+    ("; changing them would make them differ", ""),
+    ("Read with offset and limit, or grep, for the part you need.", "Read with offset and limit, or Search, for the part you need."),
+)
+_READY_EDIT = re.compile(r"\n    To change only this place: [^\n]*")
+
+
+def technical(text: str) -> str:
+    """A tool result without the advice and the ready-made edits of those modules."""
+    if "[harness]" not in text:
+        return text
+    for old, new in _SHARED:
+        text = text.replace(old, new)
+    return _READY_EDIT.sub("", text)

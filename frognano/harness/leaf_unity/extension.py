@@ -26,6 +26,10 @@ from frognano.harness.leaf_unity.line_notes import LineNotes
 from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
+from frognano.harness.leaf_unity.v8 import rounds as v8_rounds
+from frognano.harness.leaf_unity.v8.engine import Engine
+from frognano.harness.leaf_unity.v8.environment import V8ChatClient, V8Environment
+from frognano.harness.leaf_unity.v8.toolbox import V8Toolbox
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
 from frognano.unity import line_runs
 
@@ -49,6 +53,7 @@ class LeafExtension:
         self.client: ExtendedChatClient | None = None
         self.env: ExtendedLeafEnvironment | None = None
         self._tests_before: str | None = None
+        self.engine: Engine | None = None  # unity.v8
         # The run_tests call made before the first turn (unity.pretest).
         self.pretest: dict[str, Any] | None = None
         if config.unity.enabled:
@@ -96,7 +101,8 @@ class LeafExtension:
             unity = self.config.unity
             game_profile.configure(unity)
             peer_flags.configure(unity)  # v61-peer flags, read deep in the toolbox
-            self.toolbox = UnityToolbox(
+            v8 = bool(getattr(unity, "v8", False))
+            self.toolbox = (V8Toolbox if v8 else UnityToolbox)(
                 self.session,
                 open_scene=unity.open_scene,
                 tool_timeout_sec=unity.tool_timeout_sec,
@@ -116,7 +122,7 @@ class LeafExtension:
                 green_minimality_revert=getattr(unity, "green_minimality_revert", False),
                 strip_unstable_fields=getattr(unity, "strip_unstable_fields", False),
                 locate_answers=getattr(unity, "locate_answers", False),
-                undo_refuted=getattr(unity, "undo_refuted", False),
+                undo_refuted=getattr(unity, "undo_refuted", False) and not v8,
             )
             self.toolbox.console_frames = bool(getattr(unity, "console_frames", False))
             if getattr(unity, "line_runs", False):
@@ -124,7 +130,7 @@ class LeafExtension:
                 self.toolbox.line_notes = LineNotes(project, project / line_runs.RECORD)
                 self.toolbox.line_notes.earlier = attempt_notes.changed_lines(getattr(self, "attempt_records", None))
             self.toolbox.clear_notes = bool(getattr(unity, "clear_notes", False))
-            if getattr(unity, "undo_harmful", False):
+            if getattr(unity, "undo_harmful", False) and not v8:
                 self.toolbox.harmful = HarmfulEdits(
                     Path(str(self.session.workspace)), self.toolbox._probe_failures, self.toolbox._resync_now
                 )
@@ -134,6 +140,8 @@ class LeafExtension:
             # same boilerplate for every task.
             self.toolbox.context = instruction.strip().split("\n\n", 1)[0]
             self._tests_before = tests_digest(self.session.workspace)
+            if v8:
+                return self._v8_start(runtime)
             if unity.pretest:
                 instruction, self.pretest = with_pretest(
                     instruction,
@@ -180,7 +188,84 @@ class LeafExtension:
         )
         return self.env
 
+    # --- unity.v8 --------------------------------------------------------------------------
+
+    def _v8_start(self, runtime: KubernetesTaskRuntime) -> V8Environment:
+        off = frozenset(self.config.unity.v8_off)
+        self.toolbox.console_frames = False  # the failing tests carry the exceptions they report
+        self.engine = Engine(
+            self.toolbox,
+            aside="aside" not in off,
+            background="background" not in off,
+            compile_check="compile" not in off,
+            green_stop="green_stop" not in off,
+            drop_files="drop_files" not in off,
+            notebook="notebook" not in off,
+            system_prompt="system_prompt" not in off,
+        )
+        started = time.monotonic()
+        found = self.engine.begin()
+        self.pretest = {"mode": self.engine.mode, "sec": round(time.monotonic() - started, 1), "shown": found is not None}
+        if self.toolbox.minimality is not None:
+            self.toolbox.minimality.snapshot()
+        return self._v8_environment(runtime, None)
+
+    def _v8_environment(self, runtime: KubernetesTaskRuntime, instruction: str | None) -> V8Environment:
+        unity = self.config.unity
+        self.env = V8Environment(
+            runtime,
+            engine=self.engine,
+            budget=self.budget,
+            instruction=instruction,
+            edit_feedback=unity.edit_feedback,
+            edit_reindent=unity.edit_reindent,
+            value_notes=unity.value_notes,
+            read_outline=unity.read_outline,
+            read_annotations=unity.read_annotations,
+            yaml_edit_guard=unity.yaml_edit_guard,
+            repeat_cut=unity.repeat_cut,
+            special_values=unity.special_values,
+        )
+        return self.env
+
+    def run_rounds(self, runtime: KubernetesTaskRuntime, make_agent: Any, *, limit: int, folder: Path, **run: Any) -> dict[str, Any]:
+        """unity.v8: every round of the task. `make_agent(seconds, seed shift)` gives an agent
+        that is already attached; `run`: the other arguments of LeafAgent.run."""
+        unity = self.config.unity
+
+        def one(instruction: str, seconds: int, shift: int) -> tuple[dict[str, Any], float]:
+            self._v8_environment(runtime, instruction)
+            agent = make_agent(seconds, shift)
+            trajectory = agent.run(self.env, **run)
+            self.annotate(trajectory)
+            waited = self.client.queue_wait_sec + self.client.thermal_wait_sec
+            return trajectory, waited
+
+        trajectory = v8_rounds.run_rounds(
+            self.engine,
+            one,
+            lambda: v8_rounds.instruction(self.engine, self.toolbox.context, self.session.repo_path),
+            limit=limit,
+            most=1 if "rounds" in unity.v8_off else unity.v8_rounds,
+            folder=folder,
+            seed=int(run.get("seed") or 0),
+        )
+        trajectory["leaf_extension"]["v8"] = self.engine.record()
+        return trajectory
+
+    def _v8_attach(self, agent: Any) -> None:
+        loop = LoopController.from_config(self.config.loop)
+        self.client = V8ChatClient(agent.client, environment=self.env, budget=self.budget, loop=loop)
+        limit = self.config.unity.v8_think_sec
+        # A turn that is cut has to be asked again (commit_on_cut), or it would end the round.
+        if limit and hasattr(agent.client, "think_sec") and loop is not None and loop.policy is not None and loop.policy.commit_on_cut:
+            agent.client.think_sec = float(limit)
+        agent.client = self.client
+
     def attach(self, agent: Any) -> None:
+        if getattr(self, "engine", None) is not None:
+            self._v8_attach(agent)
+            return
         self.client = ExtendedChatClient(
             agent.client,
             extra_tools=UNITY_TOOLS if self.toolbox is not None else [],
@@ -221,6 +306,10 @@ class LeafExtension:
             # (OllamaChatClient.requests; empty for other clients).
             "model_requests": self.client.model_requests if self.client else [],
         }
+        understood = getattr(self.env, "understood", None)
+        if understood is not None:
+            # unity.v8: calls by another name that were carried out.
+            trajectory["leaf_extension"]["understood"] = dict(understood)
         if self.client is not None and self.client.loop is not None:
             # What loop control decided per turn, and the turns it stopped and
             # asked again to act (frognano/harness/leaf_unity/loop_control.py).

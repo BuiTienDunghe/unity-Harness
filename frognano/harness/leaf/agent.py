@@ -102,7 +102,8 @@ class LeafAgent:
         stop_event: Any | None = None,
     ) -> dict[str, Any]:
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            # Only an extended environment has a prompt of its own (unity.v8).
+            {"role": "system", "content": getattr(environment, "system_prompt", None) or SYSTEM_PROMPT},
             {"role": "user", "content": environment.instruction()},
         ]
         steps: list[dict[str, Any]] = []

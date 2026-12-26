@@ -473,6 +473,17 @@ class UnityConfig:
     clear_notes: bool = False
     # v7: after ten calls without a change or a test run, one line about the place still open (idle_note.py).
     idle_note: bool = False
+    # v8 (docs/harness-v8-plan.md, section 0; frognano/harness/leaf_unity/v8): four tools, tests in the
+    # background, changes set aside and combined, the best state kept, stop at green, and further
+    # rounds in the same Editor. Replaces undo_refuted, undo_harmful and fresh_attempt.
+    v8: bool = False
+    # Parts of v8 to leave out, to measure one at a time: "aside", "background", "compile",
+    # "green_stop", "rounds".
+    v8_off: tuple[str, ...] = ()
+    # v8: a turn that has thought this long is asked to act (0: no limit; needs a loop arm that commits).
+    v8_think_sec: int = 0
+    # v8: rounds (chats) per task inside the one time limit.
+    v8_rounds: int = 8
     # The words of one game that the matching may use (game_profile.py); "generic": none.
     game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
@@ -555,6 +566,10 @@ class UnityConfig:
             undo_harmful=bool(value.get("undo_harmful", False)),
             clear_notes=bool(value.get("clear_notes", False)),
             idle_note=bool(value.get("idle_note", False)),
+            v8=bool(value.get("v8", False)),
+            v8_off=tuple(str(item) for item in value.get("v8_off") or ()),
+            v8_think_sec=max(0, int(value.get("v8_think_sec") or 0)),
+            v8_rounds=max(1, int(value.get("v8_rounds") or default.v8_rounds)),
             game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )
