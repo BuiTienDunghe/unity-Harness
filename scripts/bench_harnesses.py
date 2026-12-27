@@ -115,7 +115,8 @@ class Outside:
                 event = json.loads(text)
             except ValueError:
                 event = {"type": "text", "text": text}
-            if event.get("type") in ("message_update", "tool_execution_update"):  # Pi repeats the whole message for every piece
+            # pieces of a message that comes whole later: Pi repeats all of it for every piece, Claude Code counts its thinking tokens
+            if event.get("type") in ("message_update", "tool_execution_update") or event.get("subtype") == "thinking_tokens":
                 continue
             events.append({"t": round(time.monotonic() - started, 2), **event})
         code = process.wait()
@@ -175,12 +176,12 @@ def run_ours(config_file: Path, out: Path, run_id: str, host_door: str, ours: Pa
     return subprocess.run(command, cwd=ours, env=env, check=False).returncode
 
 
-def grade(out: Path, only: str | None) -> int:
+def grade(out: Path, work: Path, only: str | None) -> int:
     """Unity grades of every kept run that has none yet, written into its trajectory and results.jsonl."""
     from frognano.config import load_config
     from frognano.unity import grading, verifier
 
-    bad = 0
+    bad, tasks = 0, layout(work)
     for harness in HARNESSES[1:]:
         for file in sorted((out / harness).glob("*/trajectories/*/trajectory_seed-0.json")):
             data = json.loads(file.read_text("utf-8"))
@@ -188,7 +189,7 @@ def grade(out: Path, only: str | None) -> int:
             if data.get("test_output") != "UNGRADED" or (only and only != task):
                 continue
             config = load_config(out / "configs" / f"{harness}-{task}.yaml")
-            folder = Path(config.dataset.removeprefix("local:")) / task
+            folder = work / "tasks" / tasks[task]["game"] / task
             row = grading.grade_episode(grading.UnityEvaluator.from_config(config.unity_grading), file.parents[2], task, 0, data, {task: folder},
                                         grading.Baselines(grading.load_baselines(config.unity_grading.baseline)), attempts=2)
             print(f"{harness} {task}: {row.get('status')} reward {row.get('reward')} {row.get('notes') or ''}", flush=True)
@@ -211,7 +212,7 @@ def main() -> int:
     parser.add_argument("--door", default="http://127.0.0.1:11600", help="the gateway as this PC reaches it")
     args = parser.parse_args()
     if args.what == "grade":
-        return grade(args.out, args.task)
+        return grade(args.out, args.work, args.task)
     tasks = layout(args.work)
     if args.what == "plan":
         for harness, task in order(tasks):
