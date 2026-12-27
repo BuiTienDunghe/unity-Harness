@@ -187,6 +187,102 @@ def test_scorer_parses_real_frognano_run_layout(tmp_path: Path):
     assert row["fake_fix"] is True
 
 
+def test_scorer_inverse_fault_partial_credit_no_free_point():
+    exp = {
+        "task": "b9-x10-02",
+        "suite": "stress-10",
+        "game": "coin-arena",
+        "fault_count": 2,
+        "target_tests": ["Vec2DistanceIsSymmetricAndExact"],
+        "fault_locations": [{"file": "Assets/Scripts/Core/Vec2.cs"}],
+        "fault_to_targets": {
+            "f03_vec2_normalized": ["Vec2DistanceIsSymmetricAndExact"],
+            "f04_vec2_multiply": ["PlayerDiagonalMovementIsNormalized", "PlayerMovesAtConfiguredSpeed"],
+        },
+    }
+    # Zero edits: f04's tests pass in outcomes due to inverse cancellation, but must NOT get free credit.
+    unedited = scorer.score_episode(
+        exp,
+        {
+            "unity_grade": {
+                "clean_success": False,
+                "regressions": [],
+                "targets": {"Vec2DistanceIsSymmetricAndExact": "failed"},
+                "outcomes": {
+                    "Vec2DistanceIsSymmetricAndExact": "failed",
+                    "PlayerDiagonalMovementIsNormalized": "passed",
+                    "PlayerMovesAtConfiguredSpeed": "passed",
+                },
+            }
+        },
+    )
+    assert unedited["resolved_faults"] == 0
+
+    # Full clean fix: both faults credited (2/2).
+    solved = scorer.score_episode(
+        exp,
+        {
+            "unity_grade": {
+                "clean_success": True,
+                "regressions": [],
+                "targets": {"Vec2DistanceIsSymmetricAndExact": "passed"},
+                "outcomes": {
+                    "Vec2DistanceIsSymmetricAndExact": "passed",
+                    "PlayerDiagonalMovementIsNormalized": "passed",
+                    "PlayerMovesAtConfiguredSpeed": "passed",
+                },
+            }
+        },
+    )
+    assert solved["resolved_faults"] == 2
+    assert solved["partial_fault_rate"] == 1.0
+
+
+def test_scorer_extracts_real_diff_dir_and_coin_arena_full_copy(tmp_path: Path):
+    # 1. RedRunner diff dir: integer "changed", real files on disk, deleted list, ignores .meta and reverted Edit calls.
+    run_rr = tmp_path / "run_rr"
+    traj_rr = run_rr / "trajectories" / "b9-s1-08"
+    assets_rr = traj_rr / "assets_seed-0"
+    (assets_rr / "Prefabs" / "Collectables").mkdir(parents=True)
+    (assets_rr / "Prefabs" / "Collectables" / "Coin.prefab").write_text("edited", encoding="utf-8")
+    (assets_rr / "Prefabs" / "Collectables" / "Coin.prefab.meta").write_text("meta", encoding="utf-8")
+    (assets_rr / ".frognano-assets-diff.json").write_text(
+        json.dumps({"format": 1, "changed": 1, "deleted": ["Scripts/Removed.cs", "Scripts/Removed.cs.meta"]}),
+        encoding="utf-8",
+    )
+    traj_payload = {
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "e1", "function": {"name": "Edit", "arguments": json.dumps({"file_path": "/app/Assets/Scripts/Reverted.cs"})}}
+                ],
+            }
+        ]
+    }
+    rr_files = scorer._extract_edited_files(run_rr, "b9-s1-08", 0, traj_payload)
+    assert rr_files == ["Assets/Prefabs/Collectables/Coin.prefab", "Assets/Scripts/Removed.cs"]
+
+    # 2. Coin Arena full Assets/ copy (no .frognano-assets-diff.json): diff against task workspace/Assets/.
+    task_ca = tmp_path / "task_ca"
+    (task_ca / "workspace" / "Assets" / "Prefabs").mkdir(parents=True)
+    (task_ca / "workspace" / "Assets" / "Scripts").mkdir(parents=True)
+    (task_ca / "workspace" / "Assets" / "Prefabs" / "Enemy.prefab").write_text("orig-prefab", encoding="utf-8")
+    (task_ca / "workspace" / "Assets" / "Scripts" / "A.cs").write_text("orig-a", encoding="utf-8")
+    (task_ca / "workspace" / "Assets" / "Scripts" / "A.cs.meta").write_text("orig-meta", encoding="utf-8")
+
+    run_ca = tmp_path / "run_ca"
+    assets_ca = run_ca / "trajectories" / "b9-s1-11" / "assets_seed-0"
+    (assets_ca / "Prefabs").mkdir(parents=True)
+    (assets_ca / "Scripts").mkdir(parents=True)
+    (assets_ca / "Prefabs" / "Enemy.prefab").write_text("fixed-prefab", encoding="utf-8")
+    (assets_ca / "Scripts" / "A.cs").write_text("orig-a", encoding="utf-8")
+    (assets_ca / "Scripts" / "A.cs.meta").write_text("changed-meta", encoding="utf-8")
+
+    ca_files = scorer._extract_edited_files(run_ca, "b9-s1-11", 0, traj_payload, task_dir=task_ca)
+    assert ca_files == ["Assets/Prefabs/Enemy.prefab"]
+
+
 @pytest.mark.skipif(not (BENCH_ROOT / "HASHES.json").is_file(), reason="seal not run yet")
 def test_seal_hashes_match_disk():
     data = json.loads((BENCH_ROOT / "HASHES.json").read_text(encoding="utf-8"))

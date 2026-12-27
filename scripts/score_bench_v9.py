@@ -41,6 +41,7 @@ def load_expected_map(tasks_root: Path) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for ep in sorted(tasks_root.rglob("expected.json")):
         data = json.loads(ep.read_text(encoding="utf-8"))
+        data["_task_dir"] = str(ep.parents[1])
         out[str(data["task"])] = data
     return out
 
@@ -57,6 +58,39 @@ def _norm_asset_path(p: str) -> str:
     ):
         s = "Assets/" + s
     return s
+
+
+def _is_ignored_asset(rel_under_assets: str) -> bool:
+    rel = rel_under_assets.replace("\\", "/").lstrip("/")
+    if not rel:
+        return True
+    name = rel.rsplit("/", 1)[-1]
+    if name.startswith(".") or name.startswith("InitTestScene") or name.endswith(".meta"):
+        return True
+    if rel.startswith(("Tests/", "Editor/Harness/")):
+        return True
+    return False
+
+
+def _diff_full_assets(kept_assets: Path, base_assets: Path) -> list[str]:
+    """Compare a full kept Assets/ snapshot (e.g. Coin Arena) against workspace/Assets/."""
+    kept_map = {
+        p.relative_to(kept_assets).as_posix(): p
+        for p in kept_assets.rglob("*")
+        if p.is_file() and not _is_ignored_asset(p.relative_to(kept_assets).as_posix())
+    }
+    base_map = {
+        p.relative_to(base_assets).as_posix(): p
+        for p in base_assets.rglob("*")
+        if p.is_file() and not _is_ignored_asset(p.relative_to(base_assets).as_posix())
+    }
+    changed: set[str] = set()
+    for rel in set(kept_map) | set(base_map):
+        kp = kept_map.get(rel)
+        bp = base_map.get(rel)
+        if kp is None or bp is None or kp.read_bytes() != bp.read_bytes():
+            changed.add("Assets/" + rel)
+    return sorted(changed)
 
 
 def _parse_grade_from_test_output(text: str) -> dict[str, Any]:
@@ -76,45 +110,80 @@ def _extract_edited_files(
     task_id: str,
     seed: int,
     traj: dict[str, Any],
+    task_dir: Path | None = None,
 ) -> list[str]:
-    found: set[str] = set()
-
     # 1. Explicit list (unit tests / custom episode payloads)
+    explicit: set[str] = set()
     for k in ("edited_files", "modified_files"):
         for p in traj.get(k) or []:
-            found.add(_norm_asset_path(p))
+            norm = _norm_asset_path(p)
+            rel = norm[7:] if norm.startswith("Assets/") else norm
+            if norm and not _is_ignored_asset(rel):
+                explicit.add(norm)
+    if explicit:
+        return sorted(explicit)
 
-    # 2. Kept assets diff manifest written by Leaf-Unity / kept_assets.py
+    # 2. Kept final Assets/ directory (ground truth: includes manage_prefabs/Bash edits, excludes reverted edits)
     ext = traj.get("leaf_extension") or {}
     kept_name = str(ext.get("final_assets") or f"assets_seed-{seed}")
-    diff_file = run_dir / "trajectories" / task_id / kept_name / ".frognano-assets-diff.json"
+    assets_dir = run_dir / "trajectories" / task_id / kept_name
+    diff_file = assets_dir / ".frognano-assets-diff.json"
     if diff_file.is_file():
+        # Shared-base project diff directory (e.g. RedRunner): files inside are the changed/added files.
+        found_diff: set[str] = set()
+        for p in assets_dir.rglob("*"):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(assets_dir).as_posix()
+            if not _is_ignored_asset(rel):
+                found_diff.add("Assets/" + rel)
         try:
             d = json.loads(diff_file.read_text(encoding="utf-8"))
-            for key in ("changed", "modified", "added", "deleted", "files"):
+        except ValueError:
+            d = {}
+        if isinstance(d, dict):
+            for item in d.get("deleted") or []:
+                if isinstance(item, str):
+                    rel = _norm_asset_path(item)
+                    rel_inner = rel[7:] if rel.startswith("Assets/") else rel.lstrip("/")
+                    if not _is_ignored_asset(rel_inner):
+                        found_diff.add("Assets/" + rel_inner)
+            # Backward-compat with synthetic manifests that store path lists/dicts under "changed" etc.
+            for key in ("changed", "modified", "added", "files"):
                 val = d.get(key)
                 if isinstance(val, list):
                     for item in val:
-                        if isinstance(item, str):
-                            found.add(_norm_asset_path(item))
-                        elif isinstance(item, dict) and item.get("file"):
-                            found.add(_norm_asset_path(item["file"]))
+                        raw = item if isinstance(item, str) else (item.get("file") if isinstance(item, dict) else None)
+                        if isinstance(raw, str):
+                            norm = _norm_asset_path(raw)
+                            rel_inner = norm[7:] if norm.startswith("Assets/") else norm.lstrip("/")
+                            if not _is_ignored_asset(rel_inner):
+                                found_diff.add("Assets/" + rel_inner)
                 elif isinstance(val, dict):
                     for path_key in val:
-                        found.add(_norm_asset_path(path_key))
-        except ValueError:
-            pass
+                        norm = _norm_asset_path(path_key)
+                        rel_inner = norm[7:] if norm.startswith("Assets/") else norm.lstrip("/")
+                        if not _is_ignored_asset(rel_inner):
+                            found_diff.add("Assets/" + rel_inner)
+        return sorted(found_diff)
 
-    # 3. Generated unified patch file or trajectory output_patch
+    if assets_dir.is_dir() and task_dir is not None and (task_dir / "workspace" / "Assets").is_dir():
+        # Full Assets/ copy (e.g. Coin Arena): diff directly against task workspace/Assets/.
+        return _diff_full_assets(assets_dir, task_dir / "workspace" / "Assets")
+
+    # 3. Fallback when kept Assets/ diff is unavailable: generated patch + Edit/Write calls in messages
+    found: set[str] = set()
     patch_file = run_dir / "trajectories" / task_id / f"generated_seed-{seed}.patch"
     patch_text = str(traj.get("output_patch") or "")
     if patch_file.is_file():
         patch_text += "\n" + patch_file.read_text(encoding="utf-8", errors="ignore")
     for m in _PATCH_FILE_RE.findall(patch_text):
         if m != "/dev/null":
-            found.add(_norm_asset_path(m))
+            norm = _norm_asset_path(m)
+            rel_inner = norm[7:] if norm.startswith("Assets/") else norm
+            if not _is_ignored_asset(rel_inner):
+                found.add(norm)
 
-    # 4. Mutating tool calls in trajectory messages/steps (Edit/Write)
     for msg in traj.get("messages") or []:
         if not isinstance(msg, dict):
             continue
@@ -132,7 +201,10 @@ def _extract_edited_files(
             if isinstance(args, dict):
                 for pk in ("file_path", "path", "Path"):
                     if args.get(pk):
-                        found.add(_norm_asset_path(str(args[pk])))
+                        norm = _norm_asset_path(str(args[pk]))
+                        rel_inner = norm[7:] if norm.startswith("Assets/") else norm
+                        if not _is_ignored_asset(rel_inner):
+                            found.add(norm)
 
     return sorted(p for p in found if p and not p.startswith("Assets/Tests/"))
 
@@ -243,12 +315,14 @@ def load_run_episodes(run_root: Path, exp_map: dict[str, dict[str, Any]]) -> lis
                 r = float(row.get("reward") or 0.0)
                 grade = {"reward": r, "clean_success": r >= 1.0, "targets": {}, "regressions": []}
 
+            tdir_raw = exp_map[task_id].get("_task_dir")
+            task_dir = Path(tdir_raw) if tdir_raw else None
             episode = {
                 "task": task_id,
                 "seed": seed,
                 "run_dir": str(run_dir),
                 "unity_grade": grade,
-                "edited_files": _extract_edited_files(run_dir, task_id, seed, traj),
+                "edited_files": _extract_edited_files(run_dir, task_id, seed, traj, task_dir=task_dir),
                 "visible_all_passed": _infer_visible_all_passed(traj),
             }
             loaded.append((exp_map[task_id], episode))
@@ -258,6 +332,7 @@ def load_run_episodes(run_root: Path, exp_map: dict[str, dict[str, Any]]) -> lis
 def score_episode(expected: dict[str, Any], episode: dict[str, Any]) -> dict[str, Any]:
     grade = episode.get("unity_grade") or episode.get("grade") or {}
     targets: dict[str, str] = grade.get("targets") or {}
+    outcomes: dict[str, str] = grade.get("outcomes") or {}
     regressions: list[str] = grade.get("regressions") or []
     clean_success = bool(grade.get("clean_success"))
 
@@ -271,7 +346,17 @@ def score_episode(expected: dict[str, Any], episode: dict[str, Any]) -> dict[str
     if f2t:
         resolved_faults = 0
         for _, req_tests in f2t.items():
-            if req_tests and all(targets.get(t) == "passed" for t in req_tests):
+            if not req_tests:
+                continue
+            in_targets = [t for t in req_tests if t in targets]
+            if in_targets:
+                if all(targets.get(t) == "passed" for t in in_targets) and all(
+                    outcomes.get(t, "passed") == "passed" for t in req_tests if t not in targets
+                ):
+                    resolved_faults += 1
+            elif clean_success:
+                # Fault has no failing target test on the buggy project (e.g. inverse pair on b9-x10-02):
+                # credit only when the full task passes cleanly so an unedited project still scores 0.
                 resolved_faults += 1
         total_faults = len(f2t)
     else:
