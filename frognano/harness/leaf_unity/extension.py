@@ -19,11 +19,12 @@ from frognano.harness.leaf_unity.environment import (
     StepBudget,
     tests_digest,
 )
-from frognano.harness.leaf_unity import attempt_notes, game_profile, peer_flags
+from frognano.harness.leaf_unity import attempt_notes, game_profile, peer_flags, warm_start
 from frognano.harness.leaf_unity.audit_cards import with_audit_cards
 from frognano.harness.leaf_unity.harmful_edits import HarmfulEdits
 from frognano.harness.leaf_unity.line_notes import LineNotes
 from frognano.harness.leaf_unity.loop_control import LoopController
+from frognano.harness.leaf_unity.note_budget import NoteBudget
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.tools import UNITY_TOOLS
 from frognano.runtimes.kubernetes import KubernetesTaskRuntime
@@ -40,7 +41,16 @@ _FALLBACK_NOTE = (
 
 
 class LeafExtension:
-    def __init__(self, config: EvalConfig, task: dict[str, Any], run_id: str) -> None:
+    warm: warm_start.Handover | None = None  # unity.fresh_attempt_warm
+
+    def __init__(
+        self,
+        config: EvalConfig,
+        task: dict[str, Any],
+        run_id: str,
+        *,
+        warm: warm_start.Handover | None = None,
+    ) -> None:
         self.config = config
         self.task = task
         self.budget = StepBudget(config.max_steps) if config.turns_left else None
@@ -51,18 +61,31 @@ class LeafExtension:
         self._tests_before: str | None = None
         # The run_tests call made before the first turn (unity.pretest).
         self.pretest: dict[str, Any] | None = None
-        if config.unity.enabled:
+        # vf-hehe (unity.fresh_attempt_warm): running Editor handover and pretest check.
+        self.warm = warm
+        self.start_state: warm_start.StartState | None = warm.start if warm is not None else None
+        self.first_run: tuple[int, tuple[str, ...]] | None = None
+        self._restored: tuple[int, bool] = (0, False)
+        self._began = time.monotonic()
+        if warm is not None:
+            self.session = warm.session
+        elif config.unity.enabled:
             from frognano.unity.session import UnitySession
 
             self.session = UnitySession(task, config.unity, run_id)
 
     @classmethod
     def open(
-        cls, config: EvalConfig, task: dict[str, Any], run_id: str
+        cls,
+        config: EvalConfig,
+        task: dict[str, Any],
+        run_id: str,
+        *,
+        warm: warm_start.Handover | None = None,
     ) -> "LeafExtension | None":
         if not (config.unity.enabled or config.turns_left):
             return None
-        return cls(config, task, run_id)
+        return cls(config, task, run_id, warm=warm)
 
     def task_overrides(self) -> dict[str, Any]:
         if self.session is None:
@@ -92,7 +115,12 @@ class LeafExtension:
         if self.session is not None:
             # After the container exists: its setup writes the project files,
             # and the Editor should import them once, not while they change.
-            self.session.start()
+            if self.warm is not None:
+                self._began = time.monotonic()
+                since_ms = int(time.time() * 1000) - 50
+                self._restored = self.warm.start.restore()
+            else:
+                self.session.start()
             unity = self.config.unity
             game_profile.configure(unity)
             peer_flags.configure(unity)  # v61-peer flags, read deep in the toolbox
@@ -119,6 +147,14 @@ class LeafExtension:
                 undo_refuted=getattr(unity, "undo_refuted", False),
             )
             self.toolbox.console_frames = bool(getattr(unity, "console_frames", False))
+            self.toolbox.peers_override_only = bool(getattr(unity, "peers_override_only", False))
+            self.toolbox.real_editor_state = bool(getattr(unity, "real_editor_state", False))
+            nb = int(getattr(unity, "note_budget", 0) or 0)
+            if nb > 0:
+                self.toolbox.note_budget = NoteBudget(max_notes=nb)
+            if self.toolbox.refuted is not None:
+                self.toolbox.refuted.show_lines = bool(getattr(unity, "undo_shows_lines", False))
+                self.toolbox.refuted.neutral = bool(getattr(unity, "neutral_undo_note", False))
             if getattr(unity, "line_runs", False):
                 project = Path(str(self.session.workspace))
                 self.toolbox.line_notes = LineNotes(project, project / line_runs.RECORD)
@@ -126,8 +162,22 @@ class LeafExtension:
             self.toolbox.clear_notes = bool(getattr(unity, "clear_notes", False))
             if getattr(unity, "undo_harmful", False):
                 self.toolbox.harmful = HarmfulEdits(
-                    Path(str(self.session.workspace)), self.toolbox._probe_failures, self.toolbox._resync_now
+                    Path(str(self.session.workspace)),
+                    self.toolbox._probe_failures,
+                    self.toolbox._resync_now,
+                    targeted=bool(getattr(unity, "targeted_probes", False)),
+                    newest_first=bool(getattr(unity, "harm_newest_first", False)),
+                    show_lines=bool(getattr(unity, "undo_shows_lines", False)),
+                    neutral=bool(getattr(unity, "neutral_undo_note", False)),
+                    confirm=bool(getattr(unity, "confirm_targeted", False)),
                 )
+            if self.warm is not None:
+                stop_at = time.monotonic() + warm_start.RESET_MAX_SEC
+                if self._restored[1]:
+                    self.toolbox._resync_now(stop_at, compiled_since_ms=since_ms)
+                else:
+                    self.toolbox._resync_now(stop_at)
+                self.toolbox._dirty = False
             self.toolbox.prepare()
             instruction = unity_instruction(runtime.task)
             # The bug report only (its first paragraph): the rest of the instruction is the
@@ -140,6 +190,7 @@ class LeafExtension:
                     self.toolbox,
                     retry_busy=getattr(unity, "pretest_retry", False),
                 )
+            self._check_start()
             if self.toolbox.minimality is not None:
                 # v61: the originals are taken after the pretest, so a file Unity rewrites during
                 # the first PlayMode run is not counted as a change of the agent's.
@@ -177,8 +228,58 @@ class LeafExtension:
             no_effect_note=getattr(self.config.unity, "no_effect_note", False),
             repeat_cut=int(getattr(self.config.unity, "repeat_cut", 0) or 0),
             special_values=bool(getattr(self.config.unity, "special_values", False)),
+            edit_respace=bool(getattr(self.config.unity, "edit_respace", False)),
+            no_op_edit_guard=bool(getattr(self.config.unity, "no_op_edit_guard", False)),
+            state_block=bool(getattr(self.config.unity, "state_block", False)),
+            calm_idle_note=bool(getattr(self.config.unity, "calm_idle_note", False)),
+            idle_by_turns=bool(getattr(self.config.unity, "idle_by_turns", False)),
+            act_gate_tokens=int(getattr(self.config.unity, "act_gate_tokens", 0) or 0),
         )
+        if (
+            self.toolbox is not None
+            and self.toolbox.harmful is not None
+            and getattr(self.env, "state_tracker", None) is not None
+        ):
+            self.env.state_tracker.snapshot()
+            self.toolbox.harmful.edit_order = lambda: self.env.state_tracker.edit_order
         return self.env
+
+    def _check_start(self) -> None:
+        """unity.fresh_attempt_warm: verify pretest matches attempt 1 and record StartState."""
+        if not getattr(self.config.unity, "fresh_attempt_warm", False):
+            return
+        self.first_run = warm_start.first_run(
+            self.toolbox, str((self.pretest or {}).get("mode") or "PlayMode")
+        )
+        if self.warm is not None:
+            if self.first_run is None or self.first_run != self.warm.first_run:
+                raise warm_start.ColdStartNeeded(
+                    f"the visible tests are not as before the first attempt: {self.first_run}, not {self.warm.first_run}"
+                )
+            self.warm.stats.append(
+                {
+                    "files": self._restored[0],
+                    "scripts": self._restored[1],
+                    "sec": round(time.monotonic() - self._began, 1),
+                }
+            )
+            return
+        try:
+            self.start_state = warm_start.StartState.take(
+                Path(str(self.session.workspace)), Path(str(self.session.source))
+            )
+        except Exception:  # noqa: BLE001 - next attempt falls back to cold start
+            logger.warning("fresh_attempt_warm: start state was not recorded", exc_info=True)
+
+    def hand_over(self) -> warm_start.Handover | None:
+        """Hand the running Editor to the next attempt; None when cold start is required."""
+        if self.session is None or self.start_state is None or self.first_run is None:
+            return None
+        stats = self.warm.stats if self.warm is not None else []
+        given = warm_start.Handover(self.session, self.start_state, self.first_run, stats)
+        given.session.assets_snapshot = None
+        self.session = None
+        return given
 
     def attach(self, agent: Any) -> None:
         self.client = ExtendedChatClient(
@@ -188,6 +289,12 @@ class LeafExtension:
             loop=LoopController.from_config(self.config.loop),
         )
         agent.client = self.client
+        if getattr(self, "env", None) is not None:
+            client = self.client
+            self.env.turn_of = lambda: int(client.turns)
+            self.env.prompt_tokens = lambda: next(
+                (int(r["prompt_tokens"]) for r in reversed(client.model_requests or []) if r.get("prompt_tokens")), 0
+            )
         minimality = getattr(self.toolbox, "minimality", None) if self.toolbox else None
         refuted = getattr(self.toolbox, "refuted", None) if self.toolbox else None
         harmful = getattr(self.toolbox, "harmful", None) if self.toolbox else None
@@ -240,6 +347,18 @@ class LeafExtension:
         if self.env is not None and getattr(self.env, "edit_reindent", False):
             # Edits applied after shifting the indentation (edit_reindent.py).
             trajectory["leaf_extension"]["edit_reindent"] = self.env.reindented_edits
+        if self.env is not None and getattr(self.env, "edit_respace", False):
+            trajectory["leaf_extension"]["edit_respace"] = self.env.respaced_edits
+        if self.env is not None and getattr(self.env, "no_op_edit_guard", False):
+            trajectory["leaf_extension"]["noop_edits_refused"] = self.env.noop_edits_refused
+        if self.env is not None and getattr(self.env, "state_tracker", None) is not None:
+            trajectory["leaf_extension"]["state_block"] = dict(self.env.state_tracker.stats)
+        if self.env is not None and getattr(self.env, "act_gate", None) is not None:
+            trajectory["leaf_extension"]["act_gate"] = dict(self.env.act_gate.stats)
+        if self.toolbox is not None and getattr(self.toolbox, "note_budget", None) is not None:
+            trajectory["leaf_extension"]["note_budget"] = dict(self.toolbox.note_budget.stats)
+        if self.warm is not None and self.warm.stats:
+            trajectory["leaf_extension"]["warm_start"] = dict(self.warm.stats[-1])
         if self.env is not None and getattr(self.env, "value_notes", None) is not None:
             # Serialized-value notes shown (value_notes.py).
             trajectory["leaf_extension"]["value_notes"] = dict(
@@ -381,6 +500,10 @@ class LeafExtension:
             return None
         mode = str((self.pretest or {}).get("mode") or "PlayMode")
         return self.toolbox.visible_failures(mode, stop_at)
+
+    def end_compile_errors(self) -> list[str]:
+        """unity.untested_notes: the compile errors `visible_failures` met; it counts them as one failing test."""
+        return list(getattr(self.toolbox, "end_compile_errors", None) or [])
 
     def close(self) -> None:
         if self.toolbox is not None:

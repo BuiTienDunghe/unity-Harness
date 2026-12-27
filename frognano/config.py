@@ -147,6 +147,9 @@ class LoopConfig:
 
     context_view "mask" elides old tool results in blocks (`obs_window`,
     `compact_every`); `past_reasoning` is as_served (P5), strip or keep_last.
+    `mask_from_tokens` > 0 (vf-hehe): instead of every `compact_every` turns, only when
+    the prompt passes about that many tokens; `with_results` drops the reasoning of
+    exactly the turns whose results are elided.
     """
 
     thinking_policy: str = "off"
@@ -159,6 +162,7 @@ class LoopConfig:
     context_view: str = "off"
     obs_window: int = 5
     compact_every: int = 10
+    mask_from_tokens: int = 0
     past_reasoning: str = "as_served"
     keep_reasoning_turns: int = 1
 
@@ -197,10 +201,11 @@ class LoopConfig:
             context_view=_choice(value.get("context_view"), "off", ("off", "mask")),
             obs_window=int(value.get("obs_window") or 5),
             compact_every=int(value.get("compact_every") or 10),
+            mask_from_tokens=max(0, int(value.get("mask_from_tokens") or 0)),
             past_reasoning=_choice(
                 value.get("past_reasoning"),
                 "as_served",
-                ("as_served", "strip", "keep_last"),
+                ("as_served", "strip", "keep_last", "with_results"),
             ),
             keep_reasoning_turns=int(value.get("keep_reasoning_turns", 1) or 0),
         )
@@ -473,6 +478,28 @@ class UnityConfig:
     clear_notes: bool = False
     # v7: after ten calls without a change or a test run, one line about the place still open (idle_note.py).
     idle_note: bool = False
+    # vf-hehe (curated best of V7 + v8-clean + v8-final + vf8-vf12), all off by default:
+    count_waits_once: bool = False  # fix queue_wait_sec + thermal_wait_sec double deduction
+    defer_given_up_grade: bool = False  # don't block next attempt grading given-up attempt
+    grade_given_up: bool = False  # grade non-Unity (Coin Arena) given-up attempts via compute_reward
+    fresh_attempt_warm: bool = False  # reuse running Editor with byte restore + pretest verification
+    fresh_attempt_warm_sec: int = 45  # estimated warm start seconds (real clock charged)
+    real_editor_state: bool = False  # reject empty Editor state during domain reload
+    note_budget: int = 0  # priority-tiered cap on simultaneous [harness] notes (0 = unlimited)
+    targeted_probes: bool = False  # fast fail-set probe in undo_harmful before full PlayMode suite
+    harm_newest_first: bool = False  # probe most-recently-edited file first in undo_harmful
+    undo_shows_lines: bool = False  # print restored lines after undo_refuted / undo_harmful
+    neutral_undo_note: bool = False  # factual undo wording without "do not make again" / "part of the fix"
+    peers_override_only: bool = False  # compare only override methods in code-peer consistency checks
+    edit_respace: bool = False  # whitespace-tolerant C# Edit matching (spacing.py)
+    no_op_edit_guard: bool = False  # reject Edit where old_string == new_string immediately
+    state_block: bool = False  # compact live [state] diff + stale-read reminder (state_block.py)
+    calm_idle_note: bool = False  # hypothesis-driven idle nudge instead of guessing blindly
+    # vf-hehe, all off by default:
+    act_gate_tokens: int = 0  # act_gate.py: nothing changed yet at this prompt size -> two turns without reading (0 = off)
+    idle_by_turns: bool = False  # unity.idle_note counts turns, not calls (a turn can hold several calls)
+    confirm_targeted: bool = False  # unity.targeted_probes: a failure never seen before is checked with the whole mode
+    untested_notes: bool = False  # unity.attempt_notes: changes that did not compile are called untested, not wrong
     # The words of one game that the matching may use (game_profile.py); "generic": none.
     game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
@@ -555,6 +582,26 @@ class UnityConfig:
             undo_harmful=bool(value.get("undo_harmful", False)),
             clear_notes=bool(value.get("clear_notes", False)),
             idle_note=bool(value.get("idle_note", False)),
+            count_waits_once=bool(value.get("count_waits_once", False)),
+            defer_given_up_grade=bool(value.get("defer_given_up_grade", False)),
+            grade_given_up=bool(value.get("grade_given_up", False)),
+            fresh_attempt_warm=bool(value.get("fresh_attempt_warm", False)),
+            fresh_attempt_warm_sec=max(0, int(value.get("fresh_attempt_warm_sec", 45) or 0)),
+            real_editor_state=bool(value.get("real_editor_state", False)),
+            note_budget=max(0, int(value.get("note_budget") or 0)),
+            targeted_probes=bool(value.get("targeted_probes", False)),
+            harm_newest_first=bool(value.get("harm_newest_first", False)),
+            undo_shows_lines=bool(value.get("undo_shows_lines", False)),
+            neutral_undo_note=bool(value.get("neutral_undo_note", False)),
+            peers_override_only=bool(value.get("peers_override_only", False)),
+            edit_respace=bool(value.get("edit_respace", False)),
+            no_op_edit_guard=bool(value.get("no_op_edit_guard", False)),
+            state_block=bool(value.get("state_block", False)),
+            calm_idle_note=bool(value.get("calm_idle_note", False)),
+            act_gate_tokens=max(0, int(value.get("act_gate_tokens") or 0)),
+            idle_by_turns=bool(value.get("idle_by_turns", False)),
+            confirm_targeted=bool(value.get("confirm_targeted", False)),
+            untested_notes=bool(value.get("untested_notes", False)),
             game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )

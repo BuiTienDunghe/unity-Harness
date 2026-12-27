@@ -21,6 +21,7 @@ from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.environment import LeafEnvironment
 from frognano.harness.leaf_unity.extension import LeafExtension
 from frognano.harness.leaf_unity.fresh_attempt import Rounds
+from frognano.harness.leaf_unity.warm_start import Handover
 from frognano.runtimes import KubernetesTaskRuntime
 from frognano.token_counter import configure_token_counter
 from frognano.wandb import WandbTracker
@@ -207,11 +208,14 @@ def _run_job(
     # more from the task's original project (fresh_attempt.py). That is not a retry after an
     # infrastructure error, so it does not use up one of max_attempts.
     fresh = Rounds.for_config(config)
+    # vf-hehe (unity.fresh_attempt_warm): running Editor handed from a given-up attempt.
+    warm: Handover | None = None
     attempt = 0
     attempts_allowed = config.max_attempts
     while attempt < attempts_allowed:
         attempt += 1
         if stop_event is not None and stop_event.is_set():
+            _close_handover(warm)
             return _cancelled_result(task, seed, attempt)
         last_exit_reason = "infrastructure_error"
         runtime: KubernetesTaskRuntime | None = None
@@ -227,27 +231,36 @@ def _run_job(
             # A second attempt gets what the first left of the time limit.
             max_total_time = fresh.time_left(time_limit)
             run_id = f"{seed}-{attempt}-{uuid.uuid4().hex[:6]}"
-            # None unless unity.enabled or turns_left is set in the config.
-            extension = LeafExtension.open(config, task, run_id)
-            if extension is not None and fresh.notes:
-                # unity.attempt_notes: what the given-up attempts changed, under the first prompt.
-                extension.attempt_records = list(fresh.notes)
-            runtime = _create_runtime(
-                {
-                    **task,
-                    "agent_timeout_sec": max_total_time,
-                    **(extension.task_overrides() if extension else {}),
-                },
-                config,
-                run_id=run_id,
-            )
-            clock.lap("setup_sec")  # container and task files
-            environment = (
-                extension.environment(runtime)
-                if extension
-                else LeafEnvironment(runtime)
-            )
-            clock.lap("editor_sec")  # Unity Editor start (Leaf-Unity only)
+            environment = None
+            if warm is not None:
+                given, warm = warm, None
+                extension, runtime, environment = _start_warm(
+                    given, config, task, run_id, max_total_time, fresh
+                )
+                max_total_time = fresh.time_left(time_limit)
+                clock.lap("editor_sec")
+            if environment is None:
+                # None unless unity.enabled or turns_left is set in the config.
+                extension = LeafExtension.open(config, task, run_id)
+                if extension is not None and fresh.notes:
+                    # unity.attempt_notes: what the given-up attempts changed, under the first prompt.
+                    extension.attempt_records = list(fresh.notes)
+                runtime = _create_runtime(
+                    {
+                        **task,
+                        "agent_timeout_sec": max_total_time,
+                        **(extension.task_overrides() if extension else {}),
+                    },
+                    config,
+                    run_id=run_id,
+                )
+                clock.lap("setup_sec")  # container and task files
+                environment = (
+                    extension.environment(runtime)
+                    if extension
+                    else LeafEnvironment(runtime)
+                )
+                clock.lap("editor_sec")  # Unity Editor start (Leaf-Unity only)
             leaf_config = LeafConfig(
                 model=config.model.name,
                 base_url=config.model.base_url,
@@ -305,11 +318,21 @@ def _run_job(
             unity_verified = task.get("verifier_kind") == "unity"
             if fresh.wants_another(
                 extension, trajectory, time_limit,
-                waited_sec=timings["queue_wait_sec"] + timings["thermal_wait_sec"],
+                # queue_wait_sec already includes thermal_wait_sec (ollama_client._request).
+                waited_sec=timings["queue_wait_sec"]
+                + (
+                    0.0
+                    if getattr(config.unity, "count_waits_once", False)
+                    else timings["thermal_wait_sec"]
+                ),
             ):
+                if getattr(config.unity, "fresh_attempt_warm", False) and extension is not None:
+                    warm = extension.hand_over()
+                    if warm is None:
+                        fresh.started_in(0.0, False, "the start of the project was not recorded")
                 _keep_first_attempt(
                     config, task, seed, runtime, extension, trajectory, task_dir,
-                    fresh, unity_verified,
+                    fresh, unity_verified, environment=environment, warm=warm,
                 )
                 attempts_allowed += 1
                 continue
@@ -435,6 +458,52 @@ class _StageClock:
         return time.monotonic() - self.started
 
 
+def _close_handover(warm: Handover | None) -> None:
+    if warm is None:
+        return
+    try:
+        warm.session.close()
+    except Exception:  # noqa: BLE001
+        logger.exception("Unity session did not close cleanly")
+
+
+def _start_warm(
+    given: Handover,
+    config: EvalConfig,
+    task: dict[str, Any],
+    run_id: str,
+    max_total_time: int,
+    fresh: Rounds,
+) -> tuple[Any, Any, Any]:
+    """unity.fresh_attempt_warm: start the next attempt on the running Editor, or fall back cleanly."""
+    began = time.monotonic()
+    extension: LeafExtension | None = None
+    runtime: Any = None
+    try:
+        extension = LeafExtension.open(config, task, run_id, warm=given)
+        assert extension is not None
+        if fresh.notes:
+            extension.attempt_records = list(fresh.notes)
+        runtime = _create_runtime(
+            {**task, "agent_timeout_sec": max_total_time, **extension.task_overrides()},
+            config,
+            run_id=run_id,
+        )
+        environment = extension.environment(runtime)
+        fresh.started_in(time.monotonic() - began, True)
+        return extension, runtime, environment
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("fresh_attempt_warm: a new Editor is needed: %s", exc, exc_info=True)
+        if extension is not None:
+            extension.close()
+        else:
+            _close_handover(given)
+        if runtime is not None:
+            runtime.close()
+        fresh.started_in(time.monotonic() - began, False, f"{type(exc).__name__}: {exc}"[:200])
+        return None, None, None
+
+
 def _keep_first_attempt(
     config: EvalConfig,
     task: dict[str, Any],
@@ -445,14 +514,32 @@ def _keep_first_attempt(
     task_dir: Path,
     fresh: Rounds,
     unity_verified: bool,
+    *,
+    environment: Any | None = None,
+    warm: Handover | None = None,
 ) -> None:
-    """unity.fresh_attempt: the record of an attempt that is given up for a second one. Its
-    grade is for the record only (the decision was made before, from the visible tests): what
-    one attempt alone would have scored. Its trajectory goes to trajectory_seed-<n>.attempt<k>.json
-    and its kept Assets to assets_seed-<n>.attempt<k>. Never raises."""
+    """unity.fresh_attempt: record a given-up attempt cleanly without losing Coin Arena grades."""
     number = fresh.started  # 1 for the first attempt
     try:
-        if unity_verified:
+        if warm is not None:
+            if unity_verified:
+                trajectory["reward"] = None
+                trajectory["grade_deferred"] = True
+            elif environment is not None and getattr(config.unity, "grade_given_up", False):
+                try:
+                    trajectory["reward"], trajectory["test_output"] = environment.compute_reward()
+                except Exception as exc:  # noqa: BLE001
+                    trajectory["reward"] = None
+                    trajectory["grade_error"] = f"{type(exc).__name__}: {exc}"
+            warm.session._save_assets(task_dir / f"assets_seed-{seed}.attempt{number}")
+        elif unity_verified and getattr(config.unity, "defer_given_up_grade", False):
+            if extension is not None and getattr(extension, "session", None) is not None:
+                extension.session._save_assets(task_dir / f"assets_seed-{seed}.attempt{number}")
+                extension.session.assets_snapshot = None
+                extension.close()
+            trajectory["reward"] = None
+            trajectory["grade_deferred"] = True
+        elif unity_verified:
             from frognano.unity.verifier import unity_reward
 
             try:
@@ -464,8 +551,17 @@ def _keep_first_attempt(
             except Exception as exc:  # noqa: BLE001 - a record, not a result
                 trajectory["reward"] = None
                 trajectory["grade_error"] = f"{type(exc).__name__}: {exc}"
-        elif extension is not None:
-            extension.close()
+        else:
+            if environment is not None and getattr(config.unity, "grade_given_up", False):
+                try:
+                    reward, test_output = environment.compute_reward()
+                    trajectory["reward"] = reward
+                    trajectory["test_output"] = test_output
+                except Exception as exc:  # noqa: BLE001
+                    trajectory["reward"] = None
+                    trajectory["grade_error"] = f"{type(exc).__name__}: {exc}"
+            if extension is not None:
+                extension.close()
         fresh.records[-1]["reward"] = trajectory.get("reward")
         trajectory["fresh_attempt"] = {"given_up": True, **fresh.records[-1]}
         _write_json(task_dir / f"trajectory_seed-{seed}.attempt{number}.json", trajectory)

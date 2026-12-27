@@ -58,8 +58,11 @@ from frognano.harness.leaf_unity.loop_control import LoopController
 from frognano.harness.leaf_unity.stall import RepeatWatch
 from frognano.harness.leaf_unity.no_effect import NoEffectNote
 from frognano.harness.leaf_unity.shell_changes import ShellChangeTracker
+from frognano.harness.leaf_unity.act_gate import ActGate
 from frognano.harness.leaf_unity.idle_note import IdleWatch
+from frognano.harness.leaf_unity.spacing import respace_note, respaced
 from frognano.harness.leaf_unity.special_values import SpecialValues
+from frognano.harness.leaf_unity.state_block import StateTracker, status_now
 from frognano.harness.leaf_unity.read_outline import should_outline, yaml_outline
 from frognano.harness.leaf_unity.toolbox import UnityToolbox
 from frognano.harness.leaf_unity.value_notes import (
@@ -249,6 +252,12 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         no_effect_note: bool = False,
         repeat_cut: int = 0,
         special_values: bool = False,
+        edit_respace: bool = False,
+        no_op_edit_guard: bool = False,
+        state_block: bool = False,
+        calm_idle_note: bool = False,
+        idle_by_turns: bool = False,
+        act_gate_tokens: int = 0,
     ) -> None:
         self.toolbox = toolbox
         # v7 (unity.repeat_cut): stall.py. The agent loop reads attempt_over after each step.
@@ -264,8 +273,12 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         # folder on both sides of the bind mount.
         self.edit_feedback = bool(edit_feedback) and toolbox is not None
         self.edit_reindent = bool(edit_reindent) and toolbox is not None
+        self.edit_respace = bool(edit_respace) and toolbox is not None
+        self.no_op_edit_guard = bool(no_op_edit_guard)
         self.edit_notes = {"edited_lines": 0, "closest_text": 0}
         self.reindented_edits = 0
+        self.respaced_edits = 0
+        self.noop_edits_refused = 0
         # v3 notes; None when off. Value notes need the host project's graph.
         self.value_notes = ValueNotes() if value_notes and toolbox is not None else None
         self.fixation = FixationWatch() if fixation_note else None
@@ -275,7 +288,27 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         # v3 M3b: a reminder after three changes in a row without a test run.
         self.test_reminder = UntestedChangeReminder() if test_reminder else None
         # v7 (unity.idle_note): idle_note.py.
-        self.idle = IdleWatch(self._open_place) if idle_note else None
+        self.idle = IdleWatch(self._open_place, calm=calm_idle_note) if idle_note else None
+        # vf-hehe: the running turn and the size of its prompt, set by the extension when the client exists.
+        self.turn_of: Callable[[], int] = lambda: 0
+        self.prompt_tokens: Callable[[], int] = lambda: 0
+        if self.idle is not None and idle_by_turns:
+            self.idle.turn = lambda: self.turn_of()
+        # unity.act_gate_tokens (act_gate.py)
+        self.act_gate: ActGate | None = None
+        if act_gate_tokens > 0:
+            self.act_gate = ActGate(
+                act_gate_tokens,
+                prompt_tokens=lambda: self.prompt_tokens(),
+                turn=lambda: self.turn_of(),
+                differs=lambda: self.state_tracker is None or self.state_tracker.differs(),
+            )
+        # vf-hehe (unity.state_block): live [state] diff + stale-read tracker.
+        self.state_tracker: StateTracker | None = None
+        if state_block and toolbox is not None:
+            workspace = getattr(getattr(toolbox, "session", None), "workspace", None)
+            if workspace is not None:
+                self.state_tracker = StateTracker(Path(str(workspace)))
         # v4 P4: Reads annotated with asset paths, layer names, undefined names.
         self.read_annotations = bool(read_annotations) and toolbox is not None
         self.read_notes = {"reads": 0, "lines": 0}
@@ -314,6 +347,19 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         return text
 
     def execute(self, name: str, arguments: dict[str, Any]) -> str:
+        if getattr(self, "act_gate", None) is None:
+            return self._run_call(name, arguments)
+        refused = self.act_gate.refuse(name, arguments)
+        if refused is not None:
+            return refused
+        return self.act_gate.after(name, arguments, self._run_call(name, arguments))
+
+    def _run_call(self, name: str, arguments: dict[str, Any]) -> str:
+        if name == "run_tests" and getattr(self, "state_tracker", None) is not None:
+            try:
+                self.state_tracker.own_changes()
+            except Exception:  # a hint must never break the episode
+                logger.warning("state block: files not read", exc_info=True)
         compensation = self.compensation
         if compensation is not None:
             try:
@@ -504,6 +550,19 @@ class ExtendedLeafEnvironment(LeafEnvironment):
         ):
             self.tests_write_blocked += 1
             observation = TESTS_READ_ONLY
+        elif (
+            self.no_op_edit_guard
+            and name == "Edit"
+            and isinstance(arguments, dict)
+            and isinstance(arguments.get("old_string"), str)
+            and isinstance(arguments.get("new_string"), str)
+            and arguments["old_string"] == arguments["new_string"]
+        ):
+            self.noop_edits_refused += 1
+            observation = (
+                "Error: no-op Edit refused because old_string and new_string are identical. "
+                "Provide a real change or read the file again."
+            )
         elif self.toolbox is not None and name in self.toolbox.names:
             observation = self.toolbox.execute(name, arguments)
             if name == "manage_prefabs":
@@ -538,11 +597,18 @@ class ExtendedLeafEnvironment(LeafEnvironment):
             code_file = self._code_file(name, arguments)
             code_before = _read_text(code_file)
             reindent = self._reindent(name, arguments)
+            respace = None if reindent is not None else self._respace(name, arguments)
             if reindent is not None:
                 arguments = {
                     **arguments,
                     "old_string": reindent[0],
                     "new_string": reindent[1],
+                }
+            elif respace is not None:
+                arguments = {
+                    **arguments,
+                    "old_string": respace[0],
+                    "new_string": respace[1],
                 }
             guard_note = self._guard_note(name, arguments)
             change_before = self._change_before(name, arguments)
@@ -563,6 +629,10 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 self.reindented_edits += 1
                 head, _, rest = observation.lstrip().partition("\n")
                 observation = f"{head}\n{reindent_note(*reindent[2])}\n{rest}"
+            elif respace is not None and observation.lstrip().startswith("Edited "):
+                self.respaced_edits += 1
+                head, _, rest = observation.lstrip().partition("\n")
+                observation = f"{head}\n{respace_note(*respace[2])}\n{rest}"
             if before is not None:
                 observation = self._with_edit_note(
                     observation, before, _read_text(target), arguments
@@ -615,9 +685,70 @@ class ExtendedLeafEnvironment(LeafEnvironment):
                 word = None
             if word:
                 observation = f"{observation.rstrip()}\n{word}"
+        if getattr(self, "state_tracker", None) is not None:
+            try:
+                state_note = self._update_state_tracker(name, arguments, observation)
+            except Exception:  # a hint must never break the episode
+                state_note = ""
+            if state_note:
+                observation = f"{observation.rstrip()}\n{state_note}"
         if self.budget is not None:
             observation = f"{observation}\n[{self.budget.left} turns left]"
         return observation
+
+    def _respace(
+        self, name: str, arguments: Any
+    ) -> tuple[str, str, tuple[int, int]] | None:
+        """vf-hehe (unity.edit_respace): whitespace-tolerant Edit for C# scripts only."""
+        if not self.edit_respace or name != "Edit" or not isinstance(arguments, dict):
+            return None
+        if _truthy(arguments.get("replace_all")):
+            return None
+        host = self._host_file(arguments)
+        if host is None or host.suffix.lower() != ".cs":
+            return None
+        text = _read_text(host)
+        if text is None:
+            return None
+        try:
+            return respaced(
+                text,
+                str(arguments.get("old_string") or ""),
+                str(arguments.get("new_string") or ""),
+            )
+        except Exception:
+            return None
+
+    def _update_state_tracker(
+        self, name: str, arguments: Any, observation: str
+    ) -> str:
+        tracker = self.state_tracker
+        if tracker is None:
+            return ""
+        tracker.snapshot()
+        args = arguments if isinstance(arguments, dict) else {}
+        if name == "Read" and not observation.lstrip().startswith(("FileNotFoundError", "Error")):
+            tracker.mark_read(args.get("file_path") or args.get("path"))
+            return ""
+        mutated = False
+        if name in ("Edit", "Write") and observation.lstrip().startswith(("Edited ", "Wrote ")):
+            tracker.mark_edited(args.get("file_path") or args.get("path"))
+            mutated = True
+        elif name == "manage_prefabs" and args.get("action") == "modify_contents" and not observation.lstrip().startswith("ERROR"):
+            tracker.mark_edited(args.get("prefab_path"))
+            mutated = True
+        elif name == "manage_components" and not observation.lstrip().startswith("ERROR"):
+            scene = getattr(self.toolbox, "open_scene", None)
+            if scene:
+                tracker.mark_edited(scene)
+            mutated = True
+        elif name == "run_tests":
+            first_line = observation.strip().splitlines()[0] if observation.strip() else ""
+            return tracker.render(test_status=status_now(first_line[:120], observation))
+        if mutated:
+            tracker.own_changes()
+            return tracker.render(test_status="not run on these files yet")
+        return ""
 
     def _repo_path(self) -> str:
         return str(self.runtime.task.get("repo_path") or "/app")

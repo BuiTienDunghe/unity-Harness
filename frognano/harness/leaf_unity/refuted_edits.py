@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 MIN_TURNS = 4  # turns left after this one: read again, edit, test, finish
 MAX_PROBES = 2
 PROBE_BUDGET_SEC = 240.0
+SHOWN_FILES, SHOWN_LINES = 2, 10  # unity.undo_shows_lines
 _LINE = re.compile(r"^\s*(?:violated|expected|actual)\s*:", re.I)
 
 
@@ -73,11 +74,45 @@ def _changed_lines(before: bytes, after: bytes) -> str:
     return ", ".join(spans[:4])
 
 
-def refuted_note(undone: dict[str, str]) -> str:
+def now_lines(files: dict[str, tuple[bytes, bytes]]) -> str:
+    """unity.undo_shows_lines: path -> (current restored text, undone text). Shows the restored lines
+    so the agent does not keep calling Edit with text that was just reverted."""
+    out = []
+    for rel, (now, undone) in sorted(files.items())[:SHOWN_FILES]:
+        here, gone = (data.decode("utf-8-sig", "replace").splitlines() for data in (now, undone))
+        if len(here) + len(gone) > 20000:
+            continue
+        spans: list[list[int]] = []
+        for tag, a, b, _, _ in difflib.SequenceMatcher(None, here, gone, autojunk=False).get_opcodes():
+            if tag != "equal":
+                first, last = max(a - 1, 0), min(b + 1, len(here))
+                if spans and first <= spans[-1][1]:
+                    spans[-1][1] = last
+                else:
+                    spans.append([first, last])
+        rows = [i for first, last in spans for i in range(first, last)]
+        if rows:
+            more = "\n..." if len(rows) > SHOWN_LINES else ""
+            out.append(
+                f"\n{rel} has these lines now:\n"
+                + "\n".join(f"{i + 1}. {here[i][:200]}" for i in rows[:SHOWN_LINES])
+                + more
+            )
+    return "".join(out)
+
+
+def refuted_note(undone: dict[str, str], *, neutral: bool = False) -> str:
     listed = " and ".join(
         f"{rel} (lines {lines})" if lines else rel for rel, lines in sorted(undone.items())
     )
     many = len(undone) > 1
+    if neutral:
+        return (
+            f"[harness] Your last changes to {listed} did not change any visible test result on their own. The harness "
+            f"put {'these files' if many else 'the file'} back to the text before those changes; do not repeat the exact "
+            f"same edit alone. The place may still be right with a different value or together with a second fix. "
+            f"Read {'them' if many else 'it'} again before editing, or check another place involved in the failing test."
+        )
     return (
         f"[harness] Your last changes to {listed} did not change any test result, so they do not fix the bug. The harness "
         f"put {'these files' if many else 'the file'} back to the text before those changes; Read "
@@ -125,6 +160,8 @@ class RefutedEdits:
         self.green_file: str | None = None  # taken back after the last run, and every visible test passes since
         self.deadline: float | None = None
         self.touched = False
+        self.show_lines = False  # unity.undo_shows_lines
+        self.neutral = False  # unity.neutral_undo_note
         # mode -> (signature, files) of the last full run that was read
         self.last: dict[str, tuple[tuple[tuple[str, str], ...], dict[str, bytes]]] = {}
         self.origin: dict[str, bytes] | None = None  # the files at the first run
@@ -214,7 +251,8 @@ class RefutedEdits:
         self.last[mode] = (said, before)
         self.stats["undone_runs"] = int(self.stats["undone_runs"]) + 1  # type: ignore[call-overload]
         self.stats["undone_files"] = [*self.stats["undone_files"], *undone]  # type: ignore[misc]
-        return refuted_note(undone)
+        shown = now_lines({rel: (before[rel], now[rel]) for rel in undone}) if self.show_lines else ""
+        return refuted_note(undone, neutral=self.neutral) + shown
 
     def _rescue(
         self, mode: str, changed: list[str], before: dict[str, bytes], now: dict[str, bytes]

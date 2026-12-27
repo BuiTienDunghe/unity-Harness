@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
 
 from frognano.harness.leaf_unity.green_minimality import MIN_PROBE_SEC, MIN_REMAINING_SEC, RESERVE_SEC
-from frognano.harness.leaf_unity.refuted_edits import RefutedEdits, signature
+from frognano.harness.leaf_unity.refuted_edits import RefutedEdits, now_lines, signature
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,12 @@ def _short(name: str) -> str:
     return name.rsplit(".", 1)[-1]
 
 
-def note(files: list[str], fixed: list[str], left: list[str]) -> str:
+def _kinds(failures: Failures) -> set[tuple[str, str]]:
+    """Each failing test with the first line of what it says, numbers aside."""
+    return {(name, re.sub(r"\d+(?:[.,]\d+)?", "#", said.strip().split("\n", 1)[0])) for name, said in failures}
+
+
+def note(files: list[str], fixed: list[str], left: list[str], *, neutral: bool = False) -> str:
     listed = " and ".join(files)
     many = len(files) > 1
     result = (
@@ -50,6 +56,13 @@ def note(files: list[str], fixed: list[str], left: list[str]) -> str:
         else f"{', '.join(fixed)} {'pass' if len(fixed) > 1 else 'passes'}, and only {', '.join(left)} still "
         f"{'fail' if len(left) > 1 else 'fails'}"
     )
+    if neutral and left:
+        return (
+            f"[harness] The harness ran the tests again without your changes to {listed}: {result}. "
+            f"{'These files are' if many else 'That file is'} back at the original text for now; do not repeat the exact "
+            "same change there. Fewer tests fail with your other changes alone, so keep those for now and look for what is "
+            "still missing."
+        )
     return (
         f"[harness] One of your changes did harm. The harness ran the tests again without your changes to {listed}: "
         f"{result}. {'These files are' if many else 'That file is'} already back at the original text; do not make "
@@ -62,17 +75,27 @@ class HarmfulEdits:
     def __init__(
         self,
         project: Path,
-        probe: Callable[[str, float], Failures | None],
+        probe: Callable[..., Failures | None],
         resync: Callable[..., None],
         *,
         clock: Callable[[], float] = time.monotonic,
+        targeted: bool = False,
+        newest_first: bool = False,
+        show_lines: bool = False,
+        neutral: bool = False,
+        confirm: bool = False,
     ) -> None:
         self.project = Path(project)
-        # probe(mode, stop_at): the failing tests of one more run of the whole mode; None when it could not run
-        # (a compile error); raises when the outcome is unknown.
+        # probe(mode, stop_at, test_names=None): failing tests of one more run; None on compile error.
         self.probe = probe
         self.resync = resync
         self.clock = clock
+        self.targeted = bool(targeted)
+        self.newest_first = bool(newest_first)
+        self.show_lines = bool(show_lines)
+        self.neutral = bool(neutral)
+        self.confirm = bool(confirm)  # unity.confirm_targeted
+        self.edit_order: Callable[[], list[str]] | None = None
         # Which files count, and writing a file back with retries, are the same as there.
         self._files = RefutedEdits(project, lambda *_: False, resync)
         self.deadline: float | None = None
@@ -83,7 +106,14 @@ class HarmfulEdits:
         # After a restore: what the last run says now, and the files it ran on (for unity.undo_refuted).
         self.result: tuple[Failures, dict[str, bytes]] | None = None
         self.kept: list[str] = []  # the files of that restore
-        self.stats: dict[str, object] = {"probes": 0, "restored": [], "green": 0, "errors": 0}
+        self.stats: dict[str, object] = {
+            "probes": 0,
+            "targeted_fast_rejects": 0,
+            "targeted_doubts": 0,
+            "restored": [],
+            "green": 0,
+            "errors": 0,
+        }
 
     def after_run(self, mode: str, failures: Failures, turns_left: int | None = None) -> str:
         """Called with every full run whose result could be read. The note for the agent, or ""."""
@@ -114,11 +144,23 @@ class HarmfulEdits:
             digest.update(name.encode() + b"\0" + hashlib.sha256(now[name]).digest())
         return rel, digest.hexdigest()
 
+    def _order_candidates(self, changed: list[str]) -> list[str]:
+        if self.newest_first and self.edit_order is not None:
+            order = self.edit_order()
+            if order:
+                rank = {rel: idx for idx, rel in enumerate(order)}
+                return sorted(
+                    changed,
+                    key=lambda r: (-rank.get(r, -1), r.lower().endswith(".cs"), r),
+                )
+        return sorted(changed, key=lambda r: (r.lower().endswith(".cs"), r))
+
     def _try(self, mode: str, failures: Failures, changed: list[str], now: dict[str, bytes], stop_at: float) -> str:
         assert self.origin is not None
         before = {name for name, _ in failures}
+        agent = now
         failing, kept = failures, []
-        for rel in sorted(changed, key=lambda r: (r.lower().endswith(".cs"), r))[:MAX_PER_RUN]:
+        for rel in self._order_candidates(changed)[:MAX_PER_RUN]:
             if (
                 not failing
                 or len(changed) - len(kept) <= 1
@@ -140,6 +182,19 @@ class HarmfulEdits:
                     self.resync(stop_at, compiled_since_ms=since)
                 else:
                     self.resync(stop_at)
+                if self.targeted and failing:
+                    target_names = [n for n, _ in failing]
+                    fast = self.probe(mode, stop_at, test_names=target_names)
+                    # A run of a few tests right after a reload can fail with an error left over from the open scene, on right
+                    # code too (seen in RedRunner, 2026-12-27). What no whole run has said is checked with the whole mode.
+                    doubt = self.confirm and fast is not None and bool(_kinds(fast) - _kinds(failing))
+                    if fast and doubt:
+                        self.stats["targeted_doubts"] = int(self.stats["targeted_doubts"]) + 1  # type: ignore[call-overload]
+                    elif fast is None or not ({n for n, _ in fast} < {n for n, _ in failing}):
+                        self.stats["targeted_fast_rejects"] = int(self.stats["targeted_fast_rejects"]) + 1  # type: ignore[call-overload]
+                        if not self._files._files._put_back(path, now[rel]):
+                            break
+                        continue
                 result = self.probe(mode, stop_at)
             except Exception:  # noqa: BLE001 - no answer: the agent's text returns
                 self.stats["errors"] = int(self.stats["errors"]) + 1  # type: ignore[call-overload]
@@ -157,4 +212,5 @@ class HarmfulEdits:
         self.stats["restored"] = [*self.stats["restored"], *kept]  # type: ignore[misc]
         self.stats["green"] = int(self.stats["green"]) + (not failing)  # type: ignore[call-overload]
         left = {name for name, _ in failing}
-        return note(kept, sorted(_short(n) for n in before - left), sorted(_short(n) for n in left))
+        shown = now_lines({rel: (self.origin[rel], agent[rel]) for rel in kept}) if self.show_lines else ""
+        return note(kept, sorted(_short(n) for n in before - left), sorted(_short(n) for n in left), neutral=self.neutral) + shown

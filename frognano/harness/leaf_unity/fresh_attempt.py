@@ -60,8 +60,12 @@ class Rounds:
         # unity.attempt_notes: one record per given-up attempt (attempt_notes.describe), for the next one.
         self.carry = False
         self.notes: list[dict[str, Any]] = []
+        self.untested = False  # unity.untested_notes
         self.max_extra = max(1, int(max_extra))
         self.restart_sec = max(0.0, float(restart_sec))
+        # vf-hehe (unity.fresh_attempt_warm): seconds expected for warm start; None = cold Editor.
+        self.warm_sec: float | None = None
+        self.warm_starts: list[dict[str, Any]] = []
         # One record per attempt that was judged, in order.
         self.records: list[dict[str, Any]] = []
         self.started = 0  # second attempts started
@@ -78,10 +82,21 @@ class Rounds:
             exclude_waits=bool(getattr(unity, "fresh_attempt_exclude_waits", False)),
         )
         rounds.carry = bool(getattr(unity, "attempt_notes", False))
+        rounds.untested = bool(getattr(unity, "untested_notes", False))
+        if getattr(unity, "fresh_attempt_warm", False):
+            rounds.warm_sec = float(getattr(unity, "fresh_attempt_warm_sec", 45.0))
         return rounds
 
     def seed_shift(self) -> int:
         return SEED_STEP * self.started
+
+    @property
+    def start_sec(self) -> float:
+        return self.restart_sec if self.warm_sec is None else min(self.warm_sec, self.restart_sec or self.warm_sec)
+
+    def started_in(self, sec: float, warm: bool, why: str = "") -> None:
+        self.spent_sec += sec - self.start_sec + (0.0 if warm else self.restart_sec)
+        self.warm_starts.append({"warm": warm, "sec": round(sec, 1), **({"why": why} if why else {})})
 
     def time_left(self, limit: int) -> int:
         """The agent time of the attempt about to start."""
@@ -135,16 +150,19 @@ class Rounds:
             record["decision"] = KEPT_UNKNOWN
         elif failing == 0:
             record["decision"] = KEPT_GREEN
-        elif left - self.restart_sec < MIN_LEFT_SEC:
+        elif left - self.start_sec < MIN_LEFT_SEC:
             record["decision"] = KEPT_NO_TIME
         else:
             record["decision"] = SECOND
-            self.spent_sec += charged + check + self.restart_sec
+            self.spent_sec += charged + check + self.start_sec
             self.started += 1
             if self.carry:
                 from frognano.harness.leaf_unity import attempt_notes
 
-                self.notes.append(attempt_notes.describe(trajectory, failing, self.started))
+                errors = extension.end_compile_errors() if self.untested else []
+                if errors:
+                    record["compile_errors"] = errors[:3]
+                self.notes.append(attempt_notes.describe(trajectory, failing, self.started, compile_errors=errors))
             return True
         return False
 
@@ -154,6 +172,7 @@ class Rounds:
             return
         trajectory["fresh_attempt"] = {
             "second_attempts": self.started,
+            **({"warm_starts": [dict(row) for row in self.warm_starts]} if self.warm_sec is not None else {}),
             "records": [dict(record) for record in self.records],
             "steps_all_attempts": sum(
                 int(record.get("n_steps") or 0)

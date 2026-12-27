@@ -349,6 +349,11 @@ def main() -> None:
 
     os.environ.setdefault("OPENAI_API_KEY", "ollama")
     base_cfg = load_config(args.config)
+    if args.loop_arm and base_cfg.loop != LoopConfig():
+        parser.error(
+            f"--loop-arm {args.loop_arm} would replace the whole loop: section of {args.config}, which is not the default one; "
+            "leave --loop-arm out"
+        )
     out_root = args.out / args.loop_arm if args.loop_arm else args.out
     caps = load_loop_baselines(args.loop_baseline) if args.loop_baseline else {}
     plan: list[dict[str, Any]] = []

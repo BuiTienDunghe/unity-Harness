@@ -26,6 +26,13 @@ each model's template then shows it or not (P5: Qwen3.5 was shown it, Spark
 was not); `strip` sends none, for every model; `keep_last` keeps it on the last
 `keep_reasoning_turns` assistant messages only. `keep_last` changes the end of
 the prompt at every turn, so it costs some prompt cache; the others do not.
+
+By size (`mask_from_tokens` > 0, vf-hehe): the boundary does not move with the number of turns
+but when the view would pass that many tokens, estimated from its length. It then moves so far
+that the view is at most KEEP_SHARE of the trigger, with at most the last W turns kept (and always
+the last one). The boundary for n turns follows from the first n turns alone, so between two moves
+the view still only grows at its end. `with_results` drops the reasoning of the turns before the
+boundary, together with their results.
 """
 
 from __future__ import annotations
@@ -41,7 +48,11 @@ from frognano.harness.leaf_unity.turn_state import (
     parse_history,
 )
 
-PAST_REASONING = ("as_served", "strip", "keep_last")
+PAST_REASONING = ("as_served", "strip", "keep_last", "with_results")
+# Characters of the history per token of the prompt (tool list included), median of 1,244 requests of Qwen3.5-4B (2.84) and
+# Nanbeige 4.3 3B (2.81). The lowest twentieth is 2.2: a trigger of 60,000 then acts at 76,000 tokens.
+CHARS_PER_TOKEN = 2.8
+KEEP_SHARE = 2 / 3
 _REASONING_KEYS = ("reasoning_content", "reasoning")
 
 
@@ -61,6 +72,7 @@ class ContextView:
     compact_every: int = 10
     past_reasoning: str = "as_served"
     keep_reasoning_turns: int = 1
+    mask_from_tokens: int = 0
 
     def __post_init__(self) -> None:
         if self.past_reasoning not in PAST_REASONING:
@@ -80,6 +92,49 @@ class ContextView:
         block = (finished_turns // self.compact_every) * self.compact_every
         return max(0, block - self.obs_window)
 
+    @staticmethod
+    def _stubs(turns: list[Any], boundary: int) -> dict[int, str]:
+        """The results that are elided with this boundary: message index -> stub."""
+        stubs: dict[int, str] = {}
+        old_calls = [call for turn in turns[:boundary] for call in turn.calls]
+        tests = [c for c in old_calls if c.name == TEST_TOOL and c.observation]
+        pinned = tests[-1].result_index if tests else None
+        for call in old_calls:
+            if call.result_index is None or call.result_index == pinned or changes_project(call):
+                continue
+            stubs[call.result_index] = elided_result(call)
+        return stubs
+
+    def _boundary_by_size(self, messages: list[dict[str, Any]], turns: list[Any]) -> int:
+        """The boundary after these turns, replayed from the first one (see the module text)."""
+        trigger = self.mask_from_tokens * CHARS_PER_TOKEN
+        sizes = [_chars([message]) for message in messages]
+        thought = {t.message_index: _reasoning_chars(messages[t.message_index]) for t in turns}
+        upto = [0]
+        for size in sizes:
+            upto.append(upto[-1] + size)
+
+        def sent(finished: int, boundary: int) -> int:
+            end = turns[finished].message_index if finished < len(turns) else len(messages)
+            saved = sum(sizes[i] - len(stub) for i, stub in self._stubs(turns, boundary).items() if i < end)
+            if self.past_reasoning == "with_results":
+                saved += sum(thought[t.message_index] for t in turns[:boundary])
+            return upto[end] - saved
+
+        boundary = 0
+        for finished in range(1, len(turns) + 1):
+            if sent(finished, boundary) <= trigger:
+                continue
+            boundary = next(
+                (
+                    b
+                    for b in range(max(boundary, finished - self.obs_window), finished)
+                    if sent(finished, b) <= trigger * KEEP_SHARE
+                ),
+                max(boundary, finished - 1),
+            )
+        return boundary
+
     def build(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return self.build_with_stats(messages)[0]
 
@@ -87,22 +142,16 @@ class ContextView:
         self, messages: list[dict[str, Any]]
     ) -> tuple[list[dict[str, Any]], ViewStats]:
         turns = parse_history(messages)
-        boundary = self.boundary(len(turns))
-        stubs: dict[int, str] = {}
-        if boundary:
-            old_calls = [call for turn in turns[:boundary] for call in turn.calls]
-            tests = [c for c in old_calls if c.name == TEST_TOOL and c.observation]
-            pinned = tests[-1].result_index if tests else None
-            for call in old_calls:
-                if (
-                    call.result_index is None
-                    or call.result_index == pinned
-                    or changes_project(call)
-                ):
-                    continue
-                stubs[call.result_index] = elided_result(call)
+        boundary = (
+            self._boundary_by_size(messages, turns)
+            if self.mask_observations and self.mask_from_tokens
+            else self.boundary(len(turns))
+        )
+        stubs = self._stubs(turns, boundary)
         reasoning_kept: set[int] = set()
-        if self.past_reasoning == "keep_last" and self.keep_reasoning_turns:
+        if self.past_reasoning == "with_results":
+            reasoning_kept = {turn.message_index for turn in turns[boundary:]}
+        elif self.past_reasoning == "keep_last" and self.keep_reasoning_turns:
             reasoning_kept = {
                 turn.message_index for turn in turns[-self.keep_reasoning_turns :]
             }
@@ -149,6 +198,10 @@ def elided_result(call: ToolCall) -> str:
         f"[{call.name} result{target} elided to keep the context short "
         f"({lines} lines). Call {call.name} again if you need it.]"
     )
+
+
+def _reasoning_chars(message: dict[str, Any]) -> int:
+    return len(str(message.get("reasoning_content") or message.get("reasoning") or ""))
 
 
 def _chars(messages: list[dict[str, Any]]) -> int:

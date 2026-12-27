@@ -657,6 +657,7 @@ def check(
     *,
     fixes: bool = False,
     strict: bool = False,
+    peers_override_only: bool = False,
 ) -> list[Finding]:
     """The findings for these failures, most specific first. `context` is the bug report:
     a code-peer finding (a method or subscriber unlike its siblings) is kept only when its
@@ -681,7 +682,7 @@ def check(
         lambda: _named_objects(model, failures, get_peers, fixes=fixes, strict=strict),
         lambda: _name_tables(model),
         lambda: _events(model),
-        lambda: _override_peers(model),
+        lambda: _override_peers(model, overrides_only=peers_override_only),
         lambda: _unsubscribe_peers(model),
         lambda: _animator_names(model),
         lambda: _dangling(model),
@@ -1433,6 +1434,7 @@ class _Method:
     file: str
     line: int
     calls: frozenset[str]
+    overrides: bool = False
 
 
 def _methods(scripts: dict[str, str]) -> list[_Method]:
@@ -1451,21 +1453,30 @@ def _methods(scripts: dict[str, str]) -> list[_Method]:
             end = _block_end(text, method.end() - 1)
             body = text[method.end() : end]
             calls = frozenset(c for c in _CALL.findall(body) if c not in _NOT_CALLS)
+            head = text[method.start() : method.start(1)]
             out.append(
                 _Method(
-                    cls, base, name, rel, text.count("\n", 0, method.start()) + 1, calls
+                    cls,
+                    base,
+                    name,
+                    rel,
+                    text.count("\n", 0, method.start()) + 1,
+                    calls,
+                    overrides=bool(re.search(r"\boverride\b", head)),
                 )
             )
     return out
 
 
-def _override_peers(model: ProjectModel) -> list[Finding]:
+def _override_peers(model: ProjectModel, *, overrides_only: bool = False) -> list[Finding]:
     """A method of a subclass that does not call what the same method of most sibling
     classes calls (Water.Kill without Die() while Saw, Spike and Mace's Kill call it).
     """
     scripts = {rel: strip_comments(text) for rel, text in model.scripts().items()}
     groups: dict[tuple[str, str], list[_Method]] = defaultdict(list)
     for method in _methods(scripts):
+        if overrides_only and not method.overrides:
+            continue
         if method.base and method.base not in (
             "MonoBehaviour",
             "ScriptableObject",

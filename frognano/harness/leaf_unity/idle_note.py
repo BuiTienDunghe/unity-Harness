@@ -23,9 +23,14 @@ MAX_NOTES = 3
 
 
 class IdleWatch:
-    def __init__(self, open_place: Callable[[], str | None]) -> None:
+    def __init__(self, open_place: Callable[[], str | None], *, calm: bool = False) -> None:
         # The named condition not changed yet, as "`text` (Method, file:line)"; None without one.
         self.open_place = open_place
+        self.calm = bool(calm)
+        # unity.idle_by_turns, set by the environment: the number of the running turn. A model that makes three calls a turn
+        # had all its notes within its first eleven turns (Nanbeige, 7 attempts), before it had found anything.
+        self.turn: Callable[[], int] | None = None
+        self._counted: int | None = None
         self.idle = 0
         self.green = False  # the last run passed and nothing has changed since
         self.stats = {"notes": 0, "with_place": 0, "longest": 0}
@@ -46,18 +51,28 @@ class IdleWatch:
         if changes_project(call):
             self.idle, self.green = 0, False
             return None
+        if self.turn is not None:
+            turn = self.turn()
+            if turn == self._counted:
+                return None
+            self._counted = turn
         self.idle += 1
         self.stats["longest"] = max(self.stats["longest"], self.idle)
         if self.idle % EVERY or self.green or self.stats["notes"] >= MAX_NOTES:
             return None
         self.stats["notes"] += 1
-        head = f"[harness] {self.idle} calls in a row without a change or a test run."
+        head = f"[harness] {self.idle} {'calls' if self.turn is None else 'turns'} in a row without a change or a test run."
         place = self.open_place()
         if place:
             self.stats["with_place"] += 1
             return (
                 f"{head} The failing tests stopped at {place}, and that line has not been changed yet. Decide about it now: "
                 "correct it and run the tests, or say in one sentence why it is right."
+            )
+        if self.calm:
+            return (
+                f"{head} State your root-cause hypothesis in one sentence, make the minimal targeted "
+                "fix for that cause (avoid workarounds), and run the tests."
             )
         return (
             f"{head} Make the most likely correction now, in one place, and run the tests: "

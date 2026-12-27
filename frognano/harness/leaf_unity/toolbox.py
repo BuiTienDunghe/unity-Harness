@@ -23,6 +23,7 @@ from frognano.harness.leaf_unity import (
     error_hints,
     locate,
 )
+from frognano.harness.leaf_unity.note_budget import NoteBudget
 from frognano.harness.leaf_unity.code_asset_graph import CodeAssetGraph
 from frognano.harness.leaf_unity.green_minimality import (
     GreenMinimality,
@@ -241,6 +242,12 @@ class UnityToolbox:
         self.harmful: HarmfulEdits | None = None
         # unity.clear_notes, set by the extension: what the harness did is not listed as a change of the agent's.
         self.clear_notes = False
+        # vf-hehe flags, set by the extension (all off by default).
+        self.peers_override_only = False
+        self.real_editor_state = False
+        self.note_budget: NoteBudget | None = None
+        self.last_full: dict[str, dict[str, Any]] = {}
+        self.end_compile_errors: list[str] = []  # of the project as an attempt left it (visible_failures)
         self._code_order: list[str] = []
         # The container may have written files Unity has not imported yet.
         self._dirty = True
@@ -370,6 +377,7 @@ class UnityToolbox:
                 self.context,
                 fixes=self.finding_fixes,
                 strict=self.strict_checks,
+                peers_override_only=self.peers_override_only,
             )
             section = consistency.render(findings)
         except Exception:  # noqa: BLE001 - a hint must never break the episode
@@ -575,7 +583,12 @@ class UnityToolbox:
         (unity.pass_note), for a run of the whole mode; "" otherwise."""
         if not self._full_run:
             return ""
-        notes = []
+        if total > 0:
+            failing_names = sorted(
+                str(item.get("fullName") or item.get("name") or "?") for item in failed_items
+            )
+            self.last_full[mode] = {"total": int(total), "failing": failing_names}
+        tagged: list[tuple[str, str]] = []
         if self.changes is not None:
             try:
                 note = self.changes.after_run(
@@ -592,16 +605,16 @@ class UnityToolbox:
             except Exception:  # noqa: BLE001 - a hint must never break the episode
                 note = ""
             if note:
-                notes.append(note)
+                tagged.append(("new_failure", note))
         passing = total > 0 and failed == 0 and not failed_items
         if self.refuted is not None and total > 0:
             note = self._undo_refuted(mode, failed_items)
             if note:
-                notes.append(note)
+                tagged.append(("undo_refuted", note))
         if self.harmful is not None and total > 0:
             note = self._undo_harmful(mode, failed_items)
             if note:
-                notes.append(note)
+                tagged.append(("undo_harmful", note))
         if not passing:
             self._changes_at_failure = self._changes_total
         if failed > 0 or failed_items:
@@ -615,11 +628,11 @@ class UnityToolbox:
                 )
                 note = self._game_exceptions(self._failures_text)
                 if note:
-                    notes.append(note)
+                    tagged.append(("console_frames", note))
             restored = self.harmful is not None and self.harmful.result is not None
             note = "" if restored else self._lines_section()  # after a restore the record is of another state
             if note:
-                notes.append(note)
+                tagged.append(("line_runs", note))
         elif total > 0:
             self._failures_text = None
         # v61: edits that the green run does not need (only after a failing run of this mode).
@@ -629,8 +642,11 @@ class UnityToolbox:
             else None
         )
         if verdict is not None:
-            notes.append(
-                revert_note(verdict.files) if verdict.restored else note_for(verdict.files)
+            tagged.append(
+                (
+                    "green_minimality",
+                    revert_note(verdict.files) if verdict.restored else note_for(verdict.files),
+                )
             )
         if (
             passing
@@ -644,7 +660,12 @@ class UnityToolbox:
                 if verdict is not None and not verdict.restored
                 else edit_guidance.PASS_NOTE
             )
-            notes.append(template.format(total=total))
+            tagged.append(("pass_note", template.format(total=total)))
+        notes = (
+            self.note_budget.select(tagged)
+            if self.note_budget is not None
+            else [txt for _, txt in tagged]
+        )
         return "\n".join(notes)
 
     def _green_again(self) -> list[str]:
@@ -881,7 +902,7 @@ class UnityToolbox:
         streak = 0
         for _ in range(_READY_POLLS):
             state = self._editor_state()
-            if state is not None and _editor_idle(state):
+            if state is not None and _editor_idle(state, strict=self.real_editor_state):
                 streak += 1
                 if streak >= 2:
                     return state
@@ -903,10 +924,15 @@ class UnityToolbox:
             return None
         return data
 
-    def _probe_failures(self, mode: str, stop_at: float | None = None) -> list[tuple[str, str]] | None:
-        """unity.undo_harmful: like _probe_green, with the failing tests of the run; None when it could not run."""
+    def _probe_failures(
+        self,
+        mode: str,
+        stop_at: float | None = None,
+        test_names: list[str] | None = None,
+    ) -> list[tuple[str, str]] | None:
+        """unity.undo_harmful: failing tests of a probe run; None when it could not run."""
         self._probe_failed: list[dict[str, Any]] | None = None
-        if self._probe_green(mode, stop_at):
+        if self._probe_green(mode, stop_at, test_names=test_names):
             return []
         if not self._probe_failed:
             return None
@@ -915,11 +941,17 @@ class UnityToolbox:
             for item in self._probe_failed
         ]
 
-    def _probe_green(self, mode: str, stop_at: float | None = None) -> bool:
-        """v61: one more run of the whole mode. True when it ran without compile errors (before
-        and after) and every visible test passed; False when it was red or could not start;
-        raises when the run was lost or did not finish by `stop_at` / the test timeout."""
+    def _probe_green(
+        self,
+        mode: str,
+        stop_at: float | None = None,
+        test_names: list[str] | None = None,
+    ) -> bool:
+        """v61: one more run of the mode (or targeted test_names). True when it ran without
+        compile errors and every tested item passed; False when red or could not start."""
         request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
+        if test_names:
+            request["test_names"] = list(test_names)
         if mode == "PlayMode":
             request["init_timeout"] = 120000
         job_id = None
@@ -987,7 +1019,8 @@ class UnityToolbox:
         count as one failure. Writes no note and changes no file."""
         try:
             self._resync_now(stop_at)
-            if self._compile_errors():
+            self.end_compile_errors = self._compile_errors()
+            if self.end_compile_errors:
                 return 1
             request: dict[str, Any] = {"mode": mode, "include_failed_tests": True}
             if mode == "PlayMode":
@@ -1719,9 +1752,10 @@ def _is_animator(name: str) -> bool:
     return name.strip().rsplit(".", 1)[-1] == "Animator"
 
 
-def _editor_idle(state: dict[str, Any]) -> bool:
+def _editor_idle(state: dict[str, Any], *, strict: bool = False) -> bool:
     """v61: an mcpforunity://editor/state snapshot of an Editor that can take a refresh or a
-    test run now."""
+    test run now. With `strict` (unity.real_editor_state), an empty or disconnected snapshot
+    without real editor/compilation metadata is not accepted as idle."""
     advice = state.get("advice")
     if not isinstance(advice, dict):
         return False
@@ -1731,10 +1765,14 @@ def _editor_idle(state: dict[str, Any]) -> bool:
         if not blocking or blocking & _BUSY_REASONS:
             return False
     editor = state.get("editor")
+    if strict and not isinstance(editor, dict):
+        return False
     play = editor.get("play_mode") if isinstance(editor, dict) else None
     if isinstance(play, dict) and (play.get("is_playing") or play.get("is_changing")):
         return False
     compilation = state.get("compilation")
+    if strict and not isinstance(compilation, dict):
+        return False
     if isinstance(compilation, dict) and (
         compilation.get("is_compiling") or compilation.get("is_domain_reload_pending")
     ):

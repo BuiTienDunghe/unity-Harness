@@ -597,6 +597,7 @@ class UnitySession:
         root = config.workspace_root.expanduser().resolve()
         root.mkdir(parents=True, exist_ok=True)
         self.config = config
+        self.source = source
         self.library_seed = library_seed_for(config.library_seed, task_dir)
         # A task on a base project keeps only the Assets/ files that changed.
         self.assets_base = (

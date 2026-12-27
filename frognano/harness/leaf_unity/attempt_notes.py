@@ -17,10 +17,12 @@ import re
 from typing import Any
 
 from frognano.harness.leaf_unity.consistency import strip_annotations
+from frognano.harness.leaf_unity.turn_state import TEST_TOOL, classify_test_output
 
 MAX_PLACES = 8
 MAX_CHANGES = 3  # changed lines quoted for one place
 MAX_QUOTE = 110
+MAX_FULL = 420  # for a change that was never tested: the next attempt has to be able to write it again
 _EDITED = re.compile(r"^Edited\b")
 _LINES = re.compile(r"Lines (\d+)-(\d+) after the edit")
 _ASSET_SUFFIXES = (".prefab", ".unity", ".asset", ".mat", ".controller", ".anim")
@@ -69,6 +71,7 @@ def places(trajectory: dict[str, Any]) -> list[dict[str, Any]]:
                     entry["lines"].append((int(span.group(1)), int(span.group(2))))
                 if name == "Edit":
                     entry["changes"].extend(c for c in _changes(args) if c not in entry["changes"])
+                    entry.setdefault("full", []).extend(_changes(args, MAX_FULL, code_only=True))
                     entry.setdefault("replaced", []).extend(_replaced(args))
             elif name in _EDITOR_TOOLS:
                 if str(args.get("action") or "").lower() in _READ_ACTIONS or result.startswith("ERROR"):
@@ -91,19 +94,19 @@ def _replaced(args: dict[str, Any]) -> list[str]:
     return [row for row in lines("old_string") if row not in new]
 
 
-def _changes(args: dict[str, Any]) -> list[tuple[str, str]]:
+def _changes(args: dict[str, Any], limit: int = MAX_QUOTE, *, code_only: bool = False) -> list[tuple[str, str]]:
     """The lines an Edit call replaced, as (old, new) with layout and harness notes left out."""
 
     def lines(key: str) -> list[str]:
         text = args.get(key)
         rows = strip_annotations(text).splitlines() if isinstance(text, str) else []
-        return [row for row in (" ".join(line.split()) for line in rows) if row]
+        return [row for row in (" ".join(line.split()) for line in rows) if row and not (code_only and row.startswith("//"))]
 
     old, new = lines("old_string"), lines("new_string")
     found = []
     for tag, a, b, c, d in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if tag != "equal":
-            found.append((" ".join(old[a:b])[:MAX_QUOTE], " ".join(new[c:d])[:MAX_QUOTE]))
+            found.append((" ".join(old[a:b])[:limit], " ".join(new[c:d])[:limit]))
     return found
 
 
@@ -111,7 +114,12 @@ def changed_lines(records: list[dict[str, Any]] | None) -> list[str] | None:
     """The lines given-up attempts replaced; None in a first attempt."""
     if not records:
         return None
-    return [old for r in records for place in r.get("places") or [] for old in place.get("replaced") or []]
+    return [
+        old
+        for r in records
+        for place in [*(r.get("places") or []), *(r.get("untested") or [])]
+        for old in place.get("replaced") or []
+    ]
 
 
 def _quoted(change: tuple[str, str]) -> str:
@@ -151,10 +159,45 @@ def looked_at(trajectory: dict[str, Any]) -> set[str]:
     return kinds
 
 
-def describe(trajectory: dict[str, Any], failing: int | None, attempt: int) -> dict[str, Any]:
-    """The record of one given-up attempt (kept by the runner until the task ends)."""
+def _split_at_last_run(trajectory: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The calls up to the attempt's last test run that compiled, and those after it, each as a history of its own. A turn can
+    hold several calls, so the cut is between calls, not between messages."""
+    messages = trajectory.get("messages") or []
+    results = {m.get("tool_call_id"): m for m in messages if m.get("role") == "tool"}
+    calls = [call for m in messages if m.get("role") == "assistant" for call in m.get("tool_calls") or []]
+    last = -1
+    for i, call in enumerate(calls):
+        if (call.get("function") or {}).get("name") == TEST_TOOL:
+            result = results.get(call.get("id")) or {}
+            if classify_test_output(result.get("content")).status in ("pass", "fail"):
+                last = i
+
+    def history(part: list[dict[str, Any]]) -> dict[str, Any]:
+        found = [results[call.get("id")] for call in part if call.get("id") in results]
+        return {"messages": [{"role": "assistant", "tool_calls": part}, *found]}
+
+    return history(calls[: last + 1]), history(calls[last + 1 :])
+
+
+def describe(
+    trajectory: dict[str, Any], failing: int | None, attempt: int, *, compile_errors: list[str] | None = None
+) -> dict[str, Any]:
+    """The record of one given-up attempt (kept by the runner until the task ends). `compile_errors`
+    (unity.untested_notes): the project as the attempt left it did not compile, so what it changed
+    after its last real test run was never tested, and `failing` is no count of tests."""
     runs = (trajectory.get("leaf_extension") or {}).get("localized_runs") or []
     before = runs[0].get("failed") if runs and isinstance(runs[0], dict) else None
+    if compile_errors:
+        tested, rest = _split_at_last_run(trajectory)
+        return {
+            "attempt": attempt,
+            "failing": None,
+            "failing_before": before if isinstance(before, int) else None,
+            "places": places(tested),
+            "untested": places(rest),
+            "compile_error": " ".join(str(compile_errors[0]).split())[:240],
+            "looked_at": sorted(looked_at(trajectory)),
+        }
     return {
         "attempt": attempt,
         "failing": failing,
@@ -180,9 +223,15 @@ def render(records: list[dict[str, Any]]) -> str:
         f"{head}: after {'their' if many else 'its'} changes the visible tests still failed. The project "
         "has been put back exactly as it was given. What was changed, and did not fix the bug:"
     ]
+    if any(r.get("untested") for r in records):
+        lines = [
+            f"{head} with the visible tests still failing. The project has been put back exactly as it was given. "
+            "What was changed:"
+        ]
     seen: set[str] = set()
     any_place = False
     helped = False
+    pending = False
     for record in records:
         seen.update(record.get("looked_at") or ())
         shown = record["places"][:MAX_PLACES]
@@ -192,6 +241,20 @@ def render(records: list[dict[str, Any]]) -> str:
             # The changes were part of a fix: say so, or the next attempt is steered away from them.
             tail = f" (visible tests failing: {before} before, {failing} after, so these changes helped but were not enough)"
             helped = True
+        untested = (record.get("untested") or [])[:MAX_PLACES]
+        if untested:
+            pending = True
+            lines.append(
+                f"- attempt {record['attempt']}, NOT TESTED: its last change did not compile ({record['compile_error']}), so "
+                "nobody knows yet whether it is right:"
+            )
+            for place in untested:
+                quotes = "; ".join(_quoted(tuple(c)) for c in (place.get("full") or place.get("changes") or [])[:MAX_CHANGES])
+                lines.append(f"  - {place['place']}" + (f": {quotes}" if quotes else ""))
+            if not shown:
+                continue
+        if record.get("compile_error") and not untested:
+            tail = f" (at its end the project did not compile: {record['compile_error']})"
         if not shown:
             lines.append(f"- attempt {record['attempt']}: changed nothing{tail}")
             continue
@@ -213,12 +276,17 @@ def render(records: list[dict[str, Any]]) -> str:
             )
         else:
             lines.append(
-                "Those changes did not fix the bug, so do not make the same changes again. Most likely the cause is at a "
+                f"{'The tested changes' if pending else 'Those changes'} did not fix the bug, so do not make the same changes again. Most likely the cause is at a "
                 "line or in an object that was not changed there: in another part of the same files, or in another file. "
                 "If the test result still points at one of these lines, that line needs a different change."
             )
-    else:
+    elif not pending:
         lines.append("Nothing was changed in those attempts: this time find the cause and change the project.")
+    if pending:
+        lines.append(
+            "Look at the untested change first: if you agree with its idea, make it again in the simplest form that "
+            "compiles, and run the tests."
+        )
     # A fact, not a guess: a kind of place that no earlier attempt opened even once.
     if seen == {"code"}:
         lines.append(

@@ -50,6 +50,7 @@ class LoopController:
                 mask_observations=loop.context_view == "mask",
                 obs_window=loop.obs_window,
                 compact_every=loop.compact_every,
+                mask_from_tokens=getattr(loop, "mask_from_tokens", 0),
                 past_reasoning=loop.past_reasoning,
                 keep_reasoning_turns=loop.keep_reasoning_turns,
             )
