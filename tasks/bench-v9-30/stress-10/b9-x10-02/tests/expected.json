@@ -9,11 +9,14 @@
  "difficulty": "bench-v9",
  "target_tests": [
   "ConfigMatchesDesignSpec",
+  "LoaderMapsAllPlayerAndEnemyFields",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies",
+  "PlayerAttackKillsEnemy",
+  "PlayerAttackSingleTargetAndCooldownEnforced",
+  "ReachingTargetWinsAndNotBefore",
   "TwoCoinsGiveTwoPoints",
   "Vec2DistanceIsSymmetricAndExact",
-  "LoaderMapsAllPlayerAndEnemyFields",
-  "ReachingTargetWinsAndNotBefore",
-  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+  "WalkingOntoCoinScoresInScene"
  ],
  "fault_locations": [
   {
@@ -210,8 +213,19 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Multiple gameplay, configuration, and scene-sync defects affect this arena build: coins give zero points, direction normalization and vector scaling are both inverted, enemy attack damage, player attack cooldown, and loaded max-health values are off, reaching the exact target score does not win, and live scene views fail to update player position or hide defeated enemies."
+ "report": "Multiple gameplay, configuration, and scene-sync defects affect this arena build: coins give zero points, direction normalization and vector scaling are both inverted, enemy attack damage, player attack cooldown, and loaded max-health values are off, reaching the exact target score does not win, and live scene views fail to update player position or hide defeated enemies.",
+ "visible_failing_on_buggy": [
+  "CoinTouchedByPlayerAddsScore",
+  "CollectingTargetCoinsWins",
+  "EnemyHitDealsDamage",
+  "EnemyRespectsCooldown",
+  "PlayerAttackCooldownExpiresOverTicks",
+  "SceneViewSyncUpdatesCoinAndPlayer",
+  "Vec2DistanceAndNormalizationAreAccurate"
+ ]
 }

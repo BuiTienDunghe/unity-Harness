@@ -62,8 +62,14 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Enemies stand frozen in place and never chase the player across the arena."
+ "report": "Enemies stand frozen in place and never chase the player across the arena.",
+ "visible_failing_on_buggy": [
+  "ConfigMatchesFullPrefabSpec",
+  "EnemyChasesPlayerWhenOutOfContact"
+ ]
 }

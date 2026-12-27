@@ -43,8 +43,13 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "When the player walks over a coin in the live scene, the score increases internally, but the coin object remains visible in the scene instead of disappearing."
+ "report": "When the player walks over a coin in the live scene, the score increases internally, but the coin object remains visible in the scene instead of disappearing.",
+ "visible_failing_on_buggy": [
+  "SceneViewSyncUpdatesCoinAndPlayer"
+ ]
 }

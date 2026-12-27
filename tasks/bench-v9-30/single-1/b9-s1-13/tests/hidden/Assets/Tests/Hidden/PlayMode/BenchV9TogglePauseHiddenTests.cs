@@ -36,13 +36,14 @@ namespace RedRunner.Tests.Hidden
                 $"startScreen={startScreen.IsOpen} pauseScreen={pauseScreen.IsOpen} running={GameManager.Singleton.gameRunning}",
                 Frame, State());
 
-            // Case 2: During run, toggle twice preserves score & coins.
+            // Case 2: During run, toggle twice preserves score & coins (do not call Settle which reloads the scene).
             StartRun();
-            yield return Settle();
+            yield return Frames(20);
             Hold("Horizontal", 1f);
             yield return Frames(35);
             GameManager.Singleton.m_Coin.Value = 7;
             float scoreBefore = Score;
+            pauseScreen = UIManager.Singleton.GetUIScreen(UIScreenInfo.PAUSE_SCREEN);
             m.Invoke(GameManager.Singleton, null);
             yield return null;
             bool pausedOk = !GameManager.Singleton.gameRunning && Time.timeScale == 0f && pauseScreen.IsOpen;

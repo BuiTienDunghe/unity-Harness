@@ -59,7 +59,13 @@
  }
 --- a/Assets/Scripts/Core/GameSimulation.cs
 +++ b/Assets/Scripts/Core/GameSimulation.cs
-@@ -148,7 +148,6 @@
+@@ -143,12 +143,11 @@
+                 }
+ 
+                 var inRange = CollisionRules.Overlaps(Player.Position, Config.PlayerAttackRange, enemy.Position, enemy.Radius);
+-                if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))
++                if (inRange)
+                 {
                      enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));
                      Player.CooldownRemaining = Player.Cooldown;
                      Log.Add($"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})");

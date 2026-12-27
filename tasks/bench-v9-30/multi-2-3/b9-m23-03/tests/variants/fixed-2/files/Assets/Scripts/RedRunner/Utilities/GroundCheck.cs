@@ -13,7 +13,7 @@ namespace RedRunner.Utilities
 		public event GroundedHandler OnGrounded;
 
 		public const string GROUND_TAG = "Ground";
-		public const string GROUND_LAYER_NAME = "Ground";
+		public const string GROUND_LAYER_NAME = "Water";
 
 		[SerializeField]
 		private Collider2D m_Collider2D;
@@ -36,15 +36,15 @@ namespace RedRunner.Utilities
 			Vector2 center = new Vector2 (m_Collider2D.bounds.center.x, m_Collider2D.bounds.center.y);
 			Vector2 right = new Vector2 (m_Collider2D.bounds.min.x, m_Collider2D.bounds.center.y);
 		
-			RaycastHit2D hit1 = Physics2D.Raycast (left, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
+			RaycastHit2D hit1 = Physics2D.Raycast (left, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
 			Debug.DrawRay (left, new Vector2 (0f, -m_RayDistance));
 			bool grounded1 = hit1 != null && hit1.collider != null && hit1.collider.CompareTag (GROUND_TAG);
 		
-			RaycastHit2D hit2 = Physics2D.Raycast (center, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
+			RaycastHit2D hit2 = Physics2D.Raycast (center, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
 			Debug.DrawRay (center, new Vector2 (0f, -m_RayDistance));
 			bool grounded2 = hit2 != null && hit2.collider != null && hit2.collider.CompareTag (GROUND_TAG);
 		
-			RaycastHit2D hit3 = Physics2D.Raycast (right, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
+			RaycastHit2D hit3 = Physics2D.Raycast (right, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
 			Debug.DrawRay (right, new Vector2 (0f, -m_RayDistance));
 			bool grounded3 = hit3 != null && hit3.collider != null && hit3.collider.CompareTag (GROUND_TAG);
 

@@ -811,13 +811,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1423844654504150}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 638ab65e4f6d3bf46b054f2171b213f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Collider2D: {fileID: 61432154269350116}
-  m_RayDistance: 0.01
+  m_RayDistance: 0.25
 --- !u!1 &1615540029375260
 GameObject:
   m_ObjectHideFlags: 0

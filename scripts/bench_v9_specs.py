@@ -230,9 +230,19 @@ SINGLE_1_TASKS: list[BenchV9Task] = [
         ),
         places=[[
             (CORE + "GameSimulation.cs", code(
+                "                if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))\n"
+                "                {\n"
+                "                    enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));\n"
+                "                    Player.CooldownRemaining = Player.Cooldown;\n"
                 "                    Log.Add($\"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})\");\n"
-                "                    break;\n",
-                "                    Log.Add($\"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})\");\n",
+                "                    break;\n"
+                "                }\n",
+                "                if (inRange)\n"
+                "                {\n"
+                "                    enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));\n"
+                "                    Player.CooldownRemaining = Player.Cooldown;\n"
+                "                    Log.Add($\"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})\");\n"
+                "                }\n",
                 "GameSimulation.PlayerAttack",
             )),
         ]],
@@ -480,27 +490,11 @@ MULTI_2_3_TASKS: list[BenchV9Task] = [
         ),
         places=[
             [(RR + "Utilities/GroundCheck.cs", code(
-                "\t\t\tRaycastHit2D hit1 = Physics2D.Raycast (left, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));\n"
-                "\t\t\tDebug.DrawRay (left, new Vector2 (0f, -m_RayDistance));\n"
-                "\t\t\tbool grounded1 = hit1 != null && hit1.collider != null && hit1.collider.CompareTag (GROUND_TAG);\n"
-                "\t\t\n"
-                "\t\t\tRaycastHit2D hit2 = Physics2D.Raycast (center, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));\n"
-                "\t\t\tDebug.DrawRay (center, new Vector2 (0f, -m_RayDistance));\n"
-                "\t\t\tbool grounded2 = hit2 != null && hit2.collider != null && hit2.collider.CompareTag (GROUND_TAG);\n"
-                "\t\t\n"
-                "\t\t\tRaycastHit2D hit3 = Physics2D.Raycast (right, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));\n",
-                "\t\t\tRaycastHit2D hit1 = Physics2D.Raycast (left, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));\n"
-                "\t\t\tDebug.DrawRay (left, new Vector2 (0f, -m_RayDistance));\n"
-                "\t\t\tbool grounded1 = hit1 != null && hit1.collider != null && hit1.collider.CompareTag (GROUND_TAG);\n"
-                "\t\t\n"
-                "\t\t\tRaycastHit2D hit2 = Physics2D.Raycast (center, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));\n"
-                "\t\t\tDebug.DrawRay (center, new Vector2 (0f, -m_RayDistance));\n"
-                "\t\t\tbool grounded2 = hit2 != null && hit2.collider != null && hit2.collider.CompareTag (GROUND_TAG);\n"
-                "\t\t\n"
-                "\t\t\tRaycastHit2D hit3 = Physics2D.Raycast (right, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));\n",
-                "GroundCheck.Update",
+                '\t\tpublic const string GROUND_LAYER_NAME = "Ground";\n',
+                '\t\tpublic const string GROUND_LAYER_NAME = "Water";\n',
+                "GroundCheck.GROUND_LAYER_NAME",
             ))],
-            [(rt.RUNNER_PREFAB, rt.field_of("Utilities/GroundCheck", 0, "m_RayDistance", "0.01"))],
+            [(rt.RUNNER_PREFAB, rt.field_of("Utilities/GroundCheck", 0, "m_Enabled", "0"))],
         ],
         expected_hidden_targets=["Jump_ReachesDesignHeight"],
     ),
@@ -624,8 +618,9 @@ MULTI_2_3_TASKS: list[BenchV9Task] = [
         task_kind="repair",
         shape="inverse",
         report=(
-            "Unit direction vectors point in the exact opposite direction of the input vector, and "
-            "fixing only that breaks both player steering and enemy pursuit."
+            "Unit direction vectors point in the opposite direction of the input vector, while "
+            "player movement and enemy chasing still appear to head the expected way despite "
+            "that inversion."
         ),
         places=[
             [(CORE + "Vec2.cs", code(
@@ -753,9 +748,19 @@ STRESS_10_TASKS: list[BenchV9Task] = [
                 "CollisionRules.Overlaps",
             ))],
             [(CORE + "GameSimulation.cs", code(
+                "                if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))\n"
+                "                {\n"
+                "                    enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));\n"
+                "                    Player.CooldownRemaining = Player.Cooldown;\n"
                 "                    Log.Add($\"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})\");\n"
-                "                    break;\n",
-                "                    Log.Add($\"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})\");\n",
+                "                    break;\n"
+                "                }\n",
+                "                if (inRange)\n"
+                "                {\n"
+                "                    enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));\n"
+                "                    Player.CooldownRemaining = Player.Cooldown;\n"
+                "                    Log.Add($\"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})\");\n"
+                "                }\n",
                 "GameSimulation.PlayerAttack",
             ))],
             [(CORE + "GameSimulation.cs", code(
@@ -779,8 +784,6 @@ STRESS_10_TASKS: list[BenchV9Task] = [
         ],
         expected_hidden_targets=[
             "LoaderMapsAllPlayerAndEnemyFields",
-            "PlayerMovesAtConfiguredSpeed",
-            "PlayerDiagonalMovementIsNormalized",
             "PlayerAttackKillsEnemy",
             "PlayerAttackSingleTargetAndCooldownEnforced",
             "EnemyMovesTowardPlayerAlongBothAxes",
@@ -789,7 +792,7 @@ STRESS_10_TASKS: list[BenchV9Task] = [
             "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies",
         ],
         fault_to_targets={
-            "f01_player_speed": ["PlayerMovesAtConfiguredSpeed", "LoaderMapsAllPlayerAndEnemyFields"],
+            "f01_player_speed": ["LoaderMapsAllPlayerAndEnemyFields"],
             "f02_player_range": ["PlayerAttackKillsEnemy", "LoaderMapsAllPlayerAndEnemyFields"],
             "f03_enemy_speed": ["EnemyMovesTowardPlayerAlongBothAxes", "LoaderMapsAllPlayerAndEnemyFields"],
             "f04_target_score": ["LoaderMapsAllPlayerAndEnemyFields"],

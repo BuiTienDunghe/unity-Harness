@@ -55,8 +55,13 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Unit direction vectors point in the exact opposite direction of the input vector, and fixing only that breaks both player steering and enemy pursuit."
+ "report": "Unit direction vectors point in the opposite direction of the input vector, while player movement and enemy chasing still appear to head the expected way despite that inversion.",
+ "visible_failing_on_buggy": [
+  "Vec2DistanceAndNormalizationAreAccurate"
+ ]
 }

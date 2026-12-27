@@ -1,4 +1,4 @@
-Bug report: Unit direction vectors point in the exact opposite direction of the input vector, and fixing only that breaks both player steering and enemy pursuit.
+Bug report: Unit direction vectors point in the opposite direction of the input vector, while player movement and enemy chasing still appear to head the expected way despite that inversion.
 
 The game is a Unity 2022.3 project (coin-arena) in /app. The Unity Editor is not
 available, and there is no .csproj or .sln to build. To compile the game code and

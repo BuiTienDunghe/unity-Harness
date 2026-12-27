@@ -143,7 +143,7 @@ namespace CoinArena.Core
                 }
 
                 var inRange = CollisionRules.Overlaps(Player.Position, Config.PlayerAttackRange, enemy.Position, enemy.Radius);
-                if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))
+                if (inRange)
                 {
                     enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));
                     Player.CooldownRemaining = Player.Cooldown;
