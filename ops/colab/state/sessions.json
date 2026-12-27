@@ -1,0 +1,28 @@
+{
+  "gs-test-20261226-1324": {
+    "gpu": "CPU",
+    "workers": 0,
+    "commit": "",
+    "created": "2026-12-26T13:24:26+00:00",
+    "deadline": "2026-12-26T14:14:26+00:00",
+    "mode": "attached",
+    "status": "stopped",
+    "units_before": 0.0,
+    "teardown_by": "vm_self_stop",
+    "owner_session": "0aba3937-ee51-4162-b2d9-e9e6792fb64b",
+    "batch": "cpu_preflight"
+  },
+  "gs-20261226-1330": {
+    "gpu": "L4",
+    "workers": 1,
+    "commit": "d07dd7860134b6e43b0f89c3a4e63cec40dec9b4",
+    "created": "2026-12-26T19:23:52+00:00",
+    "deadline": "2026-12-27T00:53:52+00:00",
+    "mode": "detached",
+    "status": "stopped",
+    "units_before": 80.26,
+    "teardown_by": "agent_stop",
+    "batch": "nanbeige-q4",
+    "owner_session": "ee9aa070-9968-4e9f-84ac-6d38dbc1ec32"
+  }
+}

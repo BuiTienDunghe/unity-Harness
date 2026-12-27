@@ -1,0 +1,39 @@
+{
+ "cli_version": "0.8.1",
+ "checked_at": "2026-12-26T13:26:14+00:00",
+ "auth": "oauth2 (default of the installed CLI; no --auth flag needed); keyring backend keyrings.alt PlaintextKeyring",
+ "usage_raw": "Current balance: 200.00 compute units\nUsage rate: 0.00/hr\nActive assignments: 0\n",
+ "usage_parse": {
+  "balance_regex": "Current balance:\\s*([0-9.]+)\\s*compute units",
+  "rate_regex": "Usage rate:\\s*([0-9.]+)/hr"
+ },
+ "sessions_raw_example": "[gs-test-20261121-0237] m-s-use4b2-3aj2t5eujfc7n | Hardware: CPU | Shape: Standard | Variant: DEFAULT\n",
+ "teardown": {
+  "T1": "pass",
+  "T2": "pass",
+  "T3": {
+   "result": "pass",
+   "command": "colab exec -s NAME --env SELFSTOP_S=.. -f ops/colab/remote/selfstop.py"
+  },
+  "T4_vm_survives_client_kill": true,
+  "T5_detached_survives_30min": null
+ },
+ "notes": {
+  "T4": "SIGKILL of the local `colab run` client: VM still listed 4.5 min later; stopped by agent. => a killed client leaks the VM; Stop/SessionEnd hooks are the safety net.",
+  "T5": "Skipped by user decision 2026-11-21: no detached mode. VM with a nohup process and no kernel calls was still alive at >=10 min. Every runtime runs attached and is stopped by the agent; the hook blocks ending a turn otherwise.",
+  "drivemount": "colab drivemount is interactive (needs a human); not agent-runnable per bundled SKILL.md.",
+  "requalified": "2026-12-26 on CLI 0.8.1: T1-T3 rerun on CPU; T4/T5 copied from 0.8.0 (2026-11-21).",
+  "ssh": "One SSH session per runtime (HTTP 429). The tunnel holds it; use colab exec for everything else."
+ },
+ "teardown_verified": true,
+ "self_stop_verified": true,
+ "poll_minutes": 10,
+ "env": {
+  "python": "3.13.18",
+  "torch": "2.14.1+cpu (CPU image)",
+  "cuda": null,
+  "nvcc": "absent on CPU image",
+  "runtime_version": "release-colab-external-images_20261118-060058_RC00",
+  "cpu_runtime": "2 vCPU, 12 GB RAM, 226 GB disk"
+ }
+}

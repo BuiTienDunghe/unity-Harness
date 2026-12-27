@@ -1,0 +1,2 @@
+runtime,date,gpu,workers,commit,batch,jobs_ok,jobs_failed,wall_h,units_before,units_after,units_used,rate_reported,units_per_job,gpu_util_mean,vram_peak_gb,cpu_mean,teardown_by,notes
+gs-20261226-1330,2026-12-26,L4,1,d07dd786,nanbeige-q4,10,2,5.32,80.26,65.78,14.48,,1.45,,,,agent_stop,"jobs = tasks played; L4 stopped by the agent 07:43 +07; tunnel then recreated a CPU runtime 07:44-08:00 (0.02 units, in units_used); watcher had written vm_self_stop and 5.67 h"

@@ -1,0 +1,9 @@
+{
+ "commit": "8e5de30000d4195fe884856a990fb0ee60e46a82",
+ "config_hashes": {
+  "configs/v8-multi-place.yaml": "sha256:e20fb269cef09099bcc45103b4dba05a40890ac1c6c85250276d4065f35a4f19",
+  "ops/colab/remote/serve.sh": "sha256:cb7fe3d3da3c8be23916903a431e69f91f7e43dc6379bf79ca3a22f8c8a5088e"
+ },
+ "time": "2026-12-26T15:44:31+00:00",
+ "note": "serve.sh is unchanged since its test on a Colab CPU VM (13:30 UTC). Harness of this commit: full test suite without new failures, and mp-dev-03 and mp-dev-08 played with LFM3 in local Unity. Dirty files under tasks/free are not used by this run."
+}
