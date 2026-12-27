@@ -29,6 +29,6 @@
    "Assets/Prefabs/RedRunner.prefab"
   ],
   "note": "A jump sets vy = m_JumpStrength; the rise is vy^2 / 2g with g about 15.1, so 14 gives about 6.5. Raising the jump strength or lowering gravity both pass.",
-  "source_hash": "70330e7fcd540462b295bdcbdb164df6951cfcd68599fe5333fee82436493c6c"
+  "source_hash": "81fd6d866e57023c75105e37d96c8d73bf69da7a52cc751f47d4de78fce40178"
  }
 }
