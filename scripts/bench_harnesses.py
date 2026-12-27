@@ -159,7 +159,7 @@ def run_other(harness: str, config_file: Path, out: Path, run_id: str, host_door
 
     verifier.unity_reward = keep_only
     config = load_config(config_file)
-    config = replace(config, output_dir=out, max_workers=1, model=replace(config.model, base_url=f"{host_door}/r/{run_id}/v1", gpu_temp_pause_c=None),
+    config = replace(config, output_dir=out, max_workers=1, model=replace(config.model, base_url=f"{host_door}/r/{run_id}/v1", gpu_temp_pause_c=config.model.gpu_temp_pause_c if os.environ.get("BENCH_LOCAL_GPU") else None),
                      docker=replace(config.docker, binary=DOCKER), unity_grading=replace(config.unity_grading, enabled=False))
     if harness != "leaf":
         load = runner.load_dataset
@@ -172,7 +172,8 @@ def run_other(harness: str, config_file: Path, out: Path, run_id: str, host_door
 def run_ours(config_file: Path, out: Path, run_id: str, host_door: str, ours: Path, tasks: Path) -> int:
     env = {**os.environ, "PYTHONPATH": str(ours), "FROGNANO_LOCAL_TASKS": tasks.as_posix(), "FROGNANO_MODEL_BASE_URL": f"{host_door}/r/{run_id}/v1"}
     command = [sys.executable, "scripts/run_matrix.py", "--config", str(config_file), "--out", str(out), "--models", "qwen3.5-4b", "--conditions", "F4"]
-    command += ["--base-url", f"{host_door}/r/{run_id}/v1", "--tokenizer", os.environ["FROGNANO_TOKENIZER"], "--no-gpu-temp-hold"]
+    command += ["--base-url", f"{host_door}/r/{run_id}/v1", "--tokenizer", os.environ["FROGNANO_TOKENIZER"]]
+    command += [] if os.environ.get("BENCH_LOCAL_GPU") else ["--no-gpu-temp-hold"]  # the model runs on another machine
     return subprocess.run(command, cwd=ours, env=env, check=False).returncode
 
 
