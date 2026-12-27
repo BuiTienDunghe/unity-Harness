@@ -1,13 +1,15 @@
 # So sánh v7, v8-clean và vf-hehe trên `bench-v9-30`
 
-Cả ba bản dùng Qwen3.5-4B, mỗi bài một lần chạy. Các bảng được điền dần: **ô trống là chưa có kết quả, và chưa kết luận được gì khi chưa chạy xong.**
+Cả ba bản dùng Qwen3.5-4B, mỗi bài một lần chạy. Các bảng được điền dần: ô trống là chưa có kết quả.
+
+**Kết quả 25 bài đầu (28/12): ba bản ngang nhau.** Trên 22 bài sửa lỗi, vf-hehe sửa thật 17, v7 15, v8-clean 15; qua hết test ẩn thì v7 21, vf-hehe 20, v8-clean 17. Chênh lệch này nhỏ hơn mức đặt trước (6 bài), nên chưa bản nào được coi là tốt hơn.
 
 ## Cần chạy gì
 
 | Phần | Số lượt | Máy | Trạng thái |
 |---|---|---|---|
-| `single-1` + `multi-2-3`: 25 bài × 3 bản | 75 | máy chính | đang chạy từ 23:58 ngày 27/12 |
-| `stress-10`: 5 bài × 3 bản | 15 | máy thứ hai | chưa chạy |
+| `single-1` + `multi-2-3`: 25 bài × 3 bản | 75 | máy chính | **xong** 06:42 ngày 28/12, đủ 75 điểm |
+| `stress-10`: 5 bài × 3 bản | 15 | máy chính | đang chạy từ 06:42 ngày 28/12 |
 
 Một bài phải chạy đủ ba bản trên **cùng một máy**. Hai máy có thể chia nhau các bài khác nhau.
 
@@ -47,29 +49,29 @@ python scripts/compare_table.py D:\out
 
 | Nhóm | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| **Số chính: 22 bài sửa lỗi** | qua test 4/4 | qua test 5/5 | qua test 4/4 |
-| Một chỗ lỗi (12 bài) | qua test 2/2 | qua test 2/2 | qua test 2/2 |
-| 2-3 chỗ lỗi (10 bài) | qua test 2/2 | qua test 3/3 | qua test 2/2 |
-| Thêm tính năng (báo riêng) (3 bài) | chưa chạy | chưa chạy | chưa chạy |
+| **Số chính: 22 bài sửa lỗi** | qua test 21/22, sửa thật 15/22 | qua test 17/22, sửa thật 15/22 | qua test 20/22, sửa thật 17/22 |
+| Một chỗ lỗi (12 bài) | qua test 11/12, sửa thật 8/12 | qua test 10/12, sửa thật 9/12 | qua test 11/12, sửa thật 10/12 |
+| 2-3 chỗ lỗi (10 bài) | qua test 10/10, sửa thật 7/10 | qua test 7/10, sửa thật 6/10 | qua test 9/10, sửa thật 7/10 |
+| Thêm tính năng (báo riêng) (3 bài) | qua test 3/3 | qua test 2/3 | qua test 3/3 |
 | 10 lỗi trong một bài (báo riêng) (5 bài) | chưa chạy | chưa chạy | chưa chạy |
 
 ### 2. Hơn thua từng cặp, trên 22 bài sửa lỗi
 
-Tính theo qua test ẩn; sẽ đổi sang sửa thật sau khi đọc tay, chỉ trên bài cả hai bản đã chạy.
+Tính theo sửa thật (bài chưa đọc tay thì theo qua test), chỉ trên bài cả hai bản đã chạy.
 
 | Cặp | Bài chung | Chỉ bản đầu được | Chỉ bản sau được | p (kiểm định dấu) | Kết luận |
 |---|---|---|---|---|---|
-| v7 và v8-clean | 4/22 | 0 | 0 | 1.00 | chưa chạy xong |
-| v7 và vf-hehe | 4/22 | 0 | 0 | 1.00 | chưa chạy xong |
-| v8-clean và vf-hehe | 4/22 | 0 | 0 | 1.00 | chưa chạy xong |
+| v7 và v8-clean | 22/22 | 2 | 2 | 1.00 | ngang nhau |
+| v7 và vf-hehe | 22/22 | 2 | 4 | 0.69 | ngang nhau |
+| v8-clean và vf-hehe | 22/22 | 1 | 3 | 0.62 | ngang nhau |
 
 ### 3. Chi phí, trung vị trên các bài đã chạy đủ ba bản
 
 |  | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| Phút model làm bài (4 bài) | 0.7 | 0.75 | 0.65 |
-| Số bước (4 bài) | 5 | 5 | 5 |
-| Số lần thử (4 bài) | 1 | 1 | 1 |
+| Phút model làm bài (25 bài) | 1.7 | 2.2 | 2.2 |
+| Số bước (25 bài) | 19 | 14 | 20 |
+| Số lần thử (25 bài) | 1 | 1 | 1 |
 
 ### 4. Từng bài
 
@@ -77,41 +79,41 @@ Tính theo qua test ẩn; sẽ đổi sang sửa thật sau khi đọc tay, ch�
 
 | Bài | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| `b9-s1-01` |  |  |  |
-| `b9-s1-02` |  |  |  |
-| `b9-s1-03` | qua test (5 bước, 0.7 phút) | qua test (5 bước, 0.7 phút) | qua test (5 bước, 0.7 phút) |
-| `b9-s1-04` |  |  |  |
-| `b9-s1-05` |  |  |  |
-| `b9-s1-06` |  |  |  |
-| `b9-s1-07` |  |  |  |
-| `b9-s1-08` | qua test (3 bước, 0.7 phút) | qua test (3 bước, 0.5 phút) | qua test (3 bước, 0.6 phút) |
-| `b9-s1-09` |  |  |  |
-| `b9-s1-10` |  |  |  |
-| `b9-s1-11` |  |  |  |
-| `b9-s1-12` |  |  |  |
+| `b9-s1-01` | chỉ qua test (29 bước, 6.1 phút) | trượt (132 bước, 30.6 phút) | chỉ qua test (23 bước, 7.3 phút) |
+| `b9-s1-02` | chỉ qua test (32 bước, 3.9 phút) | chỉ qua test (177 bước, 12.4 phút) | sửa thật (22 bước, 1.9 phút) |
+| `b9-s1-03` | sửa thật (5 bước, 0.7 phút) | sửa thật (5 bước, 0.7 phút) | sửa thật (5 bước, 0.7 phút) |
+| `b9-s1-04` | sửa thật (4 bước, 0.8 phút) | sửa thật (4 bước, 0.8 phút) | sửa thật (4 bước, 1.4 phút) |
+| `b9-s1-05` | sửa thật (10 bước, 1.2 phút) | sửa thật (6 bước, 0.7 phút) | sửa thật (7 bước, 1.5 phút) |
+| `b9-s1-06` | sửa thật (4 bước, 0.6 phút) | sửa thật (4 bước, 0.8 phút) | sửa thật (4 bước, 0.6 phút) |
+| `b9-s1-07` | chỉ qua test (80 bước, 15.7 phút) | sửa thật, thừa chỗ (99 bước, 13.4 phút) | sửa thật (40 bước, 3.7 phút) |
+| `b9-s1-08` | sửa thật (3 bước, 0.7 phút) | sửa thật (3 bước, 0.5 phút) | sửa thật (3 bước, 0.6 phút) |
+| `b9-s1-09` | sửa thật (7 bước, 0.7 phút) | sửa thật (12 bước, 1.3 phút) | sửa thật (7 bước, 2.2 phút) |
+| `b9-s1-10` | trượt (8 bước, 0.7 phút) | trượt (5 bước, 0.7 phút) | trượt (8 bước, 1.0 phút) |
+| `b9-s1-11` | sửa thật (12 bước, 0.7 phút) | sửa thật (6 bước, 0.5 phút) | sửa thật (12 bước, 0.5 phút) |
+| `b9-s1-12` | sửa thật, thừa chỗ (100 bước, 17.3 phút) | sửa thật (28 bước, 2.2 phút) | sửa thật, thừa chỗ (25 bước, 2.0 phút) |
 
 **2-3 chỗ lỗi**
 
 | Bài | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| `b9-m23-01` |  |  |  |
-| `b9-m23-02` |  |  |  |
-| `b9-m23-03` |  | qua test (22 bước, 2.6 phút) |  |
-| `b9-m23-04` |  |  |  |
-| `b9-m23-05` |  |  |  |
-| `b9-m23-06` | qua test (34 bước, 9.2 phút) | qua test (20 bước, 1.9 phút) | qua test (19 bước, 2.4 phút) |
-| `b9-m23-07` |  |  |  |
-| `b9-m23-08` | qua test (5 bước, 0.3 phút) | qua test (5 bước, 0.8 phút) | qua test (5 bước, 0.5 phút) |
-| `b9-m23-09` |  |  |  |
-| `b9-m23-10` |  |  |  |
+| `b9-m23-01` | sửa thật (77 bước, 10.2 phút) | trượt (196 bước, 31.2 phút) | trượt (150 bước, 33.0 phút) |
+| `b9-m23-02` | chỉ qua test (44 bước, 9.6 phút) | trượt (170 bước, 20.1 phút) | chỉ qua test (76 bước, 30.2 phút) |
+| `b9-m23-03` | sửa thật (133 bước, 17.7 phút) | sửa thật, thừa chỗ (22 bước, 2.6 phút) | sửa thật (85 bước, 15.8 phút) |
+| `b9-m23-04` | chỉ qua test (59 bước, 21.5 phút) | chỉ qua test (28 bước, 6.7 phút) | sửa thật (20 bước, 4.5 phút) |
+| `b9-m23-05` | sửa thật, thừa chỗ (19 bước, 4.6 phút) | trượt (180 bước, 18.8 phút) | sửa thật, thừa chỗ (21 bước, 6.6 phút) |
+| `b9-m23-06` | sửa thật, thừa chỗ (34 bước, 9.2 phút) | sửa thật (20 bước, 1.9 phút) | chỉ qua test (19 bước, 2.4 phút) |
+| `b9-m23-07` | sửa thật (10 bước, 0.9 phút) | sửa thật (11 bước, 1.0 phút) | sửa thật (10 bước, 1.0 phút) |
+| `b9-m23-08` | sửa thật (5 bước, 0.3 phút) | sửa thật (5 bước, 0.8 phút) | sửa thật (5 bước, 0.5 phút) |
+| `b9-m23-09` | chỉ qua test (25 bước, 3.0 phút) | sửa thật (14 bước, 2.5 phút) | sửa thật (22 bước, 2.9 phút) |
+| `b9-m23-10` | sửa thật (9 bước, 1.6 phút) | sửa thật (9 bước, 3.0 phút) | sửa thật (32 bước, 4.7 phút) |
 
 **Thêm tính năng (báo riêng)**
 
 | Bài | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| `b9-s1-13` |  |  |  |
-| `b9-s1-14` |  |  |  |
-| `b9-s1-15` |  |  |  |
+| `b9-s1-13` | qua test (22 bước, 1.7 phút) | trượt (200 bước, 22.1 phút) | qua test (21 bước, 3.6 phút) |
+| `b9-s1-14` | qua test (8 bước, 1.5 phút) | qua test (7 bước, 0.8 phút) | qua test (8 bước, 0.9 phút) |
+| `b9-s1-15` | qua test (36 bước, 4.3 phút) | qua test (86 bước, 7.9 phút) | qua test (79 bước, 7.0 phút) |
 
 **10 lỗi trong một bài (báo riêng)**
 
@@ -124,6 +126,17 @@ Tính theo qua test ẩn; sẽ đổi sang sửa thật sau khi đọc tay, ch�
 | `b9-x10-05` |  |  |  |
 
 <!-- end of table -->
+
+## Ghi chú khi đọc bảng
+
+- **Đọc tay:** các bản sửa qua test nhưng khác lời giải mẫu được đọc không kèm tên bản, dấu được ghi trước khi mở tên; riêng `b9-m23-02` được chấm sau khi đã biết tên (cả hai bản qua test đều bị chấm "chỉ qua test"). Người đọc đã thấy bảng qua/trượt trước đó và là người làm vf-hehe, nên việc giấu tên không trọn vẹn. `judgement.json` có dấu của từng bài.
+- **"Chỉ qua test"** nghĩa là test ẩn xanh nhưng game vẫn khác bản đúng, ví dụ v7 ở `b9-m23-09` viết cứng điểm thắng 3 vào code, nên giá trị cài trong scene không còn tác dụng.
+- **Sát ranh giới:** v8-clean ở `b9-m23-03` bật lại `GroundCheck` bằng ghi đè trong `Play.unity`, còn prefab vẫn tắt; được tính là sửa thật. Không tính thì v8-clean còn 14. Ở `b9-m23-05`, v7 và vf-hehe gọi `Die(true)`, nên chết nước có thêm hiệu ứng máu; được tính là sửa thật, thừa chỗ. Không tính thì v7 còn 14, vf-hehe còn 16. Kết luận không đổi trong mọi cách tính.
+- **`b9-s1-10`:** cả ba bản trượt giống nhau. Chúng thêm lại lệnh `break` nhưng bỏ sót điều kiện chờ giữa hai đòn (`CanAttack`).
+- **`b9-m23-05`, v8-clean:** Unity không trả lời sau khi model tự viết thêm một `AudioSource` vào `Audio Manager.prefab`, và lần chấm bị tắt sau 480 giây khi đang nạp file đó. Bộ chạy tự làm lại với số bước còn lại, vẫn trượt.
+- **Bộ nhớ:** model được nạp lại 40 lần khi RAM gần hết. Tính theo lượt đang chạy lúc đó: v7 24 lần, v8-clean 28, vf-hehe 23 (một lần nạp lại có thể chạm cả hai luồng). Mỗi lần model phải đọc lại phần đang làm, nên lượt đó chậm hơn.
+- **Ba bài thêm tính năng** chỉ tính theo test ẩn, đúng luật đặt trước.
+- Mỗi bài chỉ chạy một lần, một seed.
 
 ## Các lần chạy trước, cùng Qwen3.5-4B
 

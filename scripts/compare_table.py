@@ -80,7 +80,7 @@ def main() -> None:
         cells = []
         for version in VERSIONS:
             runs = got(version, group)
-            hand = [t for t in runs if f"{version} {t}" in judged]
+            hand = [t for t, r in runs.items() if f"{version} {t}" in judged or (not r["passes"] and any(f"{version} {x}" in judged for x in runs))]  # a failed task is not repaired
             real = f", sửa thật {sum(solved(version, t) for t in hand)}/{len(hand)}" if hand else ""
             cells.append(f"qua test {sum(bool(r['passes']) for r in runs.values())}/{len(runs)}{real}" if runs else "chưa chạy")
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
