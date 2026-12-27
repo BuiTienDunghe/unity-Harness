@@ -104,7 +104,7 @@ function Result({ run, onZoom }: { run: RunDetail; onZoom: () => void }) {
   const many = run.rounds.of > 1;
   return (
     <section className="result">
-      <h3>{statusName(run)}</h3>
+      <h3 className={run.status === "passed" ? "good" : undefined}>{statusName(run)}</h3>
       {run.job?.error && <pre className="error">{run.job.error}</pre>}
       <p>
         {!run.steps.length ? "Run dừng trước khi model làm được turn nào." : files ? `Model đã đổi ${files} file${many ? " trong round cuối" : ""}.` : `Model đọc ${count("Read")} lần, tìm ${count("Search")} lần nhưng chưa đổi file nào.`}

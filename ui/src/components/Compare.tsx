@@ -32,7 +32,7 @@ export function Compare({ runs }: { runs: RunSummary[] }) {
         <div className="groups" role="group" aria-label="Nhóm run">
           {groups.map((g) => { const t = total(g); return (
             <button key={g} aria-pressed={pick === g} onClick={() => setPick(pick === g ? "" : g)}>
-              <span className="cut">{g}</span><span><b>{t.of ? `${t.ok}/${t.of}` : "0"}</b> run sửa xong{t.rest > 0 && <span className="dim">, {t.rest} run chưa chấm</span>}</span>
+              <span className="cut">{g}</span><span><b>{t.of ? `${t.ok}/${t.of}` : "0"}</b> run thành công{t.rest > 0 && <span className="dim">, {t.rest} run chưa chấm</span>}</span>
             </button>); })}
         </div>
         <table>
@@ -40,7 +40,7 @@ export function Compare({ runs }: { runs: RunSummary[] }) {
           <tbody>{list.map((r) => (
             <tr key={r.key} onClick={() => (location.hash = `/run/${r.key}`)}>
               <td><a href={`#/run/${r.key}`}>{runTitle(r)}</a><small>{r.task}, {pick ? r.batch : runLabel(r)}</small></td>
-              <td className={r.status === "failed" ? "bad" : r.status === "passed" ? "" : "dim"}>{statusName(r)}</td>
+              <td className={r.status === "failed" ? "bad" : r.status === "passed" ? "good" : "dim"}>{statusName(r)}</td>
               <td>{score(r.first)}</td><td>{score(r.last)}</td><td>{allTurns(r)}</td><td>{time(allTime(r))}</td>
             </tr>
           ))}</tbody>

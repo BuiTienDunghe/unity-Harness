@@ -24,7 +24,7 @@ export function Tasks({ tasks, runs, pick, onPick, loaded }: { tasks: Task[]; ru
               {on && (
                 <div className="more">
                   <p>{taskText(t.id, t.report)}</p>
-                  {mine.length > 0 ? <><h3>{ok ? `${ok} trên ${mine.length} run sửa xong` : `${mine.length} run, chưa run nào sửa xong`}</h3>{mine.slice(0, 5).map((r) => <a key={r.key} className="row" href={`#/run/${r.key}`}><span className="cut">{runLabel(r)}</span><span className="end"><Mark run={r} /></span></a>)}{mine.length > 5 && <a className="row dim" href="#/compare">Xem cả {mine.length} run</a>}</> : <p className="dim">Chưa có run nào.</p>}
+                  {mine.length > 0 ? <><h3>{ok ? `${ok} trên ${mine.length} run thành công` : `${mine.length} run, chưa run nào thành công`}</h3>{mine.slice(0, 5).map((r) => <a key={r.key} className="row" href={`#/run/${r.key}`}><span className="cut">{runLabel(r)}</span><span className="end"><Mark run={r} /></span></a>)}{mine.length > 5 && <a className="row dim" href="#/compare">Xem cả {mine.length} run</a>}</> : <p className="dim">Chưa có run nào.</p>}
                 </div>
               )}
             </div>
