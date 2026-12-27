@@ -54,6 +54,7 @@ class Engine:
         state_block: bool = True,
         short_refusals: bool = True,
         saved_values: bool = True,
+        best: bool = True,
     ) -> None:
         self.toolbox = toolbox
         self.full_report = toolbox.full_report = bool(full_report)
@@ -67,6 +68,10 @@ class Engine:
         self._spare: tuple[dict[str, bytes], Trial, Measured] | None = None
         self.compile_check, self.green_stop = bool(compile_check), bool(green_stop)
         self.drop_files = bool(drop_files)
+        # Off: the tests do not measure what is asked, so the model's last files are handed in, not
+        # the state that did best. The same holds when every visible test passes from the start.
+        self.best = bool(best)
+        self.left_failing: int | None = None  # visible tests that fail on the files left without `best`
         self.notebook, self.system_prompt = bool(notebook), bool(system_prompt)
         self.project = Path(str(toolbox.session.workspace))
         self._files = GreenMinimality(self.project, lambda *_: False, lambda *_: None)
@@ -235,6 +240,7 @@ class Engine:
         self.told = result
         self._measured[digest(state)] = found
         # A project whose visible tests all pass from the start: green says nothing.
+        self.best = self.best and not result.green
         self.green_stop = self.green_stop and bool(result.failures or result.errors)
         self.started = time.monotonic()
         return found
@@ -570,9 +576,14 @@ class Engine:
     def finish_round(self, time_left: float) -> bool:
         """After the model has stopped: test what is untested, try what is untried, and leave
         the best state on disk. True when every visible test passes. Without `green_stop` that is the
-        model's last state that passed them all: it may have cleaned up after the first one."""
+        model's last state that passed them all: it may have cleaned up after the first one. Without
+        `best` the model's files stay, and True only says that there is no next round."""
         assert self.ledger is not None
         self.wait(whole=True)
+        if not self.best:
+            found = self._measure(self.state())  # for the record: the files stay as they are
+            self.left_failing = len(found.result.failures) if found is not None else None
+            return True
         until = time.monotonic() + min(max(time_left, 0.0), FINISH_TRIALS_SEC)
         if not self.over:
             state = self.state()

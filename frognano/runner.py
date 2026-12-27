@@ -19,6 +19,7 @@ from frognano.datasets import load_dataset
 from frognano.datasets.harbor import apply_image_digest_lock
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.environment import LeafEnvironment
+from frognano.harness.leaf.live_text import LiveText
 from frognano.harness.leaf_unity.extension import LeafExtension
 from frognano.harness.leaf_unity.fresh_attempt import Rounds
 from frognano.runtimes import KubernetesTaskRuntime
@@ -28,7 +29,10 @@ from frognano.wandb import WandbTracker
 logger = logging.getLogger(__name__)
 
 
-def run_evaluation(config: EvalConfig) -> dict[str, Any]:
+def run_evaluation(
+    config: EvalConfig, stop_event: threading.Event | None = None
+) -> dict[str, Any]:
+    """Run every job. A caller that passes `stop_event` can cancel the run by setting it."""
     api_key = os.environ.get(config.model.api_key_env)
     if not api_key:
         raise ValueError(
@@ -97,7 +101,8 @@ def run_evaluation(config: EvalConfig) -> dict[str, Any]:
         )
 
     write_lock = threading.Lock()
-    stop_event = threading.Event()
+    if stop_event is None:
+        stop_event = threading.Event()
     previous_handlers = _install_stop_handlers(stop_event)
     started = time.time()
     try:
@@ -200,6 +205,12 @@ def _run_job(
     task_dir.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
     last_exit_reason = "infrastructure_error"
+    # The text of the turn being generated, for a viewer (FROGNANO_LIVE_TEXT=0: off).
+    live = (
+        None
+        if os.environ.get("FROGNANO_LIVE_TEXT", "1").strip() == "0"
+        else LiveText(task_dir / f"trajectory_seed-{seed}.live.json")
+    )
     # Wall-clock seconds per stage of the last attempt, in results.jsonl (the
     # teardown is only known after the trajectory file is written).
     timings: dict[str, float] = {}
@@ -272,6 +283,12 @@ def _run_job(
                     agent.client, "set_sampling_seed"
                 ):
                     agent.client.set_sampling_seed(config.seed + seed + seed_shift)
+                # Before extension.attach, which wraps the client.
+                raw_client = getattr(agent, "client", None)
+                if live is not None and hasattr(raw_client, "live"):
+                    raw_client.live = live
+                if stop_event is not None and hasattr(raw_client, "cancelled"):
+                    raw_client.cancelled = stop_event.is_set
                 if extension:
                     extension.attach(agent)
                 clients.append(getattr(agent, "client", None))
@@ -392,6 +409,8 @@ def _run_job(
                 attempt,
             )
         finally:
+            if live is not None:
+                live.clear()
             if extension is not None:
                 extension.close()
             if runtime is not None:

@@ -207,6 +207,7 @@ class LeafExtension:
             state_block="state_block" not in off,
             short_refusals="short_refusals" not in off,
             saved_values="saved_values" not in off,
+            best="best" not in off,
         )
         started = time.monotonic()
         found = self.engine.begin()

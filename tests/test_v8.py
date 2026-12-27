@@ -824,6 +824,43 @@ def test_half_a_repair_is_set_aside_and_comes_back_with_the_other_half(project, 
     assert "a = good" in text and "b = good" in text
 
 
+@pytest.mark.parametrize("breaks", [False, True])
+def test_a_project_that_passes_from_the_start_keeps_what_the_model_made(project, monkeypatch, tmp_path_factory, breaks):
+    """A wish that no test measures: a request typed by a person, or a message after a run that passed."""
+    def rule(text):
+        return result(FAIL if breaks and "a = good" in text else ())
+
+    chat = [[change(project, "A")], [("run_tests", {})]]
+    _, models, trajectory, _ = play(project, monkeypatch, rule, [chat], tmp_path_factory, green_stop=False, revert=False)
+    assert "a = good" in (project / "Assets/A.cs").read_text()
+    assert len(models) == 1 and trajectory["exit_reason"] == "agent"
+
+
+def test_without_best_the_last_state_is_handed_in_even_when_tests_fail(project, monkeypatch, tmp_path_factory):
+    def rule(text):
+        return result((*FAIL, *OTHER) if "a = good" in text else FAIL)
+
+    options = {"green_stop": False, "revert": False, "best": False}
+    _, models, trajectory, _ = play(project, monkeypatch, rule, [[[change(project, "A")]]], tmp_path_factory, **options)
+    assert "a = good" in (project / "Assets/A.cs").read_text() and len(models) == 1
+    assert trajectory["fresh_attempt"]["records"][0]["failing"] == len((*FAIL, *OTHER))
+
+
+def test_a_cancelled_run_ends_without_tests_and_keeps_the_files(project, tmp_path_factory):
+    engine = engine_for(project, independent)
+    engine.begin()
+    path, before = project / "Assets/A.cs", engine.stats["runs"]
+    edited = path.read_text() + "// half an idea\n"
+
+    def run(instruction, seconds, shift):
+        path.write_text(edited)
+        return {"exit_reason": "cancelled", "n_steps": 1}, 0.0
+
+    trajectory = rounds.run_rounds(engine, run, lambda: "", limit=600, most=3, folder=tmp_path_factory.mktemp("out"), seed=0)
+    assert engine.stats["runs"] == before and path.read_text() == edited
+    assert trajectory["fresh_attempt"]["second_attempts"] == 0
+
+
 def test_the_next_round_goes_on_from_the_best_state(project, monkeypatch, tmp_path_factory):
     chats = [[[change(project, "A")], [LOOK]], [[change(project, "B")], [("run_tests", {})]]]
     engine, models, trajectory, folder = play(project, monkeypatch, independent, chats, tmp_path_factory)

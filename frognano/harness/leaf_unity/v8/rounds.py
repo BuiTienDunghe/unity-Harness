@@ -64,7 +64,12 @@ def run_rounds(
         trajectory, wait = run(first_message(), max(1, int(left)), SEED_STEP * (number - 1))
         waited += wait
         left = limit - (clock() - began - waited)
-        green = engine.finish_round(left)
+        if trajectory.get("exit_reason") == "cancelled":
+            # Somebody stopped the run: no more tests, and the files stay as the model left them.
+            engine.wait(whole=False)
+            green = False
+        else:
+            green = engine.finish_round(left)
         ledger = engine.ledger
         records.append(
             {
@@ -72,7 +77,7 @@ def run_rounds(
                 "exit_reason": trajectory.get("exit_reason"),
                 "n_steps": trajectory.get("n_steps"),
                 "elapsed_sec": round(float(trajectory.get("elapsed_sec") or 0.0), 1),
-                "failing": 0 if green else len(ledger.best_result.failures),
+                "failing": engine.left_failing if not engine.best else 0 if green else len(ledger.best_result.failures),
             }
         )
         left = limit - (clock() - began - waited)

@@ -287,6 +287,11 @@ class OllamaChatClient(OpenAIChatClient):
     # at once when the harness has nothing more to ask (raises StoppedByHarness).
     think_sec: float | None = None
     stop_when: Any = None
+    # A callable that returns True when somebody outside has cancelled the run
+    # (raises RunCancelled, not StoppedByHarness).
+    cancelled: Any = None
+    # A LiveText (live_text.py): gets the text of the turn while it streams. Read-only.
+    live: Any = None
     turns: int = 0
     # A tuple here, so no list is shared between clients; each client gets its own.
     thinking_cutoffs: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()
@@ -609,6 +614,8 @@ class OllamaChatClient(OpenAIChatClient):
             for chunk in stream:
                 if self.stop_when is not None and self.stop_when():
                     raise StoppedByHarness
+                if self.cancelled is not None and self.cancelled():
+                    raise RunCancelled
                 chunk_usage = getattr(chunk, "usage", None)
                 if chunk_usage is not None:
                     usage = chunk_usage
@@ -650,6 +657,7 @@ class OllamaChatClient(OpenAIChatClient):
                             slot["name"] += str(fn.name)
                         if getattr(fn, "arguments", None):
                             slot["arguments"] += str(fn.arguments)
+                self._show_live(reasoning_parts, content_parts, tool_calls_by_index)
 
                 if not content_parts and not tool_calls_by_index:
                     if budget is not None and reasoning_len >= budget:
@@ -721,6 +729,23 @@ class OllamaChatClient(OpenAIChatClient):
             first_token_sec=first_piece,
         )
         return response, early_abort
+
+    def _show_live(
+        self,
+        reasoning_parts: list[str],
+        content_parts: list[str],
+        tool_calls_by_index: dict[int, dict[str, str]],
+    ) -> None:
+        """Hand the text so far to self.live, at most when it is due. Never raises."""
+        live = self.live
+        if live is None:
+            return
+        try:
+            if live.due():
+                tool = tool_calls_by_index[max(tool_calls_by_index)]["name"] if tool_calls_by_index else ""
+                live.update(self.turns, "".join(reasoning_parts), "".join(content_parts), tool)
+        except Exception:  # noqa: BLE001
+            logger.debug("live text failed", exc_info=True)
 
     def _request(
         self,
@@ -820,6 +845,13 @@ class OllamaChatClient(OpenAIChatClient):
 
 class StoppedByHarness(Exception):
     """The harness ended a request on purpose (OllamaChatClient.stop_when)."""
+
+
+class RunCancelled(Exception):
+    """Somebody outside cancelled the run (OllamaChatClient.cancelled).
+
+    Not a StoppedByHarness: v8 turns that one into "every visible test passes".
+    """
 
 
 PLAN_NOTE_CHARS = 1000

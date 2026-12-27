@@ -162,7 +162,10 @@ class LeafAgent:
             try:
                 response = self.client.complete(messages, tools=OPENAI_TOOLS)
             except Exception as exc:
-                if _is_context_overflow(exc):
+                if stop_event is not None and stop_event.is_set():
+                    # Cancelled from outside: no error text, no retry (the runner returns at once).
+                    exit_reason = "cancelled"
+                elif _is_context_overflow(exc):
                     exit_reason = "max_context_len"
                     logger.warning("Leaf reached the model context limit: %s", exc)
                 else:
