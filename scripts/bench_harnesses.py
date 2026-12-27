@@ -28,6 +28,8 @@ sys.path[:0] = [str(REPO), str(REPO / "scripts")]
 import compare_versions as cv  # noqa: E402
 
 BENCH, NETWORK, IMAGE = REPO / "tasks" / "bench-v9-30", "bench-int", "bench-agents:1"
+EXTRA = [REPO / "tasks" / "multi-place-dev" / "mp-dev-07"]  # practice tasks that can be run by name; never part of the plan
+BOX_DOOR = os.environ.get("BENCH_BOX_DOOR", "http://bench-gw:8080")  # the gateway as a container reaches it
 HARNESSES = ("ours", "leaf", "pi", "claude")
 DOCKER = os.environ.get("BENCH_DOCKER", "docker")
 CONTEXT, TURN = 122880, 8192  # tokens; the limits of the original Leaf's config, given to all three
@@ -39,12 +41,12 @@ def layout(work: Path) -> dict[str, dict]:
     if not (tasks / "games" / "redrunner").is_dir():
         shutil.copytree(REPO / "games" / "redrunner", tasks / "games" / "redrunner")
     found = {}
-    for folder in sorted(BENCH.glob("*/b9-*")):
+    for folder in [*sorted(BENCH.glob("*/b9-*")), *EXTRA]:
         expected = json.loads((folder / "tests" / "expected.json").read_text("utf-8"))
-        game = "redrunner" if expected["game"] == "redrunner" else "coin-arena-headless"
+        game = "redrunner" if expected.get("game") == "redrunner" else "coin-arena-headless"
         if not (tasks / game / folder.name).is_dir():
             shutil.copytree(folder, tasks / game / folder.name)
-        found[folder.name] = {"game": game, "suite": expected["suite"], "kind": expected["task_kind"], "baseline": expected["baseline_hidden_outcomes"]}
+        found[folder.name] = {"game": game, "suite": expected.get("suite", "extra"), "kind": expected.get("task_kind", "extra"), "baseline": expected["baseline_hidden_outcomes"]}
     return found
 
 
@@ -82,7 +84,7 @@ class Outside:
         self.client = None
 
     def command(self) -> tuple[str, dict[str, str]]:
-        door = f"http://bench-gw:8080/r/{self.run_id}"
+        door = f"{BOX_DOOR}/r/{self.run_id}"
         if self.harness == "claude":
             return "claude -p --output-format stream-json --verbose --dangerously-skip-permissions --model qwen3.5-4b", {
                 "ANTHROPIC_BASE_URL": door, "ANTHROPIC_AUTH_TOKEN": "ollama", "ANTHROPIC_API_KEY": "", "IS_SANDBOX": "1",
