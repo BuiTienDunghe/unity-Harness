@@ -8,11 +8,28 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Kết quả mới nhất (26/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống với `v7`
+### Kết quả mới nhất (26–27/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống trên 26 bài Unity thật
 
-Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và chống overfit** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`). Báo cáo phân tích đầy đủ: [v8-clean-ket-qua-2026-12-26.md](docs/reports/v8-clean-ket-qua-2026-12-26.md) | Số liệu gốc: [v8-clean-live-unity-18tasks.json](docs/reports/v8-clean-live-unity-18tasks.json).
+Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và xử lý lỗi đa vị trí** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`).
+- Báo cáo phân tích đầy đủ: [v8-clean-ket-qua-2026-12-26.md](docs/reports/v8-clean-ket-qua-2026-12-26.md)
+- Số liệu gốc: [v8-clean-live-unity-18tasks.json](docs/reports/v8-clean-live-unity-18tasks.json) (`exam-v7`) | [v8-clean-multi-place-dev-8tasks.json](docs/reports/v8-clean-multi-place-dev-8tasks.json) (`multi-place-dev`)
+- **Tổng thành tích sống trên Unity `2022.3.62f3` thật đến 27/12/2026:** **`19 / 26` bài PASS sạch** (`0` lỗi hạ tầng, không cần Docker).
 
-#### 1) Thực nghiệm sống trên Unity `2022.3.62f3` thật (18 bài từ `exam-v7`, `qwen3.5-4b-32k` trên Colab T4, 1 lượt)
+#### 1) Thực nghiệm sống trên 8 bài lỗi ĐA VỊ TRÍ (`multi-place-dev`, 27/12/2026): `v8-clean` vs `v8-final (Nanbeige 3B + Dflash2)`
+
+| Bài | Game | Dạng lỗi | `v8-final` *(Nanbeige 3B + Dflash2)* | **`v8-clean` *(Qwen 4B, T4)*** | Thời gian LLM (`v8-clean` vs `v8-final`) | Ghi chú thực đo |
+|---|---|---|---|---|---|---|
+| `mp-dev-01` | RedRunner | 2 file code (closed) | PASS *(5,8 phút)* | **PASS (`52/52`)** *(11 bước)* | **1,24 phút** vs 5,8 phút (**4,7×**) | `multi_file_safe` (`grace=1`) giữ file 1 sống sót |
+| `mp-dev-02` | RedRunner | 2 file mixed (closed) | PASS *(7,8 phút)* | **PASS (`52/52`)** *(7 bước)* | **0,89 phút** vs 7,8 phút (**8,8×**) | Giải sạch ngay lượt 1 |
+| `mp-dev-03` | Coin Arena | 2 file code (closed) | **PASS** *(27,3 phút)* | Chưa qua *(3/4 mục tiêu)* | 1,32 phút vs 27,3 phút | `grace=1`, còn sót 1 test `Armor` |
+| `mp-dev-04` | Coin Arena | 3 file mixed (closed) | Trượt *(32,4 phút)* | Trượt *(27 bước, 3 lượt)* | 5,51 phút vs 32,4 phút | Lỗi 3 file khó, cả 2 bản chưa qua |
+| `mp-dev-05` | RedRunner | 2 file mixed (cascade) | PASS *(7,5 phút)* | **PASS (`52/52`)** *(26 bước)* | **3,38 phút** vs 7,5 phút (**2,2×**) | Cứu bằng `Warm-Reset` **8,74 s** |
+| `mp-dev-06` | RedRunner | 2 file code (cascade) | **Trượt** *(31,5 phút, 0/2)* | **PASS (`52/52`)** *(28 bước)* | **3,39 phút** vs 31,5 phút (FAIL) | Cứu bằng `Warm-Reset` **8,36 s** |
+| `mp-dev-07` | Coin Arena | 2 file code (inverse) | PASS *(5,8 phút)* | **PASS (`13/13`)** *(9 bước)* | **0,86 phút** vs 5,8 phút (**6,7×**) | Giải sạch ngay lượt 1 (51 s LLM) |
+| `mp-dev-08` | RedRunner | 2 file mixed (indep.) | PASS *(9,5 phút)* | **PASS (`52/52`)** *(34 bước)* | **4,80 phút** vs 9,5 phút (**2,0×**) | Cứu bằng `Warm-Reset` **8,27 s** |
+| **Tổng kết** | **2 game** | **8 bài đa vị trí** | **6 / 8** *(RedRunner 4/5, CA 2/3)* | **6 / 8** *(RedRunner **5/5 = 100%**, CA 1/3)* | **Nhanh hơn 2× – 8,8×** trên mọi bài cùng giải | `Warm-Reset` 8,3–8,7 s, `multi_file_safe` kích hoạt thật |
+
+#### 2) Thực nghiệm sống trên 18 bài lỗi đơn (`exam-v7`, 26/12/2026): `v8-clean` vs `v7`
 
 | Nhóm bài kiểm chứng sống (18 bài) | Bản `v7` (25/12) | Bản `v8-clean` (26/12) | Khớp hệt `gold.patch` | Hiệu năng thực đo |
 |---|---:|---:|---:|---|
@@ -21,7 +38,7 @@ Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa
 | **5 bài `v7` từng trượt hoàn toàn** (`ex-rr-02`, `22`, `23`, `25`, `51`) | 0 / 5 | 0 / 5 *(0 error)* | 0 / 5 | `Warm-Reset` chạy ổn định **0,92 – 2,55 s**/retry |
 | **Tổng 18 bài sống** | **13/18 pass, ≤10/18 đúng gốc** | **13/18 PASS sạch, 12/13 khớp hệt `gold.patch` (92,3%)** | **12 / 18** | **Tăng ròng +3 bài sửa đúng gốc**, không mất bài nào ở tập bình thường |
 
-#### 2) Đo định lượng hệ thống & kiểm thử tự động (`67/67 PASS`)
+#### 3) Đo định lượng hệ thống & kiểm thử tự động (`67/67 PASS`)
 
 | Tiêu chí hệ thống | Bản `v7` | Bản `v8-clean` | Mức cải thiện |
 |---|---:|---:|---|

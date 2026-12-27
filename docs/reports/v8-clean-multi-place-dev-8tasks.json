@@ -1,0 +1,210 @@
+{
+  "summary": {
+    "v8_clean_total": "6/8",
+    "v8_clean_redrunner": "5/5",
+    "v8_clean_coinarena": "1/3",
+    "v8_final_nanbeige_total": "6/8 (RedRunner 4/5, Coin Arena 2/3)"
+  },
+  "tasks": {
+    "mp-dev-01": {
+      "game": "redrunner",
+      "v8_clean_passed": true,
+      "v8_clean_steps": 11,
+      "v8_clean_attempts": 1,
+      "v8_clean_warm_reset_sec": 0.0,
+      "v8_clean_llm_min": 1.24,
+      "v8_clean_agent_sec": 238.37,
+      "v8_clean_grace_kept": 1,
+      "v8_clean_loop_last": {
+        "boundary": 5,
+        "budget_chars": 800,
+        "elided": 5,
+        "history_chars": 36511,
+        "phase": "after_test_pass",
+        "sent_chars": 10998,
+        "think": true,
+        "turn": 11
+      },
+      "v8_final_nanbeige": {
+        "passed": true,
+        "model_min": 5.8,
+        "repaired": "2/2"
+      }
+    },
+    "mp-dev-02": {
+      "game": "redrunner",
+      "v8_clean_passed": true,
+      "v8_clean_steps": 7,
+      "v8_clean_attempts": 1,
+      "v8_clean_warm_reset_sec": 0.0,
+      "v8_clean_llm_min": 0.89,
+      "v8_clean_agent_sec": 159.46,
+      "v8_clean_grace_kept": 0,
+      "v8_clean_loop_last": {
+        "boundary": 0,
+        "budget_chars": 800,
+        "elided": 0,
+        "history_chars": 15438,
+        "phase": "after_test_pass",
+        "sent_chars": 12805,
+        "think": true,
+        "turn": 7
+      },
+      "v8_final_nanbeige": {
+        "passed": true,
+        "model_min": 7.8,
+        "repaired": "2/2"
+      }
+    },
+    "mp-dev-03": {
+      "game": "coin-arena",
+      "v8_clean_passed": false,
+      "v8_clean_steps": 15,
+      "v8_clean_attempts": 1,
+      "v8_clean_warm_reset_sec": 0.0,
+      "v8_clean_llm_min": 1.32,
+      "v8_clean_agent_sec": 114.67,
+      "v8_clean_grace_kept": 1,
+      "v8_clean_loop_last": {
+        "boundary": 5,
+        "budget_chars": 800,
+        "elided": 5,
+        "history_chars": 31337,
+        "phase": "after_test_pass",
+        "sent_chars": 17257,
+        "think": true,
+        "turn": 15
+      },
+      "v8_final_nanbeige": {
+        "passed": true,
+        "model_min": 27.3,
+        "repaired": "2/2"
+      }
+    },
+    "mp-dev-04": {
+      "game": "coin-arena",
+      "v8_clean_passed": false,
+      "v8_clean_steps": 27,
+      "v8_clean_attempts": 3,
+      "v8_clean_warm_reset_sec": 12.56,
+      "v8_clean_llm_min": 5.51,
+      "v8_clean_agent_sec": 358.33,
+      "v8_clean_grace_kept": 1,
+      "v8_clean_loop_last": {
+        "boundary": 15,
+        "budget_chars": 2400,
+        "elided": 13,
+        "history_chars": 82240,
+        "phase": "after_nav",
+        "sent_chars": 34571,
+        "think": true,
+        "turn": 27
+      },
+      "v8_final_nanbeige": {
+        "passed": false,
+        "model_min": 32.4,
+        "repaired": "2/3 (time limit)"
+      }
+    },
+    "mp-dev-05": {
+      "game": "redrunner",
+      "v8_clean_passed": true,
+      "v8_clean_steps": 26,
+      "v8_clean_attempts": 2,
+      "v8_clean_warm_reset_sec": 8.74,
+      "v8_clean_llm_min": 3.38,
+      "v8_clean_agent_sec": 486.81,
+      "v8_clean_grace_kept": 0,
+      "v8_clean_loop_last": {
+        "boundary": 15,
+        "budget_chars": 800,
+        "elided": 13,
+        "history_chars": 89244,
+        "phase": "after_test_pass",
+        "sent_chars": 27607,
+        "think": true,
+        "turn": 26
+      },
+      "v8_final_nanbeige": {
+        "passed": true,
+        "model_min": 7.5,
+        "repaired": "2/2"
+      }
+    },
+    "mp-dev-06": {
+      "game": "redrunner",
+      "v8_clean_passed": true,
+      "v8_clean_steps": 28,
+      "v8_clean_attempts": 2,
+      "v8_clean_warm_reset_sec": 8.36,
+      "v8_clean_llm_min": 3.39,
+      "v8_clean_agent_sec": 452.49,
+      "v8_clean_grace_kept": 0,
+      "v8_clean_loop_last": {
+        "boundary": 15,
+        "budget_chars": 800,
+        "elided": 13,
+        "history_chars": 97220,
+        "phase": "after_test_pass",
+        "sent_chars": 29250,
+        "think": true,
+        "turn": 28
+      },
+      "v8_final_nanbeige": {
+        "passed": false,
+        "model_min": 31.5,
+        "repaired": "0/2 (time limit)"
+      }
+    },
+    "mp-dev-07": {
+      "game": "coin-arena",
+      "v8_clean_passed": true,
+      "v8_clean_steps": 9,
+      "v8_clean_attempts": 1,
+      "v8_clean_warm_reset_sec": 0.0,
+      "v8_clean_llm_min": 0.86,
+      "v8_clean_agent_sec": 86.74,
+      "v8_clean_grace_kept": 0,
+      "v8_clean_loop_last": {
+        "boundary": 0,
+        "budget_chars": 2400,
+        "elided": 0,
+        "history_chars": 19044,
+        "phase": "after_nav",
+        "sent_chars": 15280,
+        "think": true,
+        "turn": 9
+      },
+      "v8_final_nanbeige": {
+        "passed": true,
+        "model_min": 5.8,
+        "repaired": "2/2"
+      }
+    },
+    "mp-dev-08": {
+      "game": "redrunner",
+      "v8_clean_passed": true,
+      "v8_clean_steps": 34,
+      "v8_clean_attempts": 2,
+      "v8_clean_warm_reset_sec": 8.27,
+      "v8_clean_llm_min": 4.8,
+      "v8_clean_agent_sec": 470.12,
+      "v8_clean_grace_kept": 0,
+      "v8_clean_loop_last": {
+        "boundary": 25,
+        "budget_chars": 2400,
+        "elided": 21,
+        "history_chars": 84954,
+        "phase": "after_nav",
+        "sent_chars": 25216,
+        "think": true,
+        "turn": 34
+      },
+      "v8_final_nanbeige": {
+        "passed": true,
+        "model_min": 9.5,
+        "repaired": "2/2"
+      }
+    }
+  }
+}
