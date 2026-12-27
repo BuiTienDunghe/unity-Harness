@@ -69,10 +69,11 @@ namespace RedRunner.Tests.Visible
             Character.Die();
             yield return Frames(5);
             string afterFirst = highText.text;
-            // Start a second run and die immediately with score=0; high score must stay at firstRunScore.
+            // Stop gameplay so Update() cannot restore m_Score, reset both, then die at score=0.
+            GameManager.Singleton.StopGame();
             GameManager.Singleton.Reset();
+            Character.Reset();
             yield return Frames(2);
-            StartRun();
             Character.Die();
             yield return Frames(5);
             string afterSecond = highText.text;
@@ -150,14 +151,17 @@ namespace RedRunner.Tests.Visible
             yield return LoadGame(1);
             var soundBtn = Object.FindObjectOfType<UISoundButton>(true);
             Assert.That(soundBtn, Is.Not.Null, "UISoundButton missing");
-            Sprite enabledSprite = soundBtn.image.sprite;
+            var defaultSprite = Field<Sprite>(soundBtn, "m_DefaultSprite");
+            var disabledSprite = Field<Sprite>(soundBtn, "m_DisabledSoundSprite");
+            Assert.That(defaultSprite, Is.Not.Null);
+            Assert.That(disabledSprite, Is.Not.Null);
             GameManager.Singleton.ToggleAudioEnabled();
             yield return null;
-            Check(!GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite != enabledSprite,
+            Check(!GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite == disabledSprite,
                 "sound_toggle_mutes",
                 "toggling audio off does not mute AudioListener and switch the sound button icon",
-                "audioEnabled=False volume=0 spriteChanged=True",
-                $"audioEnabled={GameManager.Singleton.audioEnabled} volume={AudioListener.volume} spriteChanged={soundBtn.image.sprite != enabledSprite}",
+                "audioEnabled=False volume=0 sprite=disabled",
+                $"audioEnabled={GameManager.Singleton.audioEnabled} volume={AudioListener.volume} spriteMatchesDisabled={soundBtn.image.sprite == disabledSprite}",
                 Frame, State());
         }
 

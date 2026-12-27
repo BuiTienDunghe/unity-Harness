@@ -8,9 +8,14 @@
  "fault_count": 3,
  "difficulty": "bench-v9",
  "target_tests": [
+  "EnemyMovesTowardPlayerAlongBothAxes",
+  "PlayerAttackKillsEnemy",
   "PlayerAttackSingleTargetAndCooldownEnforced",
+  "PlayerDiagonalMovementIsNormalized",
   "PlayerLosesWhenKilled",
-  "ReachingTargetWinsAndNotBefore"
+  "PlayerMovesAtConfiguredSpeed",
+  "ReachingTargetWinsAndNotBefore",
+  "TwoCoinsGiveTwoPoints"
  ],
  "fault_locations": [
   {
@@ -69,8 +74,15 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Combat timing and defeat state are broken: player attack cooldown is mismanaged and a live player is immediately treated as having lost."
+ "report": "Combat timing and defeat state are broken: player attack cooldown is mismanaged and a live player is immediately treated as having lost.",
+ "visible_failing_on_buggy": [
+  "EnemyChasesPlayerWhenOutOfContact",
+  "PlayerAttackCooldownExpiresOverTicks",
+  "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+ ]
 }

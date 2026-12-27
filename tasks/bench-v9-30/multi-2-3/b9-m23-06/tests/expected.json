@@ -4,13 +4,13 @@
  "game": "coin-arena",
  "task_kind": "repair",
  "kind": "mixed",
- "shape": "closed",
+ "shape": "cascade",
  "fault_count": 2,
  "difficulty": "bench-v9",
  "target_tests": [
+  "LoaderMapsAllPlayerAndEnemyFields",
   "PlayerAttackKillsEnemy",
-  "PlayerAttackSingleTargetAndCooldownEnforced",
-  "LoaderMapsAllPlayerAndEnemyFields"
+  "PlayerAttackSingleTargetAndCooldownEnforced"
  ],
  "fault_locations": [
   {
@@ -63,8 +63,15 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "The player can press attack right next to an enemy, but enemies never take any damage from the player's attacks."
+ "report": "The player can press attack right next to an enemy, but enemies never take any damage from the player's attacks.",
+ "visible_failing_on_buggy": [
+  "ConfigMatchesFullPrefabSpec",
+  "PlayerAttackCooldownExpiresOverTicks",
+  "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+ ]
 }

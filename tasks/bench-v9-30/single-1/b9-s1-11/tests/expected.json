@@ -50,8 +50,14 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Enemies spawn in the arena but stand completely still and never move toward the player."
+ "report": "Enemies spawn in the arena but stand completely still and never move toward the player.",
+ "visible_failing_on_buggy": [
+  "ConfigMatchesFullPrefabSpec",
+  "EnemyChasesPlayerWhenOutOfContact"
+ ]
 }

@@ -8,15 +8,16 @@
  "fault_count": 10,
  "difficulty": "bench-v9",
  "target_tests": [
+  "CoinOnContactBoundaryIsCollected",
+  "EnemyCooldownLimitsHitRate",
+  "EnemyMovesTowardPlayerAlongBothAxes",
   "LoaderMapsAllPlayerAndEnemyFields",
-  "PlayerMovesAtConfiguredSpeed",
-  "PlayerDiagonalMovementIsNormalized",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies",
   "PlayerAttackKillsEnemy",
   "PlayerAttackSingleTargetAndCooldownEnforced",
-  "EnemyMovesTowardPlayerAlongBothAxes",
-  "Vec2DistanceIsSymmetricAndExact",
-  "CoinOnContactBoundaryIsCollected",
-  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+  "ReachingTargetWinsAndNotBefore",
+  "TwoCoinsGiveTwoPoints",
+  "Vec2DistanceIsSymmetricAndExact"
  ],
  "fault_locations": [
   {
@@ -168,7 +169,6 @@
  ],
  "fault_to_targets": {
   "f01_player_speed": [
-   "PlayerMovesAtConfiguredSpeed",
    "LoaderMapsAllPlayerAndEnemyFields"
   ],
   "f02_player_range": [
@@ -217,8 +217,20 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Ten separate issues are present in this arena build:\n1. The player moves much slower than the designed speed.\n2. The player's attack reach is far too short.\n3. Enemies do not chase the player at the configured speed.\n4. The scene requires the wrong target score to win.\n5. The player starts with unexpected extra armor reducing enemy hits.\n6. Coins sitting right on the contact boundary are not picked up.\n7. One player swing hits multiple enemies instead of one.\n8. After attacking once, the player's attack cooldown never ticks down.\n9. Distances between arena positions are reported at 1.5x their true length.\n10. Collected coins remain visible in the live scene."
+ "report": "Ten separate issues are present in this arena build:\n1. The player moves much slower than the designed speed.\n2. The player's attack reach is far too short.\n3. Enemies do not chase the player at the configured speed.\n4. The scene requires the wrong target score to win.\n5. The player starts with unexpected extra armor reducing enemy hits.\n6. Coins sitting right on the contact boundary are not picked up.\n7. One player swing hits multiple enemies instead of one.\n8. After attacking once, the player's attack cooldown never ticks down.\n9. Distances between arena positions are reported at 1.5x their true length.\n10. Collected coins remain visible in the live scene.",
+ "visible_failing_on_buggy": [
+  "ConfigMatchesFullPrefabSpec",
+  "EnemyChasesPlayerWhenOutOfContact",
+  "EnemyHitDealsDamage",
+  "EnemyRespectsCooldown",
+  "PlayerAttackCooldownExpiresOverTicks",
+  "PlayerAttackHitsSingleEnemyAndStartsCooldown",
+  "SceneViewSyncUpdatesCoinAndPlayer",
+  "Vec2DistanceAndNormalizationAreAccurate"
+ ]
 }

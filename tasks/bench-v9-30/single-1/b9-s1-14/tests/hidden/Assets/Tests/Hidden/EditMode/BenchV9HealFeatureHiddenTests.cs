@@ -31,8 +31,9 @@ namespace CoinArena.Tests.Hidden
             cfg.EnemyPositions.Clear();
             cfg.PlayerStart = Vec2.Zero;
             cfg.EnemyAttack = 0;
+            cfg.EnemySpeed = 0f;
             cfg.EnemyMaxHp = 20;
-            cfg.EnemyPositions.Add(new Vec2(1f, 0f));
+            cfg.EnemyPositions.Add(new Vec2(1.4f, 0f));
             field.SetValue(cfg, 25);
 
             var sim = new GameSimulation(cfg);

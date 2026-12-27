@@ -43,8 +43,13 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "A single player attack swing damages every nearby enemy at once instead of hitting only one enemy per strike."
+ "report": "A single player attack swing damages every nearby enemy at once instead of hitting only one enemy per strike.",
+ "visible_failing_on_buggy": [
+  "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+ ]
 }

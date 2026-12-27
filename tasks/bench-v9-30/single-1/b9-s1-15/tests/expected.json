@@ -54,8 +54,13 @@
   "PlayerLosesWhenKilled": "passed",
   "PlayerMovesAtConfiguredSpeed": "passed",
   "ReachingTargetWinsAndNotBefore": "passed",
+  "SceneStartsAndSpawnsPlayerWithHealth": "passed",
   "TwoCoinsGiveTwoPoints": "passed",
-  "Vec2DistanceIsSymmetricAndExact": "passed"
+  "Vec2DistanceIsSymmetricAndExact": "passed",
+  "WalkingOntoCoinScoresInScene": "passed"
  },
- "report": "Add optional arena boundary clamping: add a public float ArenaHalfExtent field defaulting to 0f on the simulation configuration. When ArenaHalfExtent is greater than zero, clamp both the player's and every moving enemy's X and Y coordinates into [-ArenaHalfExtent, +ArenaHalfExtent] after movement on each tick. When ArenaHalfExtent is 0 or negative, keep the arena unbounded as before."
+ "report": "Add optional arena boundary clamping: add a public float ArenaHalfExtent field defaulting to 0f on the simulation configuration. When ArenaHalfExtent is greater than zero, clamp both the player's and every moving enemy's X and Y coordinates into [-ArenaHalfExtent, +ArenaHalfExtent] after movement on each tick. When ArenaHalfExtent is 0 or negative, keep the arena unbounded as before.",
+ "visible_failing_on_buggy": [
+  "Feature_PlayerClampedToArenaHalfExtent"
+ ]
 }

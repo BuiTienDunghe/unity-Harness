@@ -83,23 +83,22 @@ namespace RedRunner.Tests.Hidden
             Assert.That(highText, Is.Not.Null);
             Hold("Horizontal", 1f);
             yield return Frames(70);
-            float peakX = Body.position.x;
+            float peakScore = Score;
             Character.Die();
             yield return Frames(5);
             string afterFirst = highText.text;
-            // Now reset and die at a smaller distance; high score must stay at peakX.
+            // Stop gameplay so Update() cannot restore m_Score, reset both, then die at score=0.
+            GameManager.Singleton.StopGame();
             GameManager.Singleton.Reset();
-            yield return Frames(5);
-            StartRun();
-            Hold("Horizontal", 1f);
-            yield return Frames(15);
+            Character.Reset();
+            yield return Frames(2);
             Character.Die();
             yield return Frames(5);
             string afterSecond = highText.text;
-            Check(afterFirst == peakX.ToLength() || (!string.IsNullOrEmpty(afterFirst) && afterSecond == afterFirst && afterFirst != "0m"),
+            Check(peakScore > 10f && afterFirst == peakScore.ToLength() && afterSecond == afterFirst,
                 "hidden_hud_highscore_peak",
                 "UIHighScoreText did not keep the highest recorded score across runs",
-                $"stable peak near {peakX.ToLength()}",
+                $"stable peak {peakScore.ToLength()}",
                 $"afterFirst={afterFirst} afterSecond={afterSecond}", Frame, State());
         }
 
@@ -180,13 +179,16 @@ namespace RedRunner.Tests.Hidden
             yield return LoadGame(2);
             var soundBtn = Object.FindObjectOfType<UISoundButton>(true);
             Assert.That(soundBtn, Is.Not.Null);
-            Sprite s0 = soundBtn.image.sprite;
+            var defaultSprite = Field<Sprite>(soundBtn, "m_DefaultSprite");
+            var disabledSprite = Field<Sprite>(soundBtn, "m_DisabledSoundSprite");
+            Assert.That(defaultSprite, Is.Not.Null);
+            Assert.That(disabledSprite, Is.Not.Null);
             GameManager.Singleton.ToggleAudioEnabled();
             yield return null;
-            bool mutedOk = !GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite != s0;
+            bool mutedOk = !GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite == disabledSprite;
             GameManager.Singleton.ToggleAudioEnabled();
             yield return null;
-            bool unmutedOk = GameManager.Singleton.audioEnabled && AudioListener.volume == 1f && soundBtn.image.sprite == s0;
+            bool unmutedOk = GameManager.Singleton.audioEnabled && AudioListener.volume == 1f && soundBtn.image.sprite == defaultSprite;
             Check(mutedOk && unmutedOk, "hidden_sound_toggle_roundtrip",
                 "toggling audio off and back on did not restore volume and button sprite",
                 "mutedOk=True unmutedOk=True", $"mutedOk={mutedOk} unmutedOk={unmutedOk}", Frame, State());

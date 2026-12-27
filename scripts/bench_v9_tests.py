@@ -89,10 +89,11 @@ namespace RedRunner.Tests.Visible
             Character.Die();
             yield return Frames(5);
             string afterFirst = highText.text;
-            // Start a second run and die immediately with score=0; high score must stay at firstRunScore.
+            // Stop gameplay so Update() cannot restore m_Score, reset both, then die at score=0.
+            GameManager.Singleton.StopGame();
             GameManager.Singleton.Reset();
+            Character.Reset();
             yield return Frames(2);
-            StartRun();
             Character.Die();
             yield return Frames(5);
             string afterSecond = highText.text;
@@ -170,14 +171,17 @@ namespace RedRunner.Tests.Visible
             yield return LoadGame(1);
             var soundBtn = Object.FindObjectOfType<UISoundButton>(true);
             Assert.That(soundBtn, Is.Not.Null, "UISoundButton missing");
-            Sprite enabledSprite = soundBtn.image.sprite;
+            var defaultSprite = Field<Sprite>(soundBtn, "m_DefaultSprite");
+            var disabledSprite = Field<Sprite>(soundBtn, "m_DisabledSoundSprite");
+            Assert.That(defaultSprite, Is.Not.Null);
+            Assert.That(disabledSprite, Is.Not.Null);
             GameManager.Singleton.ToggleAudioEnabled();
             yield return null;
-            Check(!GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite != enabledSprite,
+            Check(!GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite == disabledSprite,
                 "sound_toggle_mutes",
                 "toggling audio off does not mute AudioListener and switch the sound button icon",
-                "audioEnabled=False volume=0 spriteChanged=True",
-                $"audioEnabled={GameManager.Singleton.audioEnabled} volume={AudioListener.volume} spriteChanged={soundBtn.image.sprite != enabledSprite}",
+                "audioEnabled=False volume=0 sprite=disabled",
+                $"audioEnabled={GameManager.Singleton.audioEnabled} volume={AudioListener.volume} spriteMatchesDisabled={soundBtn.image.sprite == disabledSprite}",
                 Frame, State());
         }
 
@@ -328,23 +332,22 @@ namespace RedRunner.Tests.Hidden
             Assert.That(highText, Is.Not.Null);
             Hold("Horizontal", 1f);
             yield return Frames(70);
-            float peakX = Body.position.x;
+            float peakScore = Score;
             Character.Die();
             yield return Frames(5);
             string afterFirst = highText.text;
-            // Now reset and die at a smaller distance; high score must stay at peakX.
+            // Stop gameplay so Update() cannot restore m_Score, reset both, then die at score=0.
+            GameManager.Singleton.StopGame();
             GameManager.Singleton.Reset();
-            yield return Frames(5);
-            StartRun();
-            Hold("Horizontal", 1f);
-            yield return Frames(15);
+            Character.Reset();
+            yield return Frames(2);
             Character.Die();
             yield return Frames(5);
             string afterSecond = highText.text;
-            Check(afterFirst == peakX.ToLength() || (!string.IsNullOrEmpty(afterFirst) && afterSecond == afterFirst && afterFirst != "0m"),
+            Check(peakScore > 10f && afterFirst == peakScore.ToLength() && afterSecond == afterFirst,
                 "hidden_hud_highscore_peak",
                 "UIHighScoreText did not keep the highest recorded score across runs",
-                $"stable peak near {peakX.ToLength()}",
+                $"stable peak {peakScore.ToLength()}",
                 $"afterFirst={afterFirst} afterSecond={afterSecond}", Frame, State());
         }
 
@@ -425,13 +428,16 @@ namespace RedRunner.Tests.Hidden
             yield return LoadGame(2);
             var soundBtn = Object.FindObjectOfType<UISoundButton>(true);
             Assert.That(soundBtn, Is.Not.Null);
-            Sprite s0 = soundBtn.image.sprite;
+            var defaultSprite = Field<Sprite>(soundBtn, "m_DefaultSprite");
+            var disabledSprite = Field<Sprite>(soundBtn, "m_DisabledSoundSprite");
+            Assert.That(defaultSprite, Is.Not.Null);
+            Assert.That(disabledSprite, Is.Not.Null);
             GameManager.Singleton.ToggleAudioEnabled();
             yield return null;
-            bool mutedOk = !GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite != s0;
+            bool mutedOk = !GameManager.Singleton.audioEnabled && AudioListener.volume == 0f && soundBtn.image.sprite == disabledSprite;
             GameManager.Singleton.ToggleAudioEnabled();
             yield return null;
-            bool unmutedOk = GameManager.Singleton.audioEnabled && AudioListener.volume == 1f && soundBtn.image.sprite == s0;
+            bool unmutedOk = GameManager.Singleton.audioEnabled && AudioListener.volume == 1f && soundBtn.image.sprite == defaultSprite;
             Check(mutedOk && unmutedOk, "hidden_sound_toggle_roundtrip",
                 "toggling audio off and back on did not restore volume and button sprite",
                 "mutedOk=True unmutedOk=True", $"mutedOk={mutedOk} unmutedOk={unmutedOk}", Frame, State());
@@ -607,13 +613,14 @@ namespace RedRunner.Tests.Hidden
                 $"startScreen={startScreen.IsOpen} pauseScreen={pauseScreen.IsOpen} running={GameManager.Singleton.gameRunning}",
                 Frame, State());
 
-            // Case 2: During run, toggle twice preserves score & coins.
+            // Case 2: During run, toggle twice preserves score & coins (do not call Settle which reloads the scene).
             StartRun();
-            yield return Settle();
+            yield return Frames(20);
             Hold("Horizontal", 1f);
             yield return Frames(35);
             GameManager.Singleton.m_Coin.Value = 7;
             float scoreBefore = Score;
+            pauseScreen = UIManager.Singleton.GetUIScreen(UIScreenInfo.PAUSE_SCREEN);
             m.Invoke(GameManager.Singleton, null);
             yield return null;
             bool pausedOk = !GameManager.Singleton.gameRunning && Time.timeScale == 0f && pauseScreen.IsOpen;
@@ -1118,8 +1125,9 @@ namespace CoinArena.Tests.Hidden
             cfg.EnemyPositions.Clear();
             cfg.PlayerStart = Vec2.Zero;
             cfg.EnemyAttack = 0;
+            cfg.EnemySpeed = 0f;
             cfg.EnemyMaxHp = 20;
-            cfg.EnemyPositions.Add(new Vec2(1f, 0f));
+            cfg.EnemyPositions.Add(new Vec2(1.4f, 0f));
             field.SetValue(cfg, 25);
 
             var sim = new GameSimulation(cfg);

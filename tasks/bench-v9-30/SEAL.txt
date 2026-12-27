@@ -1,10 +1,12 @@
 BENCHMARK SEAL — bench-v9-30
-Sealed (UTC): 2026-12-27T10:19:49.233358+00:00
+Sealed (UTC): 2026-12-27T15:24:30.309161+00:00
 Tasks:        30 (15 single-1 + 10 multi-2-3 + 5 stress-10)
 Files hashed: 2479
-Root SHA-256: dd48841f8639f118ac3c4234f88d27a64f19954fbf2eb9214c3e5c398dabf703
+Unity Gate:   30/30 PASS
+Root SHA-256: cecbfc67b9c34bf80e231e7715d21e4e1f3215131721320ad58cdfa7451416fe
 
 Policy (SWE-bench-Live / SWE-ABS):
-- Built and Unity-2022.3 Gate verified prior to any LLM evaluation.
-- 0% exact (file, symbol/object, field) overlap with exam-v7 & v8 multi-place/multi-fault.
+- Unity 2022.3 Gate verified: 30/30 tasks PASS (see GATE_REPORT.json; includes feature gold checks & multi-2-3 partial-fix checks).
+- 0% exact (file, symbol/object, field) overlap with exam-v7 (78 tasks) and v8-final multi-place/multi-fault (10 tasks); legacy-dev method overlaps logged in EXCLUSION_AUDIT.json.
+- All 30 tasks enforce [verifier] kind = "unity" (EditMode + PlayMode hidden evaluation).
 - Do not modify task files after sealing; recompute HASHES.json to detect tampering.

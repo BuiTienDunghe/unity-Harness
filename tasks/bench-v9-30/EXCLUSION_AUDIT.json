@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T10:19:36.122774+00:00",
+  "generated_at": "2026-12-27T15:24:09.327994+00:00",
   "total_bench_v9_tasks": 30,
   "prior_unique_locations_scanned": 146,
   "exam_v7_unique_files": 29,
@@ -15,17 +15,6 @@
       ],
       "prior": [
         "coin-arena-headless/a1-player-missing-health"
-      ]
-    },
-    {
-      "task": "b9-m23-03",
-      "location": [
-        "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
-        "GroundCheck.Update",
-        ""
-      ],
-      "prior": [
-        "redrunner-heldout-v61/rr-v61-c-ground"
       ]
     },
     {

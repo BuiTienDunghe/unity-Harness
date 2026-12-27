@@ -1,0 +1,832 @@
+{
+  "generated_at": "2026-12-27T15:23:30.690495+00:00",
+  "unity_editor": "D:\\Unity\\Editors\\2022.3.62f3\\Editor\\Unity.exe",
+  "total": 30,
+  "passed": 30,
+  "failed": 0,
+  "last_run_elapsed_sec": 284.7,
+  "results": [
+    {
+      "task": "b9-s1-01",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "Camera_FollowsAndBroadcastsDelta"
+      ],
+      "buggy_visible_failed": [
+        "Camera_FollowsRunnerHorizontally"
+      ],
+      "seconds": 282.4
+    },
+    {
+      "task": "b9-s1-02",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "HudCoinText_FormatsMultipleCoinUpdates"
+      ],
+      "buggy_visible_failed": [
+        "HudCoinText_UpdatesOnCollect"
+      ],
+      "seconds": 299.3
+    },
+    {
+      "task": "b9-s1-03",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "measured_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "HudHighScoreText_PreservesPeakAcrossRuns"
+      ],
+      "buggy_visible_failed": [
+        "HudHighScoreText_DisplaysHighScore"
+      ],
+      "seconds": 306.9
+    },
+    {
+      "task": "b9-s1-04",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "Screen_ClosedAndOpenedCanvasGroupMatch"
+      ],
+      "buggy_visible_failed": [
+        "Screen_OpenStateSetsCanvasGroup"
+      ],
+      "seconds": 281.5
+    },
+    {
+      "task": "b9-s1-05",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "PauseAndResume_PreserveScoreAndStopMotion"
+      ],
+      "buggy_visible_failed": [
+        "PauseAndResume_ToggleGameRunning"
+      ],
+      "seconds": 296.1
+    },
+    {
+      "task": "b9-s1-06",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "AudioManager_AssignsDistinctEffectClips"
+      ],
+      "buggy_visible_failed": [
+        "AudioManager_AssignsClipsOnPlayback"
+      ],
+      "seconds": 271.7
+    },
+    {
+      "task": "b9-s1-07",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "EnemyEye_MovesPupilTowardRunnerDirection"
+      ],
+      "buggy_visible_failed": [
+        "EnemyEye_TracksNearbyRunner"
+      ],
+      "seconds": 276.7
+    },
+    {
+      "task": "b9-s1-08",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "BlockHazards_KillOnContact(\"Middle_15\")"
+      ],
+      "buggy_visible_failed": [
+        "Hazards_KillOnContact"
+      ],
+      "seconds": 300.7
+    },
+    {
+      "task": "b9-s1-09",
+      "suite": "single-1",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "LoaderMapsAllPlayerAndEnemyFields",
+        "PlayerAttackSingleTargetAndCooldownEnforced"
+      ],
+      "buggy_visible_failed": [
+        "ConfigMatchesFullPrefabSpec"
+      ],
+      "seconds": 87.5
+    },
+    {
+      "task": "b9-s1-10",
+      "suite": "single-1",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "PlayerAttackSingleTargetAndCooldownEnforced"
+      ],
+      "buggy_visible_failed": [
+        "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+      ],
+      "seconds": 82.1
+    },
+    {
+      "task": "b9-s1-11",
+      "suite": "single-1",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "EnemyMovesTowardPlayerAlongBothAxes",
+        "LoaderMapsAllPlayerAndEnemyFields"
+      ],
+      "buggy_visible_failed": [
+        "ConfigMatchesFullPrefabSpec",
+        "EnemyChasesPlayerWhenOutOfContact"
+      ],
+      "seconds": 88.0
+    },
+    {
+      "task": "b9-s1-12",
+      "suite": "single-1",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "single",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+      ],
+      "buggy_visible_failed": [
+        "SceneViewSyncUpdatesCoinAndPlayer"
+      ],
+      "seconds": 89.7
+    },
+    {
+      "task": "b9-s1-13",
+      "suite": "single-1",
+      "game": "redrunner",
+      "task_kind": "feature",
+      "declared_shape": "feature",
+      "ok": true,
+      "errors": [],
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "HiddenFeature_TogglePause_PreservesStateAndIgnoresUnstarted"
+      ],
+      "buggy_visible_failed": [
+        "Feature_TogglePause_PausesAndResumesRun"
+      ],
+      "gold_compiled": true,
+      "gold_hidden_failed": [],
+      "gold_visible_failed": [],
+      "seconds": 544.0
+    },
+    {
+      "task": "b9-s1-14",
+      "suite": "single-1",
+      "game": "coin-arena",
+      "task_kind": "feature",
+      "declared_shape": "feature",
+      "ok": true,
+      "errors": [],
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "HiddenFeature_HealEdgeCasesAndNonLethalNoHeal"
+      ],
+      "buggy_visible_failed": [
+        "Feature_HealthModelHealClampsAndIgnoresDead",
+        "Feature_KillingEnemyHealsPlayerByKillHealAmount"
+      ],
+      "gold_compiled": true,
+      "gold_hidden_failed": [],
+      "gold_visible_failed": [],
+      "seconds": 166.0
+    },
+    {
+      "task": "b9-s1-15",
+      "suite": "single-1",
+      "game": "coin-arena",
+      "task_kind": "feature",
+      "declared_shape": "feature",
+      "ok": true,
+      "errors": [],
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "HiddenFeature_BothPlayerAndEnemiesClampedOnBothAxes"
+      ],
+      "buggy_visible_failed": [
+        "Feature_PlayerClampedToArenaHalfExtent"
+      ],
+      "gold_compiled": true,
+      "gold_hidden_failed": [],
+      "gold_visible_failed": [],
+      "seconds": 175.6
+    },
+    {
+      "task": "b9-m23-01",
+      "suite": "multi-2-3",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "closed",
+      "measured_shape": "closed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "HudCoinText_FormatsMultipleCoinUpdates"
+      ],
+      "buggy_visible_failed": [
+        "HudCoinText_UpdatesOnCollect"
+      ],
+      "seconds": 522.5
+    },
+    {
+      "task": "b9-m23-02",
+      "suite": "multi-2-3",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "closed",
+      "measured_shape": "closed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "Camera_FollowsAndBroadcastsDelta"
+      ],
+      "buggy_visible_failed": [
+        "Camera_FollowsRunnerHorizontally"
+      ],
+      "seconds": 539.4
+    },
+    {
+      "task": "b9-m23-03",
+      "suite": "multi-2-3",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "closed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "Camera_FollowsAndBroadcastsDelta",
+        "Death_OpensEndScreenAfterDelay",
+        "EnemyEye_MovesPupilTowardRunnerDirection",
+        "Fall_BelowLevelKills",
+        "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+        "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+        "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+        "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+        "HudHighScoreText_PreservesPeakAcrossRuns",
+        "HudScoreText_ResetsCollectedFlagOnReset",
+        "Jump_OnlyFromGround",
+        "Jump_ReachesDesignHeight",
+        "PauseAndResume_PreserveScoreAndStopMotion",
+        "Restart_RestoresRun",
+        "Run_FacesMoveDirection",
+        "Run_StartsAtRunSpeedAndAccelerates",
+        "Score_FollowsFurthestDistance",
+        "TerrainSettings_AndBackgroundAdvance"
+      ],
+      "buggy_visible_failed": [
+        "BackgroundLayers_PopulateAndReset",
+        "Camera_FollowsRunnerHorizontally",
+        "Death_OpensEndScreenAfterDelay",
+        "EnemyEye_TracksNearbyRunner",
+        "Fall_BelowLevelKills",
+        "HudHighScoreText_DisplaysHighScore",
+        "HudScoreText_DisplaysDistance",
+        "Jump_OnlyFromGround",
+        "Jump_ReachesDesignHeight",
+        "PauseAndResume_ToggleGameRunning",
+        "Restart_RestoresRun",
+        "Run_StartsAtRunSpeedAndAccelerates",
+        "Score_FollowsFurthestDistance"
+      ],
+      "seconds": 256.4
+    },
+    {
+      "task": "b9-m23-04",
+      "suite": "multi-2-3",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "cascade",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "PauseAndResume_PreserveScoreAndStopMotion",
+        "Screen_ClosedAndOpenedCanvasGroupMatch"
+      ],
+      "buggy_visible_failed": [
+        "PauseAndResume_ToggleGameRunning",
+        "Screen_OpenStateSetsCanvasGroup"
+      ],
+      "seconds": 263.9
+    },
+    {
+      "task": "b9-m23-05",
+      "suite": "multi-2-3",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "cascade",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "AudioManager_AssignsDistinctEffectClips",
+        "BlockHazards_KillOnContact(\"Middle_10\")",
+        "BlockHazards_KillOnContact(\"Middle_11\")",
+        "BlockHazards_KillOnContact(\"Middle_12\")",
+        "BlockHazards_KillOnContact(\"Middle_13\")",
+        "BlockHazards_KillOnContact(\"Middle_14\")",
+        "BlockHazards_KillOnContact(\"Middle_4\")",
+        "BlockHazards_KillOnContact(\"Middle_5\")",
+        "BlockHazards_KillOnContact(\"Middle_6\")",
+        "BlockHazards_KillOnContact(\"Middle_8\")",
+        "BlockHazards_KillOnContact(\"Middle_9\")",
+        "BlockHazards_KillOnContact(\"Start\")"
+      ],
+      "buggy_visible_failed": [
+        "AudioManager_AssignsClipsOnPlayback",
+        "Hazards_KillOnContact"
+      ],
+      "seconds": 256.5
+    },
+    {
+      "task": "b9-m23-06",
+      "suite": "multi-2-3",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "closed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "LoaderMapsAllPlayerAndEnemyFields",
+        "PlayerAttackKillsEnemy",
+        "PlayerAttackSingleTargetAndCooldownEnforced"
+      ],
+      "buggy_visible_failed": [
+        "ConfigMatchesFullPrefabSpec",
+        "PlayerAttackCooldownExpiresOverTicks",
+        "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+      ],
+      "measured_shape": "cascade",
+      "partial_visible_failures": {
+        "buggy": [
+          "ConfigMatchesFullPrefabSpec",
+          "PlayerAttackCooldownExpiresOverTicks",
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ],
+        "fixed-1": [
+          "PlayerAttackCooldownExpiresOverTicks",
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ],
+        "fixed-2": [
+          "ConfigMatchesFullPrefabSpec",
+          "PlayerAttackCooldownExpiresOverTicks",
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ]
+      },
+      "shape_note": "declared=closed measured=cascade",
+      "seconds": 183.2
+    },
+    {
+      "task": "b9-m23-07",
+      "suite": "multi-2-3",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "closed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "EnemyMovesTowardPlayerAlongBothAxes",
+        "LoaderMapsAllPlayerAndEnemyFields"
+      ],
+      "buggy_visible_failed": [
+        "ConfigMatchesFullPrefabSpec",
+        "EnemyChasesPlayerWhenOutOfContact"
+      ],
+      "measured_shape": "closed",
+      "partial_visible_failures": {
+        "buggy": [
+          "ConfigMatchesFullPrefabSpec",
+          "EnemyChasesPlayerWhenOutOfContact"
+        ],
+        "fixed-1": [
+          "ConfigMatchesFullPrefabSpec",
+          "EnemyChasesPlayerWhenOutOfContact"
+        ],
+        "fixed-2": [
+          "ConfigMatchesFullPrefabSpec",
+          "EnemyChasesPlayerWhenOutOfContact"
+        ]
+      },
+      "seconds": 163.1
+    },
+    {
+      "task": "b9-m23-08",
+      "suite": "multi-2-3",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "inverse",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "Vec2DistanceIsSymmetricAndExact"
+      ],
+      "buggy_visible_failed": [
+        "Vec2DistanceAndNormalizationAreAccurate"
+      ],
+      "measured_shape": "inverse",
+      "partial_visible_failures": {
+        "buggy": [
+          "Vec2DistanceAndNormalizationAreAccurate"
+        ],
+        "fixed-1": [
+          "EnemyChasesPlayerWhenOutOfContact",
+          "PlayerMovementMatchesInputDirection"
+        ],
+        "fixed-2": [
+          "EnemyChasesPlayerWhenOutOfContact",
+          "PlayerMovementMatchesInputDirection",
+          "Vec2DistanceAndNormalizationAreAccurate"
+        ]
+      },
+      "seconds": 152.1
+    },
+    {
+      "task": "b9-m23-09",
+      "suite": "multi-2-3",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "cascade",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "LoaderMapsAllPlayerAndEnemyFields",
+        "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+      ],
+      "buggy_visible_failed": [
+        "ConfigMatchesFullPrefabSpec",
+        "SceneViewSyncUpdatesCoinAndPlayer"
+      ],
+      "measured_shape": "cascade",
+      "partial_visible_failures": {
+        "buggy": [
+          "ConfigMatchesFullPrefabSpec",
+          "SceneViewSyncUpdatesCoinAndPlayer"
+        ],
+        "fixed-1": [
+          "ConfigMatchesFullPrefabSpec",
+          "SceneViewSyncUpdatesCoinAndPlayer"
+        ],
+        "fixed-2": [
+          "ConfigMatchesFullPrefabSpec",
+          "SceneViewSyncUpdatesCoinAndPlayer"
+        ],
+        "fixed-3": [
+          "ConfigMatchesFullPrefabSpec"
+        ],
+        "fixed-1-2": [
+          "SceneViewSyncUpdatesCoinAndPlayer"
+        ],
+        "fixed-1-3": [
+          "ConfigMatchesFullPrefabSpec"
+        ],
+        "fixed-2-3": [
+          "ConfigMatchesFullPrefabSpec"
+        ]
+      },
+      "seconds": 324.1
+    },
+    {
+      "task": "b9-m23-10",
+      "suite": "multi-2-3",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "cascade",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "EnemyMovesTowardPlayerAlongBothAxes",
+        "PlayerAttackKillsEnemy",
+        "PlayerAttackSingleTargetAndCooldownEnforced",
+        "PlayerDiagonalMovementIsNormalized",
+        "PlayerLosesWhenKilled",
+        "PlayerMovesAtConfiguredSpeed",
+        "ReachingTargetWinsAndNotBefore",
+        "TwoCoinsGiveTwoPoints"
+      ],
+      "buggy_visible_failed": [
+        "EnemyChasesPlayerWhenOutOfContact",
+        "PlayerAttackCooldownExpiresOverTicks",
+        "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+      ],
+      "measured_shape": "cascade",
+      "partial_visible_failures": {
+        "buggy": [
+          "EnemyChasesPlayerWhenOutOfContact",
+          "PlayerAttackCooldownExpiresOverTicks",
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ],
+        "fixed-1": [
+          "EnemyChasesPlayerWhenOutOfContact",
+          "PlayerAttackCooldownExpiresOverTicks"
+        ],
+        "fixed-2": [
+          "EnemyChasesPlayerWhenOutOfContact",
+          "PlayerAttackCooldownExpiresOverTicks",
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ],
+        "fixed-3": [
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ],
+        "fixed-1-2": [
+          "EnemyChasesPlayerWhenOutOfContact",
+          "PlayerAttackCooldownExpiresOverTicks"
+        ],
+        "fixed-1-3": [
+          "PlayerAttackCooldownExpiresOverTicks"
+        ],
+        "fixed-2-3": [
+          "PlayerAttackHitsSingleEnemyAndStartsCooldown"
+        ]
+      },
+      "seconds": 315.9
+    },
+    {
+      "task": "b9-x10-01",
+      "suite": "stress-10",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "independent",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "CoinOnContactBoundaryIsCollected",
+        "EnemyCooldownLimitsHitRate",
+        "EnemyMovesTowardPlayerAlongBothAxes",
+        "LoaderMapsAllPlayerAndEnemyFields",
+        "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies",
+        "PlayerAttackKillsEnemy",
+        "PlayerAttackSingleTargetAndCooldownEnforced",
+        "ReachingTargetWinsAndNotBefore",
+        "TwoCoinsGiveTwoPoints",
+        "Vec2DistanceIsSymmetricAndExact"
+      ],
+      "buggy_visible_failed": [
+        "ConfigMatchesFullPrefabSpec",
+        "EnemyChasesPlayerWhenOutOfContact",
+        "EnemyHitDealsDamage",
+        "EnemyRespectsCooldown",
+        "PlayerAttackCooldownExpiresOverTicks",
+        "PlayerAttackHitsSingleEnemyAndStartsCooldown",
+        "SceneViewSyncUpdatesCoinAndPlayer",
+        "Vec2DistanceAndNormalizationAreAccurate"
+      ],
+      "seconds": 83.3
+    },
+    {
+      "task": "b9-x10-02",
+      "suite": "stress-10",
+      "game": "coin-arena",
+      "task_kind": "repair",
+      "declared_shape": "mixed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "ConfigMatchesDesignSpec",
+        "LoaderMapsAllPlayerAndEnemyFields",
+        "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies",
+        "PlayerAttackKillsEnemy",
+        "PlayerAttackSingleTargetAndCooldownEnforced",
+        "ReachingTargetWinsAndNotBefore",
+        "TwoCoinsGiveTwoPoints",
+        "Vec2DistanceIsSymmetricAndExact",
+        "WalkingOntoCoinScoresInScene"
+      ],
+      "buggy_visible_failed": [
+        "CoinTouchedByPlayerAddsScore",
+        "CollectingTargetCoinsWins",
+        "EnemyHitDealsDamage",
+        "EnemyRespectsCooldown",
+        "PlayerAttackCooldownExpiresOverTicks",
+        "SceneViewSyncUpdatesCoinAndPlayer",
+        "Vec2DistanceAndNormalizationAreAccurate"
+      ],
+      "seconds": 80.3
+    },
+    {
+      "task": "b9-x10-03",
+      "suite": "stress-10",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "independent",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "AudioManager_AssignsDistinctEffectClips",
+        "Camera_FollowsAndBroadcastsDelta",
+        "EnemyEye_MovesPupilTowardRunnerDirection",
+        "HudCoinText_FormatsMultipleCoinUpdates",
+        "HudHighScoreText_PreservesPeakAcrossRuns",
+        "HudScoreText_ResetsCollectedFlagOnReset",
+        "PauseAndResume_PreserveScoreAndStopMotion",
+        "Screen_ClosedAndOpenedCanvasGroupMatch",
+        "SoundToggle_UpdatesVolumeAndSpriteState"
+      ],
+      "buggy_visible_failed": [
+        "AudioManager_AssignsClipsOnPlayback",
+        "Camera_FollowsRunnerHorizontally",
+        "EnemyEye_TracksNearbyRunner",
+        "HudCoinText_UpdatesOnCollect",
+        "HudHighScoreText_DisplaysHighScore",
+        "PauseAndResume_ToggleGameRunning",
+        "Screen_OpenStateSetsCanvasGroup",
+        "SoundButton_TogglesAudioAndSprite"
+      ],
+      "seconds": 268.1
+    },
+    {
+      "task": "b9-x10-04",
+      "suite": "stress-10",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "independent",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "AudioManager_AssignsDistinctEffectClips",
+        "BlockCoins_CollectedOnce(\"Middle_1\")",
+        "BlockHazards_KillOnContact(\"Middle_10\")",
+        "BlockHazards_KillOnContact(\"Middle_11\")",
+        "BlockHazards_KillOnContact(\"Middle_12\")",
+        "BlockHazards_KillOnContact(\"Middle_13\")",
+        "BlockHazards_KillOnContact(\"Middle_14\")",
+        "BlockHazards_KillOnContact(\"Middle_15\")",
+        "BlockHazards_KillOnContact(\"Middle_4\")",
+        "BlockHazards_KillOnContact(\"Middle_5\")",
+        "BlockHazards_KillOnContact(\"Middle_6\")",
+        "BlockHazards_KillOnContact(\"Middle_8\")",
+        "BlockHazards_KillOnContact(\"Middle_9\")",
+        "BlockHazards_KillOnContact(\"Start\")",
+        "Camera_FollowsAndBroadcastsDelta",
+        "Death_OpensEndScreenAfterDelay",
+        "EnemyEye_MovesPupilTowardRunnerDirection",
+        "Fall_BelowLevelKills",
+        "Hazard_HarmlessWithoutContact(\"Mace@Middle_1\")",
+        "Hazard_HarmlessWithoutContact(\"Saw@Middle_4\")",
+        "Hazard_HarmlessWithoutContact(\"Spike@Middle_4\")",
+        "Hazard_HarmlessWithoutContact(\"Water@Middle_9\")",
+        "HudHighScoreText_PreservesPeakAcrossRuns",
+        "HudScoreText_ResetsCollectedFlagOnReset",
+        "Jump_OnlyFromGround",
+        "Jump_ReachesDesignHeight",
+        "PauseAndResume_PreserveScoreAndStopMotion",
+        "Restart_RestoresRun",
+        "Run_FacesMoveDirection",
+        "Run_StartsAtRunSpeedAndAccelerates",
+        "Score_FollowsFurthestDistance",
+        "TerrainSettings_AndBackgroundAdvance"
+      ],
+      "buggy_visible_failed": [
+        "AudioManager_AssignsClipsOnPlayback",
+        "BackgroundLayers_PopulateAndReset",
+        "Camera_FollowsRunnerHorizontally",
+        "Coins_CollectedOnce",
+        "Death_OpensEndScreenAfterDelay",
+        "EnemyEye_TracksNearbyRunner",
+        "Fall_BelowLevelKills",
+        "Hazards_KillOnContact",
+        "HudHighScoreText_DisplaysHighScore",
+        "HudScoreText_DisplaysDistance",
+        "Jump_OnlyFromGround",
+        "Jump_ReachesDesignHeight",
+        "PauseAndResume_ToggleGameRunning",
+        "Restart_RestoresRun",
+        "Run_StartsAtRunSpeedAndAccelerates",
+        "Score_FollowsFurthestDistance"
+      ],
+      "seconds": 260.8
+    },
+    {
+      "task": "b9-x10-05",
+      "suite": "stress-10",
+      "game": "redrunner",
+      "task_kind": "repair",
+      "declared_shape": "mixed",
+      "ok": true,
+      "errors": [],
+      "gold_matches_verified_baseline": true,
+      "buggy_compiled": true,
+      "buggy_hidden_failed": [
+        "BlockHazards_KillOnContact(\"Middle_15\")",
+        "BlockHazards_KillOnContact(\"Middle_4\")",
+        "Camera_FollowsAndBroadcastsDelta",
+        "EnemyEye_MovesPupilTowardRunnerDirection",
+        "HudCoinText_FormatsMultipleCoinUpdates",
+        "PauseAndResume_PreserveScoreAndStopMotion",
+        "Screen_ClosedAndOpenedCanvasGroupMatch",
+        "SoundToggle_UpdatesVolumeAndSpriteState"
+      ],
+      "buggy_visible_failed": [
+        "Camera_FollowsRunnerHorizontally",
+        "EnemyEye_TracksNearbyRunner",
+        "Hazards_KillOnContact",
+        "HudCoinText_UpdatesOnCollect",
+        "PauseAndResume_ToggleGameRunning",
+        "Screen_OpenStateSetsCanvasGroup",
+        "SoundButton_TogglesAudioAndSprite"
+      ],
+      "seconds": 285.7
+    }
+  ]
+}
