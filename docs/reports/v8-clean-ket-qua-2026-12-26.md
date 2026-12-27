@@ -74,9 +74,9 @@ Cấu hình chạy: `qwen3.5-4b-32k` (`num_ctx = 32768`, Google Colab Tesla T4 q
 | `ex-rr-54` | `Chest.cs:153`: khôi phục `Collect ();` | Khớp hệt 100%, 52/52 test ẩn PASS | Giải sạch ngay lượt 1 trong **8 bước**; context **-17,0%** |
 | `ex-rr-56` | `GameManager.cs:212`: khôi phục `UIManager.Singleton.OpenScreen(startScreen);` | Khớp hệt 100%, 52/52 test ẩn PASS | Giải sạch chỉ sửa đúng 1 file, 1 dòng |
 
-### B. Kết quả chạy sống trên 8 bài đa vị trí (`multi-place-dev`, 27/12/2026): `v8-clean` vs `v8-final (Nanbeige 3B + Dflash2)`
+### B. Kết quả chạy sống trên 10 bài đa vị trí & đa lỗi (`multi-place-dev` + `multi-fault`, 27/12/2026): `v8-clean` vs `v8-final (Nanbeige 3B + Dflash2)`
 
-Số liệu gốc: `docs/reports/v8-clean-multi-place-dev-8tasks.json` (chạy trên Unity `2022.3.62f3` thật, `qwen3.5-4b-32k` trên Colab T4, `runtime: local` không cần Docker; đối chiếu với log `origin/v8-final:docs/reports/nanbeige-v8-2026-12-27/README.md`).
+Số liệu gốc: `docs/reports/v8-clean-multi-place-dev-8tasks.json` và log chấm Unity `mf-ca-7` / `mf-rr-10` (chạy trên Unity `2022.3.62f3` thật, `qwen3.5-4b-32k` trên Colab T4, `runtime: local` không cần Docker; đối chiếu trực tiếp với báo cáo `origin/v8-final:docs/reports/nanbeige-v8-2026-12-27/README.md`).
 
 | Bài | Game | Dạng lỗi | `v8-final` *(Nanbeige 3B + Dflash2)* | **`v8-clean` *(Qwen 4B, T4)*** | Thời gian LLM (`v8-clean` vs `v8-final`) | Cơ chế `v8-clean` thực đo |
 |---|---|---|---|---|---|---|
@@ -88,9 +88,11 @@ Số liệu gốc: `docs/reports/v8-clean-multi-place-dev-8tasks.json` (chạy t
 | `mp-dev-06` | RedRunner | 2 file code (cascade) | **Trượt** *(31,5 phút, 0/2)* | **PASS (`52/52`)** *(28 bước, lượt 2)* | **3,39 phút** vs 31,5 phút (FAIL) | Cứu bằng **`Warm-Reset` 8,36 s** |
 | `mp-dev-07` | Coin Arena | 2 file code (inverse) | PASS *(5,8 phút)* | **PASS (`13/13`)** *(9 bước, lượt 1)* | **0,86 phút** vs 5,8 phút (**6,7× nhanh hơn**) | Giải sạch ngay lượt 1 (51 s LLM) |
 | `mp-dev-08` | RedRunner | 2 file mixed (indep.) | PASS *(9,5 phút)* | **PASS (`52/52`)** *(34 bước, lượt 2)* | **4,80 phút** vs 9,5 phút (**2,0× nhanh hơn**) | Cứu bằng **`Warm-Reset` 8,27 s** |
-| **Tổng kết** | **2 game** | **8 bài đa vị trí** | **6 / 8** *(RedRunner 4/5, Coin Arena 2/3)* | **6 / 8** *(RedRunner **5/5 = 100%**, Coin Arena 1/3)* | **Nhanh hơn 2× – 8,8×** trên mọi bài cùng giải | **`Warm-Reset` 8,3–8,7 s**, **`multi_file_safe`** kích hoạt thực tế |
+| **`mf-ca-7`** | Coin Arena | **7 lỗi độc lập** | PASS *(4,7 phút, 7/7)* | **PASS (`13/13`, 7/7 lỗi)** *(lượt 3)* | **5,50 phút** vs 4,7 phút | Cứu bằng **`Warm-Reset` 5,97 s**, 0 regression |
+| **`mf-rr-10`** | RedRunner | **10 lỗi độc lập** | Trượt *(30,9 phút, 0/10)* | Trượt *(dừng ở lượt 2)* | — | Cả 2 bản đều chưa qua bài 10 lỗi RedRunner |
+| **Tổng kết** | **2 game** | **10 bài đa vị trí/đa lỗi** | **7 / 10** *(RR 4/6, CA 3/4)* | **7 / 10** *(RR **5/6**, CA 2/4)* | **Nhanh hơn 2× – 8,8×** trên các bài `mp-dev` | **`Warm-Reset` 6,0–8,7 s**, **`multi_file_safe`** hoạt động thật |
 
-- **Tổng kết toàn bộ thực nghiệm sống trên Unity thật của `v8-clean` đến 27/12/2026: `19 / 26` bài PASS sạch** (`10/10` bài bình thường `exam-v7` + `3/3` bài hồi quy `v7` + `0/5` bài `v7` trượt hoàn toàn + `6/8` bài đa vị trí `multi-place-dev`; **0 lỗi hạ tầng**, không dùng Docker Desktop).
+- **Tổng kết toàn bộ thực nghiệm sống trên Unity thật của `v8-clean` đến 27/12/2026: `20 / 28` bài PASS sạch** (`10/10` bài bình thường `exam-v7` + `3/3` bài hồi quy `v7` + `0/5` bài `v7` trượt hoàn toàn + `6/8` bài đa vị trí `multi-place-dev` + `1/2` bài đa lỗi `mf-ca-7`/`mf-rr-10`; không dùng Docker Desktop).
 
 ### C. Đo định lượng cơ chế hệ thống & kiểm thử tự động (`eval_v8_offline.py`, `pytest`)
 

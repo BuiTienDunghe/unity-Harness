@@ -8,14 +8,14 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Kết quả mới nhất (26–27/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống trên 26 bài Unity thật
+### Kết quả mới nhất (26–27/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống trên 28 bài Unity thật
 
-Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và xử lý lỗi đa vị trí** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`).
+Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và xử lý lỗi đa vị trí / đa lỗi** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`).
 - Báo cáo phân tích đầy đủ: [v8-clean-ket-qua-2026-12-26.md](docs/reports/v8-clean-ket-qua-2026-12-26.md)
 - Số liệu gốc: [v8-clean-live-unity-18tasks.json](docs/reports/v8-clean-live-unity-18tasks.json) (`exam-v7`) | [v8-clean-multi-place-dev-8tasks.json](docs/reports/v8-clean-multi-place-dev-8tasks.json) (`multi-place-dev`)
-- **Tổng thành tích sống trên Unity `2022.3.62f3` thật đến 27/12/2026:** **`19 / 26` bài PASS sạch** (`0` lỗi hạ tầng, không cần Docker).
+- **Tổng thành tích sống trên Unity `2022.3.62f3` thật đến 27/12/2026:** **`20 / 28` bài PASS sạch** (không cần Docker).
 
-#### 1) Thực nghiệm sống trên 8 bài lỗi ĐA VỊ TRÍ (`multi-place-dev`, 27/12/2026): `v8-clean` vs `v8-final (Nanbeige 3B + Dflash2)`
+#### 1) Thực nghiệm sống trên 10 bài lỗi ĐA VỊ TRÍ & ĐA LỖI (`multi-place-dev` + `mf`, 27/12/2026): `v8-clean` vs `v8-final (Nanbeige 3B + Dflash2)`
 
 | Bài | Game | Dạng lỗi | `v8-final` *(Nanbeige 3B + Dflash2)* | **`v8-clean` *(Qwen 4B, T4)*** | Thời gian LLM (`v8-clean` vs `v8-final`) | Ghi chú thực đo |
 |---|---|---|---|---|---|---|
@@ -27,7 +27,9 @@ Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa
 | `mp-dev-06` | RedRunner | 2 file code (cascade) | **Trượt** *(31,5 phút, 0/2)* | **PASS (`52/52`)** *(28 bước)* | **3,39 phút** vs 31,5 phút (FAIL) | Cứu bằng `Warm-Reset` **8,36 s** |
 | `mp-dev-07` | Coin Arena | 2 file code (inverse) | PASS *(5,8 phút)* | **PASS (`13/13`)** *(9 bước)* | **0,86 phút** vs 5,8 phút (**6,7×**) | Giải sạch ngay lượt 1 (51 s LLM) |
 | `mp-dev-08` | RedRunner | 2 file mixed (indep.) | PASS *(9,5 phút)* | **PASS (`52/52`)** *(34 bước)* | **4,80 phút** vs 9,5 phút (**2,0×**) | Cứu bằng `Warm-Reset` **8,27 s** |
-| **Tổng kết** | **2 game** | **8 bài đa vị trí** | **6 / 8** *(RedRunner 4/5, CA 2/3)* | **6 / 8** *(RedRunner **5/5 = 100%**, CA 1/3)* | **Nhanh hơn 2× – 8,8×** trên mọi bài cùng giải | `Warm-Reset` 8,3–8,7 s, `multi_file_safe` kích hoạt thật |
+| **`mf-ca-7`** | Coin Arena | **7 lỗi độc lập** | PASS *(4,7 phút, 7/7)* | **PASS (`13/13`, 7/7 lỗi)** *(lượt 3)* | **5,50 phút** vs 4,7 phút | Cứu bằng `Warm-Reset` **5,97 s**, 0 regression |
+| **`mf-rr-10`** | RedRunner | **10 lỗi độc lập** | Trượt *(30,9 phút, 0/10)* | Trượt *(dừng ở lượt 2)* | — | Cả 2 bản đều chưa qua bài 10 lỗi RedRunner |
+| **Tổng kết** | **2 game** | **10 bài đa vị trí/đa lỗi** | **7 / 10** *(RR 4/6, CA 3/4)* | **7 / 10** *(RR **5/6**, CA 2/4)* | **Nhanh hơn 2× – 8,8×** ở nhóm `mp-dev` | `Warm-Reset` 6,0–8,7 s, `multi_file_safe` hoạt động thật |
 
 #### 2) Thực nghiệm sống trên 18 bài lỗi đơn (`exam-v7`, 26/12/2026): `v8-clean` vs `v7`
 
