@@ -1,7 +1,6 @@
 import { PanelLeft, PanelRight } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { path, useApi } from "./api";
-import { Backdrop } from "./components/Backdrop";
 import { Compare } from "./components/Compare";
 import { Harness } from "./components/Harness";
 import { Home } from "./components/Home";
@@ -55,21 +54,10 @@ export function App() {
   }, []);
   useEffect(() => { setZoom(false); if (narrow()) setSide({ l: false, r: false }); }, [route]);
 
-  // Nền sáng lên một lần khi test vừa chuyển sang pass hết trong lúc đang xem
-  const shown = run.data?.steps.slice(0, Math.max(0, replay.n)).filter((t) => t.test).pop()?.test;
-  const green = !!shown && shown.p === shown.t;
-  const moving = !!replay.doing || run.data?.status === "running";
-  const [burst, setBurst] = useState(0), was = useRef({ key: "", green: false });
-  useEffect(() => {
-    if (key && was.current.key === route && green && !was.current.green && moving) setBurst((b) => b + 1);
-    was.current = { key: route, green };
-  }, [route, key, green, moving]);
-
   const runs = index.data?.runs ?? [], tasks = index.data?.tasks ?? [], error = index.error ?? run.error;
   const right = side.r && (key ? !!run.data : home);
   return (
     <>
-      <Backdrop home={home} burst={burst} />
       <div className="app" data-left={side.l} data-right={right}>
         {side.l && <Sidebar runs={runs} route={route} current={key} />}
         <main>

@@ -64,7 +64,6 @@ bash ops/gemini/test.sh
 | `src/match.ts` | Nhận ra lỗi có sẵn từ lời người dùng gõ |
 | `../scripts/ui/jobs.py` | Bắt đầu, dừng và theo dõi run của app |
 | `../scripts/ui/launch.py` | Chạy một run bằng Python của harness trên Windows |
-| `src/components/Backdrop.tsx` | Nền hạt dither vẽ bằng màu của game |
 | `src/replay.ts` | Phát lại một lần chạy đã lưu |
 | `src/styles.css` | Màu và bố cục |
 | `src/components/ui/` | Component miễn phí của affectUI, giữ nguyên bản gốc |
