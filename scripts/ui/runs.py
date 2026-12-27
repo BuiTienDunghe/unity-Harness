@@ -182,13 +182,20 @@ def model_name(candidates: list[Found]) -> str:
     return ""
 
 
+def report_date(found: Found) -> str:
+    """The date in the name of the report folder that keeps this log, or "" for a log that is
+    still where the harness wrote it."""
+    dated = _DATE.search(found.path.parents[5].name)
+    return dated[0] if dated else ""
+
+
 def run_date(candidates: list[Found]) -> str:
     """YYYY-MM-DD. A git checkout changes the time of a file, so a date in the name of
     the report folder counts more than the time of the file."""
     for found in candidates:
-        dated = _DATE.search(found.path.parents[5].name)
+        dated = report_date(found)
         if dated:
-            return dated[0]
+            return dated
     newest = max(found.mtime_ns for found in candidates)
     return time.strftime("%Y-%m-%d", time.localtime(newest / 1e9))
 
@@ -683,7 +690,9 @@ class RunStore:
                 else "passed" if run.reward == 1.0 else "failed"
             )
         elif run.exit == "running":
-            status = "running" if now - mtime < RUNNING_SEC else "stopped"
+            # a git checkout makes the files of a report new, but nothing runs there
+            fresh = now - mtime < RUNNING_SEC and not report_date(found)
+            status = "running" if fresh else "stopped"
         else:
             status = "stopped" if run.exit == "cancelled" else "ungraded"
         if job and job["alive"] and run.partial:

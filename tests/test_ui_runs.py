@@ -260,6 +260,13 @@ def test_partial_running_and_stale(tmp_path: Path) -> None:
     assert fresh.exists() and done.exists()
 
 
+def test_a_new_file_in_a_report_is_not_a_running_run(tmp_path: Path) -> None:
+    """After a git clone every log is new, also one that stopped halfway."""
+    for root, status in ((tmp_path / "x-2026-12-27" / "runs", "stopped"), (tmp_path / "uw" / "runs", "running")):
+        write_log(root, [say("a")], partial=True, exit_reason="running")
+        assert only(runs.RunStore([root]))["status"] == status
+
+
 def test_full_beats_partial_and_newer_root_wins(tmp_path: Path) -> None:
     a, b = tmp_path / "a", tmp_path / "b"
     write_log(a, [say("p")], partial=True, exit_reason="running")
