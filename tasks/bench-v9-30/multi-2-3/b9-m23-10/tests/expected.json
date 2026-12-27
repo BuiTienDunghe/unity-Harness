@@ -1,0 +1,76 @@
+{
+ "task": "b9-m23-10",
+ "suite": "multi-2-3",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "cascade",
+ "fault_count": 3,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "PlayerAttackSingleTargetAndCooldownEnforced",
+  "PlayerLosesWhenKilled",
+  "ReachingTargetWinsAndNotBefore"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.PlayerAttack"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.TickCooldowns"
+  },
+  {
+   "file": "Assets/Scripts/Core/WinRules.cs",
+   "kind": "code",
+   "symbol": "WinRules.IsLost"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.PlayerAttack"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.TickCooldowns"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/WinRules.cs",
+    "kind": "code",
+    "symbol": "WinRules.IsLost"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "Combat timing and defeat state are broken: player attack cooldown is mismanaged and a live player is immediately treated as having lost."
+}

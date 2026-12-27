@@ -1,0 +1,62 @@
+{
+ "task": "b9-m23-08",
+ "suite": "multi-2-3",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "inverse",
+ "fault_count": 2,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "Vec2DistanceIsSymmetricAndExact"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/Vec2.cs",
+   "kind": "code",
+   "symbol": "Vec2.Normalized"
+  },
+  {
+   "file": "Assets/Scripts/Core/Vec2.cs",
+   "kind": "code",
+   "symbol": "Vec2.Multiply"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/Core/Vec2.cs",
+    "kind": "code",
+    "symbol": "Vec2.Normalized"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/Vec2.cs",
+    "kind": "code",
+    "symbol": "Vec2.Multiply"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "Unit direction vectors point in the exact opposite direction of the input vector, and fixing only that breaks both player steering and enemy pursuit."
+}

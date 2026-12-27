@@ -1,0 +1,69 @@
+{
+ "task": "b9-m23-07",
+ "suite": "multi-2-3",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "closed",
+ "fault_count": 2,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "EnemyMovesTowardPlayerAlongBothAxes",
+  "LoaderMapsAllPlayerAndEnemyFields"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/AssetConfigLoader.cs",
+   "kind": "code",
+   "symbol": "AssetConfigLoader.Build"
+  },
+  {
+   "file": "Assets/Prefabs/Enemy.prefab",
+   "kind": "asset",
+   "file_id": "11400301",
+   "type": "MonoBehaviour",
+   "object": "Enemy",
+   "field": "speed"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/AssetConfigLoader.cs",
+    "kind": "code",
+    "symbol": "AssetConfigLoader.Build"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Enemy.prefab",
+    "kind": "asset",
+    "file_id": "11400301",
+    "type": "MonoBehaviour",
+    "object": "Enemy",
+    "field": "speed"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "Enemies stand frozen in place and never chase the player across the arena."
+}

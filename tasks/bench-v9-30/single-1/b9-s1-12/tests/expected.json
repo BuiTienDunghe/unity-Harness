@@ -1,0 +1,50 @@
+{
+ "task": "b9-s1-12",
+ "suite": "single-1",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "single",
+ "fault_count": 1,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.SyncViews"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.SyncViews"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "When the player walks over a coin in the live scene, the score increases internally, but the coin object remains visible in the scene instead of disappearing."
+}

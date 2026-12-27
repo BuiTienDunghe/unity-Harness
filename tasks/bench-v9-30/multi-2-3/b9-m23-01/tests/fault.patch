@@ -1,0 +1,17 @@
+--- a/Assets/Scripts/RedRunner/UI/UICoinText.cs
++++ b/Assets/Scripts/RedRunner/UI/UICoinText.cs
+@@ -19,13 +19,12 @@
+ 
+         protected override void Start()
+         {
+-            GameManager.Singleton.m_Coin.AddEventAndFire(UpdateCoinsText, this);
+         }
+ 
+         private void UpdateCoinsText(int newCoinValue)
+         {
+             GetComponent<Animator>().SetTrigger("Collect");
+-            text = string.Format(m_CoinTextFormat, newCoinValue);
++            text = "x 0";
+         }
+ 	}
+ }

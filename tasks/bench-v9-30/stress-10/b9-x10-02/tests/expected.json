@@ -1,0 +1,217 @@
+{
+ "task": "b9-x10-02",
+ "suite": "stress-10",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "mixed",
+ "fault_count": 10,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "ConfigMatchesDesignSpec",
+  "TwoCoinsGiveTwoPoints",
+  "Vec2DistanceIsSymmetricAndExact",
+  "LoaderMapsAllPlayerAndEnemyFields",
+  "ReachingTargetWinsAndNotBefore",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/AssetConfigLoader.cs",
+   "kind": "code",
+   "symbol": "AssetConfigLoader.Build"
+  },
+  {
+   "file": "Assets/Prefabs/Coin.prefab",
+   "kind": "asset",
+   "file_id": "11400201",
+   "type": "MonoBehaviour",
+   "object": "Coin",
+   "field": "value"
+  },
+  {
+   "file": "Assets/Scripts/Core/Vec2.cs",
+   "kind": "code",
+   "symbol": "Vec2.Normalized"
+  },
+  {
+   "file": "Assets/Scripts/Core/Vec2.cs",
+   "kind": "code",
+   "symbol": "Vec2.Multiply"
+  },
+  {
+   "file": "Assets/Prefabs/Enemy.prefab",
+   "kind": "asset",
+   "file_id": "11400301",
+   "type": "MonoBehaviour",
+   "object": "Enemy",
+   "field": "attack"
+  },
+  {
+   "file": "Assets/Prefabs/Player.prefab",
+   "kind": "asset",
+   "file_id": "11400101",
+   "type": "MonoBehaviour",
+   "object": "Player",
+   "field": "attackCooldown"
+  },
+  {
+   "file": "Assets/Scripts/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.SyncViews"
+  },
+  {
+   "file": "Assets/Scripts/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.SyncViews"
+  },
+  {
+   "file": "Assets/Scripts/Core/WinRules.cs",
+   "kind": "code",
+   "symbol": "WinRules.IsWon"
+  },
+  {
+   "file": "Assets/Scripts/Health.cs",
+   "kind": "code",
+   "symbol": "Health.MaxHp"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/AssetConfigLoader.cs",
+    "kind": "code",
+    "symbol": "AssetConfigLoader.Build"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Coin.prefab",
+    "kind": "asset",
+    "file_id": "11400201",
+    "type": "MonoBehaviour",
+    "object": "Coin",
+    "field": "value"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/Vec2.cs",
+    "kind": "code",
+    "symbol": "Vec2.Normalized"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/Vec2.cs",
+    "kind": "code",
+    "symbol": "Vec2.Multiply"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Enemy.prefab",
+    "kind": "asset",
+    "file_id": "11400301",
+    "type": "MonoBehaviour",
+    "object": "Enemy",
+    "field": "attack"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Player.prefab",
+    "kind": "asset",
+    "file_id": "11400101",
+    "type": "MonoBehaviour",
+    "object": "Player",
+    "field": "attackCooldown"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.SyncViews"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.SyncViews"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/WinRules.cs",
+    "kind": "code",
+    "symbol": "WinRules.IsWon"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Health.cs",
+    "kind": "code",
+    "symbol": "Health.MaxHp"
+   }
+  ]
+ ],
+ "fault_to_targets": {
+  "f01_loader_coin_value": [
+   "ConfigMatchesDesignSpec",
+   "TwoCoinsGiveTwoPoints"
+  ],
+  "f02_prefab_coin_value": [
+   "ConfigMatchesDesignSpec",
+   "TwoCoinsGiveTwoPoints"
+  ],
+  "f03_vec2_normalized": [
+   "Vec2DistanceIsSymmetricAndExact"
+  ],
+  "f04_vec2_multiply": [
+   "PlayerDiagonalMovementIsNormalized",
+   "PlayerMovesAtConfiguredSpeed"
+  ],
+  "f05_enemy_attack_prefab": [
+   "ConfigMatchesDesignSpec"
+  ],
+  "f06_player_cooldown_prefab": [
+   "LoaderMapsAllPlayerAndEnemyFields",
+   "PlayerAttackSingleTargetAndCooldownEnforced"
+  ],
+  "f07_player_view_sync": [
+   "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+  ],
+  "f08_enemy_view_sync": [
+   "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+  ],
+  "f09_win_boundary": [
+   "ReachingTargetWinsAndNotBefore"
+  ],
+  "f10_health_maxhp_prop": [
+   "ConfigMatchesDesignSpec",
+   "LoaderMapsAllPlayerAndEnemyFields"
+  ]
+ },
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "Multiple gameplay, configuration, and scene-sync defects affect this arena build: coins give zero points, direction normalization and vector scaling are both inverted, enemy attack damage, player attack cooldown, and loaded max-health values are off, reaching the exact target score does not win, and live scene views fail to update player position or hide defeated enemies."
+}

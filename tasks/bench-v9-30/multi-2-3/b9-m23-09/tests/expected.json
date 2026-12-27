@@ -1,0 +1,81 @@
+{
+ "task": "b9-m23-09",
+ "suite": "multi-2-3",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "cascade",
+ "fault_count": 3,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "LoaderMapsAllPlayerAndEnemyFields",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scenes/Main.unity",
+   "kind": "asset",
+   "file_id": "11400401",
+   "type": "MonoBehaviour",
+   "object": "GameManager",
+   "field": "targetScore"
+  },
+  {
+   "file": "Assets/Scripts/AssetConfigLoader.cs",
+   "kind": "code",
+   "symbol": "AssetConfigLoader.Build"
+  },
+  {
+   "file": "Assets/Scripts/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.SyncViews"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scenes/Main.unity",
+    "kind": "asset",
+    "file_id": "11400401",
+    "type": "MonoBehaviour",
+    "object": "GameManager",
+    "field": "targetScore"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/AssetConfigLoader.cs",
+    "kind": "code",
+    "symbol": "AssetConfigLoader.Build"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.SyncViews"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "The live arena scene does not match design settings: the score needed to win is wrong and the player object's on-screen position does not follow movement updates."
+}

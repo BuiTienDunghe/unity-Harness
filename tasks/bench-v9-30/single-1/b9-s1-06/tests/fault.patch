@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/AudioManager.cs
++++ b/Assets/Scripts/RedRunner/AudioManager.cs
+@@ -90,7 +90,7 @@
+ 
+ 		public void PlaySoundOn (AudioSource audio, AudioClip clip)
+ 		{
+-			audio.clip = clip;
++			audio.clip = null;
+ 			audio.Play ();
+ 		}
+ 

@@ -1,0 +1,10 @@
+BENCHMARK SEAL — bench-v9-30
+Sealed (UTC): 2026-12-27T10:19:49.233358+00:00
+Tasks:        30 (15 single-1 + 10 multi-2-3 + 5 stress-10)
+Files hashed: 2479
+Root SHA-256: dd48841f8639f118ac3c4234f88d27a64f19954fbf2eb9214c3e5c398dabf703
+
+Policy (SWE-bench-Live / SWE-ABS):
+- Built and Unity-2022.3 Gate verified prior to any LLM evaluation.
+- 0% exact (file, symbol/object, field) overlap with exam-v7 & v8 multi-place/multi-fault.
+- Do not modify task files after sealing; recompute HASHES.json to detect tampering.

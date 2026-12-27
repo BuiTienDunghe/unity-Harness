@@ -1,0 +1,20 @@
+--- a/Assets/Scripts/Core/Vec2.cs
++++ b/Assets/Scripts/Core/Vec2.cs
+@@ -18,7 +18,7 @@
+ 
+         public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(a.X + b.X, a.Y + b.Y);
+         public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(a.X - b.X, a.Y - b.Y);
+-        public static Vec2 operator *(Vec2 a, float s) => new Vec2(-a.X * s, -a.Y * s);
++        public static Vec2 operator *(Vec2 a, float s) => new Vec2(a.X * s, a.Y * s);
+ 
+         public float Length => (float)Math.Sqrt(X * X + Y * Y);
+ 
+@@ -27,7 +27,7 @@
+             get
+             {
+                 var len = Length;
+-                return len < 1e-6f ? Zero : new Vec2(-X / len, -Y / len);
++                return len < 1e-6f ? Zero : new Vec2(X / len, Y / len);
+             }
+         }
+ 

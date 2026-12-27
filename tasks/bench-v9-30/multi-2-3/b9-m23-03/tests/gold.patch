@@ -1,0 +1,32 @@
+--- a/Assets/Prefabs/RedRunner.prefab
++++ b/Assets/Prefabs/RedRunner.prefab
+@@ -817,7 +817,7 @@
+   m_Name: 
+   m_EditorClassIdentifier: 
+   m_Collider2D: {fileID: 61432154269350116}
+-  m_RayDistance: 0.01
++  m_RayDistance: 0.25
+ --- !u!1 &1615540029375260
+ GameObject:
+   m_ObjectHideFlags: 0
+--- a/Assets/Scripts/RedRunner/Utilities/GroundCheck.cs
++++ b/Assets/Scripts/RedRunner/Utilities/GroundCheck.cs
+@@ -36,15 +36,15 @@
+ 			Vector2 center = new Vector2 (m_Collider2D.bounds.center.x, m_Collider2D.bounds.center.y);
+ 			Vector2 right = new Vector2 (m_Collider2D.bounds.min.x, m_Collider2D.bounds.center.y);
+ 		
+-			RaycastHit2D hit1 = Physics2D.Raycast (left, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
++			RaycastHit2D hit1 = Physics2D.Raycast (left, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
+ 			Debug.DrawRay (left, new Vector2 (0f, -m_RayDistance));
+ 			bool grounded1 = hit1 != null && hit1.collider != null && hit1.collider.CompareTag (GROUND_TAG);
+ 		
+-			RaycastHit2D hit2 = Physics2D.Raycast (center, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
++			RaycastHit2D hit2 = Physics2D.Raycast (center, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
+ 			Debug.DrawRay (center, new Vector2 (0f, -m_RayDistance));
+ 			bool grounded2 = hit2 != null && hit2.collider != null && hit2.collider.CompareTag (GROUND_TAG);
+ 		
+-			RaycastHit2D hit3 = Physics2D.Raycast (right, new Vector2 (0f, 1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
++			RaycastHit2D hit3 = Physics2D.Raycast (right, new Vector2 (0f, -1f), m_RayDistance, LayerMask.GetMask (GROUND_LAYER_NAME));
+ 			Debug.DrawRay (right, new Vector2 (0f, -m_RayDistance));
+ 			bool grounded3 = hit3 != null && hit3.collider != null && hit3.collider.CompareTag (GROUND_TAG);
+ 

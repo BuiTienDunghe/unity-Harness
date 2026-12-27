@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs
++++ b/Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs
+@@ -16,7 +16,6 @@
+             {
+                 var pauseScreen = UIManager.Singleton.UISCREENS.Find(el => el.ScreenInfo == UIScreenInfo.PAUSE_SCREEN);
+                 UIManager.Singleton.OpenScreen(pauseScreen);
+-                GameManager.Singleton.StopGame();
+             });
+         }
+ 

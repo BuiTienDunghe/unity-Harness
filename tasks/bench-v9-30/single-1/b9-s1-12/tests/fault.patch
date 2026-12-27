@@ -1,0 +1,10 @@
+--- a/Assets/Scripts/GameManager.cs
++++ b/Assets/Scripts/GameManager.cs
+@@ -84,7 +84,6 @@
+ 
+             for (var i = 0; i < coinViews.Count; i++)
+             {
+-                coinViews[i].SetActive(Simulation.Coins[i].Active);
+             }
+ 
+             for (var i = 0; i < enemyViews.Count; i++)

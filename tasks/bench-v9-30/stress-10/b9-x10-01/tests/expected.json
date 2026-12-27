@@ -1,0 +1,224 @@
+{
+ "task": "b9-x10-01",
+ "suite": "stress-10",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "independent",
+ "fault_count": 10,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "LoaderMapsAllPlayerAndEnemyFields",
+  "PlayerMovesAtConfiguredSpeed",
+  "PlayerDiagonalMovementIsNormalized",
+  "PlayerAttackKillsEnemy",
+  "PlayerAttackSingleTargetAndCooldownEnforced",
+  "EnemyMovesTowardPlayerAlongBothAxes",
+  "Vec2DistanceIsSymmetricAndExact",
+  "CoinOnContactBoundaryIsCollected",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Player.prefab",
+   "kind": "asset",
+   "file_id": "11400101",
+   "type": "MonoBehaviour",
+   "object": "Player",
+   "field": "speed"
+  },
+  {
+   "file": "Assets/Prefabs/Player.prefab",
+   "kind": "asset",
+   "file_id": "11400101",
+   "type": "MonoBehaviour",
+   "object": "Player",
+   "field": "attackRange"
+  },
+  {
+   "file": "Assets/Prefabs/Enemy.prefab",
+   "kind": "asset",
+   "file_id": "11400301",
+   "type": "MonoBehaviour",
+   "object": "Enemy",
+   "field": "speed"
+  },
+  {
+   "file": "Assets/Scenes/Main.unity",
+   "kind": "asset",
+   "file_id": "11400401",
+   "type": "MonoBehaviour",
+   "object": "GameManager",
+   "field": "targetScore"
+  },
+  {
+   "file": "Assets/Scripts/AssetConfigLoader.cs",
+   "kind": "code",
+   "symbol": "AssetConfigLoader.Build"
+  },
+  {
+   "file": "Assets/Scripts/Core/CollisionRules.cs",
+   "kind": "code",
+   "symbol": "CollisionRules.Overlaps"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.PlayerAttack"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.TickCooldowns"
+  },
+  {
+   "file": "Assets/Scripts/Core/Vec2.cs",
+   "kind": "code",
+   "symbol": "Vec2.Distance"
+  },
+  {
+   "file": "Assets/Scripts/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.SyncViews"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Prefabs/Player.prefab",
+    "kind": "asset",
+    "file_id": "11400101",
+    "type": "MonoBehaviour",
+    "object": "Player",
+    "field": "speed"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Player.prefab",
+    "kind": "asset",
+    "file_id": "11400101",
+    "type": "MonoBehaviour",
+    "object": "Player",
+    "field": "attackRange"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Enemy.prefab",
+    "kind": "asset",
+    "file_id": "11400301",
+    "type": "MonoBehaviour",
+    "object": "Enemy",
+    "field": "speed"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scenes/Main.unity",
+    "kind": "asset",
+    "file_id": "11400401",
+    "type": "MonoBehaviour",
+    "object": "GameManager",
+    "field": "targetScore"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/AssetConfigLoader.cs",
+    "kind": "code",
+    "symbol": "AssetConfigLoader.Build"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/CollisionRules.cs",
+    "kind": "code",
+    "symbol": "CollisionRules.Overlaps"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.PlayerAttack"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.TickCooldowns"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/Vec2.cs",
+    "kind": "code",
+    "symbol": "Vec2.Distance"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.SyncViews"
+   }
+  ]
+ ],
+ "fault_to_targets": {
+  "f01_player_speed": [
+   "PlayerMovesAtConfiguredSpeed",
+   "LoaderMapsAllPlayerAndEnemyFields"
+  ],
+  "f02_player_range": [
+   "PlayerAttackKillsEnemy",
+   "LoaderMapsAllPlayerAndEnemyFields"
+  ],
+  "f03_enemy_speed": [
+   "EnemyMovesTowardPlayerAlongBothAxes",
+   "LoaderMapsAllPlayerAndEnemyFields"
+  ],
+  "f04_target_score": [
+   "LoaderMapsAllPlayerAndEnemyFields"
+  ],
+  "f05_player_armor": [
+   "LoaderMapsAllPlayerAndEnemyFields"
+  ],
+  "f06_boundary_overlap": [
+   "CoinOnContactBoundaryIsCollected"
+  ],
+  "f07_single_target": [
+   "PlayerAttackSingleTargetAndCooldownEnforced"
+  ],
+  "f08_player_cooldown": [
+   "PlayerAttackSingleTargetAndCooldownEnforced"
+  ],
+  "f09_vec2_distance": [
+   "Vec2DistanceIsSymmetricAndExact"
+  ],
+  "f10_coin_view_sync": [
+   "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies"
+  ]
+ },
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "Ten separate issues are present in this arena build:\n1. The player moves much slower than the designed speed.\n2. The player's attack reach is far too short.\n3. Enemies do not chase the player at the configured speed.\n4. The scene requires the wrong target score to win.\n5. The player starts with unexpected extra armor reducing enemy hits.\n6. Coins sitting right on the contact boundary are not picked up.\n7. One player swing hits multiple enemies instead of one.\n8. After attacking once, the player's attack cooldown never ticks down.\n9. Distances between arena positions are reported at 1.5x their true length.\n10. Collected coins remain visible in the live scene."
+}

@@ -1,0 +1,50 @@
+{
+ "task": "b9-s1-10",
+ "suite": "single-1",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "single",
+ "fault_count": 1,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "PlayerAttackSingleTargetAndCooldownEnforced"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.PlayerAttack"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.PlayerAttack"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "A single player attack swing damages every nearby enemy at once instead of hitting only one enemy per strike."
+}

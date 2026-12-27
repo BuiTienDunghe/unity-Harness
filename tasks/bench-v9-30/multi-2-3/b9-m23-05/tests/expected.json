@@ -1,0 +1,75 @@
+{
+ "task": "b9-m23-05",
+ "suite": "multi-2-3",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "cascade",
+ "fault_count": 3,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Start\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "AudioManager_AssignsDistinctEffectClips"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_4.prefab",
+   "kind": "asset",
+   "file_id": "61001539414526296",
+   "type": "BoxCollider2D",
+   "object": "Water (1)",
+   "field": "m_IsTrigger"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Water.cs",
+   "kind": "code",
+   "symbol": "Water.Kill"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/AudioManager.cs",
+   "kind": "code",
+   "symbol": "AudioManager.PlayWaterSplashSound"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle_4.prefab",
+    "kind": "asset",
+    "file_id": "61001539414526296",
+    "type": "BoxCollider2D",
+    "object": "Water (1)",
+    "field": "m_IsTrigger"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Enemies/Water.cs",
+    "kind": "code",
+    "symbol": "Water.Kill"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/AudioManager.cs",
+    "kind": "code",
+    "symbol": "AudioManager.PlayWaterSplashSound"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "Falling into water hazards does not kill the runner, and water splash audio does not assign its sound effect."
+}

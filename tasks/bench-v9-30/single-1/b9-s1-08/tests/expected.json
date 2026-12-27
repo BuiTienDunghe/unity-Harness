@@ -1,0 +1,49 @@
+{
+ "task": "b9-s1-08",
+ "suite": "single-1",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "asset",
+ "shape": "single",
+ "fault_count": 1,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "BlockHazards_KillOnContact(\"Middle_15\")"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_15.prefab",
+   "kind": "asset",
+   "file_id": "1231860610719082",
+   "type": "GameObject",
+   "object": "Mace (3)",
+   "field": "m_IsActive"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle_15.prefab",
+    "kind": "asset",
+    "file_id": "1231860610719082",
+    "type": "GameObject",
+    "object": "Mace (3)",
+    "field": "m_IsActive"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "One of the spiked mace hazards in a terrain block is missing/inactive and cannot harm the runner on contact."
+}
