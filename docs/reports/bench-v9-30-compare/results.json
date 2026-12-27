@@ -1,0 +1,80 @@
+{
+ "v7 b9-m23-06": {
+  "attempts": 1,
+  "minutes": 9.2,
+  "passes": true,
+  "steps": 34
+ },
+ "v7 b9-m23-08": {
+  "attempts": 1,
+  "minutes": 0.3,
+  "passes": true,
+  "steps": 5
+ },
+ "v7 b9-s1-03": {
+  "attempts": 1,
+  "minutes": 0.7,
+  "passes": true,
+  "steps": 5
+ },
+ "v7 b9-s1-08": {
+  "attempts": 1,
+  "minutes": 0.7,
+  "passes": true,
+  "steps": 3
+ },
+ "v8-clean b9-m23-03": {
+  "attempts": 1,
+  "minutes": 2.6,
+  "passes": true,
+  "steps": 22
+ },
+ "v8-clean b9-m23-06": {
+  "attempts": 1,
+  "minutes": 1.9,
+  "passes": true,
+  "steps": 20
+ },
+ "v8-clean b9-m23-08": {
+  "attempts": 1,
+  "minutes": 0.8,
+  "passes": true,
+  "steps": 5
+ },
+ "v8-clean b9-s1-03": {
+  "attempts": 1,
+  "minutes": 0.7,
+  "passes": true,
+  "steps": 5
+ },
+ "v8-clean b9-s1-08": {
+  "attempts": 1,
+  "minutes": 0.5,
+  "passes": true,
+  "steps": 3
+ },
+ "vf-hehe b9-m23-06": {
+  "attempts": 1,
+  "minutes": 2.4,
+  "passes": true,
+  "steps": 19
+ },
+ "vf-hehe b9-m23-08": {
+  "attempts": 1,
+  "minutes": 0.5,
+  "passes": true,
+  "steps": 5
+ },
+ "vf-hehe b9-s1-03": {
+  "attempts": 1,
+  "minutes": 0.7,
+  "passes": true,
+  "steps": 5
+ },
+ "vf-hehe b9-s1-08": {
+  "attempts": 1,
+  "minutes": 0.6,
+  "passes": true,
+  "steps": 3
+ }
+}
