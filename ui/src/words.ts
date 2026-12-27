@@ -65,7 +65,7 @@ export const runTitle = (r: Pick<RunSummary, "ask" | "task">) => r.ask || taskTi
 
 export function statusName(r: Pick<RunSummary, "status" | "exit" | "graded" | "job">) {
   if (r.job?.error && r.status !== "passed" && r.status !== "failed") return "Run bị lỗi";
-  if (r.status === "passed") return "Sửa xong";
+  if (r.status === "passed") return "Thành công";
   if (r.status === "failed") return ({ max_time: "Hết giờ", max_turns: "Hết turn", stalled: "Model bị kẹt" } as Record<string, string>)[r.exit] ?? "Chưa sửa xong";
   if (r.status === "running") return "Đang chạy";
   if (r.status === "stopped") return "Dừng giữa chừng";
