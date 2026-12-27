@@ -4,7 +4,10 @@
  "family": "closed",
  "kind": "code",
  "difficulty": "drawn",
- "target_tests": [],
+ "target_tests": [
+  "Death_OpensEndScreenAfterDelay",
+  "Restart_RestoresRun"
+ ],
  "target_keypoints": [],
  "fault_locations": [
   {

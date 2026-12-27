@@ -1,10 +1,13 @@
 {
  "task": "mp-dev-06",
  "split": "multi-place",
- "family": "cascade",
+ "family": "independent",
  "kind": "code",
  "difficulty": "drawn",
- "target_tests": [],
+ "target_tests": [
+  "Restart_AfterLongRunIsClean",
+  "Restart_RestoresRun"
+ ],
  "target_keypoints": [],
  "fault_locations": [
   {
@@ -25,7 +28,7 @@
  "near_miss_note": "near misses are the partial fixes",
  "pair": null,
  "report": "Pressing restart after a game over does not give a proper new run.",
- "shape": "cascade",
+ "shape": "independent",
  "places": [
   [
    {

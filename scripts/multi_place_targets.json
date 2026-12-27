@@ -75,6 +75,10 @@
   "Terrain_StaysAhead(3)",
   "Terrain_UsesEveryMiddleBlock"
  ],
+ "mp-dev-06": [
+  "Restart_AfterLongRunIsClean",
+  "Restart_RestoresRun"
+ ],
  "mp-dev-07": [
   "ArmorReducesDamageButNeverBelowOne",
   "DeadCharactersCannotAttack",
