@@ -1,4 +1,4 @@
-"""Fill the result table of docs/reports/bench-v9-30-compare/README.md from the runs of scripts/compare_versions.py.
+"""Fill the result tables of docs/reports/bench-v9-30-compare/README.md from the runs of scripts/compare_versions.py.
 
     python scripts/compare_table.py D:\\out                       # folders D:\\out\\<version>\\<task>
     python scripts/compare_table.py D:\\out --folder v8-clean=v8c  # when a version's folder has another name
@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
+from statistics import median
 
 REPO = Path(__file__).resolve().parents[1]
 HERE = REPO / "docs" / "reports" / "bench-v9-30-compare"
@@ -62,23 +64,56 @@ def main() -> None:
                 results[f"{version} {task}"] = found
     store.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n", "utf-8", newline="\n")
 
-    lines = [START, "", "| Nhóm | Bài | " + " | ".join(VERSIONS) + " |", "|---|---|" + "---|" * len(VERSIONS)]
+    def got(version: str, group: list[str]) -> dict[str, dict]:
+        return {t: results[f"{version} {t}"] for t in group if f"{version} {t}" in results}
+
+    def solved(version: str, task: str) -> bool:
+        """Really repaired once the task has been read by hand, else whether the hidden tests pass."""
+        mark = judged.get(f"{version} {task}")
+        return mark in ("R", "S") if mark else bool(results[f"{version} {task}"]["passes"])
+
+    head = lambda first: [f"| {first} | " + " | ".join(VERSIONS) + " |", "|---|" + "---|" * len(VERSIONS)]  # noqa: E731
+    repair = groups[GROUPS[0]] + groups[GROUPS[1]]
+    read_by_hand = sum(f"{v} {t}" in judged for v in VERSIONS for t in got(v, repair))
+    lines = [START, "", "### 1. Tổng quan", "", *head("Nhóm")]
+    for name, group in {f"**Số chính: {len(repair)} bài sửa lỗi**": repair, **{f"{n} ({len(g)} bài)": g for n, g in groups.items()}}.items():
+        cells = []
+        for version in VERSIONS:
+            runs = got(version, group)
+            hand = [t for t in runs if f"{version} {t}" in judged]
+            real = f", sửa thật {sum(solved(version, t) for t in hand)}/{len(hand)}" if hand else ""
+            cells.append(f"qua test {sum(bool(r['passes']) for r in runs.values())}/{len(runs)}{real}" if runs else "chưa chạy")
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+
+    lines += ["", "### 2. Hơn thua từng cặp, trên 22 bài sửa lỗi", ""]
+    lines += [f"Tính theo {'sửa thật (bài chưa đọc tay thì theo qua test)' if read_by_hand else 'qua test ẩn; sẽ đổi sang sửa thật sau khi đọc tay'}, chỉ trên bài cả hai bản đã chạy.", ""]
+    lines += ["| Cặp | Bài chung | Chỉ bản đầu được | Chỉ bản sau được | p (kiểm định dấu) | Kết luận |", "|---|---|---|---|---|---|"]
+    for one, two in (("v7", "v8-clean"), ("v7", "vf-hehe"), ("v8-clean", "vf-hehe")):
+        both = [t for t in repair if t in got(one, repair) and t in got(two, repair)]
+        first = sum(solved(one, t) and not solved(two, t) for t in both)
+        second = sum(solved(two, t) and not solved(one, t) for t in both)
+        n = first + second
+        p = min(1.0, 2 * sum(math.comb(n, k) for k in range(max(first, second), n + 1)) / 2**n) if n else 1.0
+        better = one if first > second else two
+        word = "chưa chạy xong" if len(both) < len(repair) else f"{better} hơn" if abs(first - second) >= 6 and p < 0.05 else "ngang nhau"
+        lines.append(f"| {one} và {two} | {len(both)}/{len(repair)} | {first} | {second} | {p:.2f} | {word} |")
+
+    lines += ["", "### 3. Chi phí, trung vị trên các bài đã chạy đủ ba bản", "", *head("")]
+    every = [t for g in groups.values() for t in g if all(f"{v} {t}" in results for v in VERSIONS)]
+    for key, word in (("minutes", "Phút model làm bài"), ("steps", "Số bước"), ("attempts", "Số lần thử")):
+        cells = [f"{median(float(results[f'{v} {t}'][key]) for t in every):g}" if every else "" for v in VERSIONS]
+        lines.append(f"| {word} ({len(every)} bài) | " + " | ".join(cells) + " |")
+
+    lines += ["", "### 4. Từng bài"]
     for name, group in groups.items():
+        lines += ["", f"**{name}**", "", *head("Bài")]
         for task in group:
             cells = []
             for version in VERSIONS:
                 r = results.get(f"{version} {task}")
                 word = WORDS.get(judged.get(f"{version} {task}", ""), "qua test" if r and r["passes"] else "trượt")
-                cells.append(f"{word}, {r['steps']} bước, {r['minutes']} phút" if r else "")
-            lines.append(f"| {name} | `{task}` | " + " | ".join(cells) + " |")
-    lines += ["", "| Tổng | " + " | ".join(VERSIONS) + " |", "|---|" + "---|" * len(VERSIONS)]
-    for name, group in groups.items():
-        cells = []
-        for version in VERSIONS:
-            keys = [k for t in group if (k := f"{version} {t}") in results]
-            real = f", sửa thật {sum(judged.get(k) in ('R', 'S') for k in keys)}" if any(k in judged for k in keys) else ""
-            cells.append(f"qua {sum(bool(results[k]['passes']) for k in keys)}{real} / {len(keys)} đã chạy" if keys else "chưa chạy")
-        lines.append(f"| {name}, {len(group)} bài | " + " | ".join(cells) + " |")
+                cells.append(f"{word} ({r['steps']} bước, {r['minutes']} phút)" if r else "")
+            lines.append(f"| `{task}` | " + " | ".join(cells) + " |")
     page = HERE / "README.md"
     text = page.read_text("utf-8")
     page.write_text(text[: text.index(START)] + "\n".join([*lines, "", END]) + text[text.index(END) + len(END) :], "utf-8", newline="\n")

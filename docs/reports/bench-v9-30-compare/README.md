@@ -1,6 +1,6 @@
 # So sánh v7, v8-clean và vf-hehe trên `bench-v9-30`
 
-Cả ba bản dùng Qwen3.5-4B, mỗi bài một lần chạy. Bảng được điền dần: **ô trống là chưa có kết quả, và chưa kết luận được gì khi chưa chạy xong.**
+Cả ba bản dùng Qwen3.5-4B, mỗi bài một lần chạy. Các bảng được điền dần: **ô trống là chưa có kết quả, và chưa kết luận được gì khi chưa chạy xong.**
 
 ## Cần chạy gì
 
@@ -43,44 +43,96 @@ python scripts/compare_table.py D:\out
 
 <!-- table: written by scripts/compare_table.py -->
 
-| Nhóm | Bài | v7 | v8-clean | vf-hehe |
-|---|---|---|---|---|
-| Một chỗ lỗi | `b9-s1-01` |  |  |  |
-| Một chỗ lỗi | `b9-s1-02` |  |  |  |
-| Một chỗ lỗi | `b9-s1-03` | qua test, 5 bước, 0.7 phút | qua test, 5 bước, 0.7 phút | qua test, 5 bước, 0.7 phút |
-| Một chỗ lỗi | `b9-s1-04` |  |  |  |
-| Một chỗ lỗi | `b9-s1-05` |  |  |  |
-| Một chỗ lỗi | `b9-s1-06` |  |  |  |
-| Một chỗ lỗi | `b9-s1-07` |  |  |  |
-| Một chỗ lỗi | `b9-s1-08` | qua test, 3 bước, 0.7 phút | qua test, 3 bước, 0.5 phút | qua test, 3 bước, 0.6 phút |
-| Một chỗ lỗi | `b9-s1-09` |  |  |  |
-| Một chỗ lỗi | `b9-s1-10` |  |  |  |
-| Một chỗ lỗi | `b9-s1-11` |  |  |  |
-| Một chỗ lỗi | `b9-s1-12` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-01` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-02` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-03` |  | qua test, 22 bước, 2.6 phút |  |
-| 2-3 chỗ lỗi | `b9-m23-04` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-05` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-06` | qua test, 34 bước, 9.2 phút | qua test, 20 bước, 1.9 phút | qua test, 19 bước, 2.4 phút |
-| 2-3 chỗ lỗi | `b9-m23-07` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-08` | qua test, 5 bước, 0.3 phút | qua test, 5 bước, 0.8 phút | qua test, 5 bước, 0.5 phút |
-| 2-3 chỗ lỗi | `b9-m23-09` |  |  |  |
-| 2-3 chỗ lỗi | `b9-m23-10` |  |  |  |
-| Thêm tính năng (báo riêng) | `b9-s1-13` |  |  |  |
-| Thêm tính năng (báo riêng) | `b9-s1-14` |  |  |  |
-| Thêm tính năng (báo riêng) | `b9-s1-15` |  |  |  |
-| 10 lỗi trong một bài (báo riêng) | `b9-x10-01` |  |  |  |
-| 10 lỗi trong một bài (báo riêng) | `b9-x10-02` |  |  |  |
-| 10 lỗi trong một bài (báo riêng) | `b9-x10-03` |  |  |  |
-| 10 lỗi trong một bài (báo riêng) | `b9-x10-04` |  |  |  |
-| 10 lỗi trong một bài (báo riêng) | `b9-x10-05` |  |  |  |
+### 1. Tổng quan
 
-| Tổng | v7 | v8-clean | vf-hehe |
+| Nhóm | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| Một chỗ lỗi, 12 bài | qua 2 / 2 đã chạy | qua 2 / 2 đã chạy | qua 2 / 2 đã chạy |
-| 2-3 chỗ lỗi, 10 bài | qua 2 / 2 đã chạy | qua 3 / 3 đã chạy | qua 2 / 2 đã chạy |
-| Thêm tính năng (báo riêng), 3 bài | chưa chạy | chưa chạy | chưa chạy |
-| 10 lỗi trong một bài (báo riêng), 5 bài | chưa chạy | chưa chạy | chưa chạy |
+| **Số chính: 22 bài sửa lỗi** | qua test 4/4 | qua test 5/5 | qua test 4/4 |
+| Một chỗ lỗi (12 bài) | qua test 2/2 | qua test 2/2 | qua test 2/2 |
+| 2-3 chỗ lỗi (10 bài) | qua test 2/2 | qua test 3/3 | qua test 2/2 |
+| Thêm tính năng (báo riêng) (3 bài) | chưa chạy | chưa chạy | chưa chạy |
+| 10 lỗi trong một bài (báo riêng) (5 bài) | chưa chạy | chưa chạy | chưa chạy |
+
+### 2. Hơn thua từng cặp, trên 22 bài sửa lỗi
+
+Tính theo qua test ẩn; sẽ đổi sang sửa thật sau khi đọc tay, chỉ trên bài cả hai bản đã chạy.
+
+| Cặp | Bài chung | Chỉ bản đầu được | Chỉ bản sau được | p (kiểm định dấu) | Kết luận |
+|---|---|---|---|---|---|
+| v7 và v8-clean | 4/22 | 0 | 0 | 1.00 | chưa chạy xong |
+| v7 và vf-hehe | 4/22 | 0 | 0 | 1.00 | chưa chạy xong |
+| v8-clean và vf-hehe | 4/22 | 0 | 0 | 1.00 | chưa chạy xong |
+
+### 3. Chi phí, trung vị trên các bài đã chạy đủ ba bản
+
+|  | v7 | v8-clean | vf-hehe |
+|---|---|---|---|
+| Phút model làm bài (4 bài) | 0.7 | 0.75 | 0.65 |
+| Số bước (4 bài) | 5 | 5 | 5 |
+| Số lần thử (4 bài) | 1 | 1 | 1 |
+
+### 4. Từng bài
+
+**Một chỗ lỗi**
+
+| Bài | v7 | v8-clean | vf-hehe |
+|---|---|---|---|
+| `b9-s1-01` |  |  |  |
+| `b9-s1-02` |  |  |  |
+| `b9-s1-03` | qua test (5 bước, 0.7 phút) | qua test (5 bước, 0.7 phút) | qua test (5 bước, 0.7 phút) |
+| `b9-s1-04` |  |  |  |
+| `b9-s1-05` |  |  |  |
+| `b9-s1-06` |  |  |  |
+| `b9-s1-07` |  |  |  |
+| `b9-s1-08` | qua test (3 bước, 0.7 phút) | qua test (3 bước, 0.5 phút) | qua test (3 bước, 0.6 phút) |
+| `b9-s1-09` |  |  |  |
+| `b9-s1-10` |  |  |  |
+| `b9-s1-11` |  |  |  |
+| `b9-s1-12` |  |  |  |
+
+**2-3 chỗ lỗi**
+
+| Bài | v7 | v8-clean | vf-hehe |
+|---|---|---|---|
+| `b9-m23-01` |  |  |  |
+| `b9-m23-02` |  |  |  |
+| `b9-m23-03` |  | qua test (22 bước, 2.6 phút) |  |
+| `b9-m23-04` |  |  |  |
+| `b9-m23-05` |  |  |  |
+| `b9-m23-06` | qua test (34 bước, 9.2 phút) | qua test (20 bước, 1.9 phút) | qua test (19 bước, 2.4 phút) |
+| `b9-m23-07` |  |  |  |
+| `b9-m23-08` | qua test (5 bước, 0.3 phút) | qua test (5 bước, 0.8 phút) | qua test (5 bước, 0.5 phút) |
+| `b9-m23-09` |  |  |  |
+| `b9-m23-10` |  |  |  |
+
+**Thêm tính năng (báo riêng)**
+
+| Bài | v7 | v8-clean | vf-hehe |
+|---|---|---|---|
+| `b9-s1-13` |  |  |  |
+| `b9-s1-14` |  |  |  |
+| `b9-s1-15` |  |  |  |
+
+**10 lỗi trong một bài (báo riêng)**
+
+| Bài | v7 | v8-clean | vf-hehe |
+|---|---|---|---|
+| `b9-x10-01` |  |  |  |
+| `b9-x10-02` |  |  |  |
+| `b9-x10-03` |  |  |  |
+| `b9-x10-04` |  |  |  |
+| `b9-x10-05` |  |  |  |
 
 <!-- end of table -->
+
+## Các lần chạy trước, cùng Qwen3.5-4B
+
+Số bài **sửa thật**. Các bộ này đã được dùng để phát triển ít nhất một bản, nên chỉ để tham khảo; riêng v7 trên 78 lỗi là bài thi kín lúc nó chạy.
+
+| Bộ | Leaf gốc | v7 | v8-clean | vf-hehe |
+|---|---|---|---|---|
+| 78 lỗi thi (`exam-v7`) | 26 | **61** (qua test 73) | chưa chạy đủ | chưa chạy |
+| 5 lỗi nhiều chỗ (`mp-dev-02, 04, 05, 07, 08`) | chưa chạy | 2 | 4 | 2 |
+| 18 bài chọn từ `exam-v7`, tác giả v8-clean báo, máy khác | | | qua test 13 | |
+
+Trên 5 lỗi, chênh dưới 4 lỗi được coi là ngang nhau. Số của vf-hehe ở bộ này là của bản đầu, trước khi sửa khóa đọc.
