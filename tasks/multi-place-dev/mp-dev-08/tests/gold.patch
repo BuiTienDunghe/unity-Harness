@@ -1,0 +1,22 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -294,7 +294,7 @@
+ 			m_CurrentRunSpeed = m_RunSpeed;
+ 			if ( m_Speed.x >= m_RunSpeed )
+ 			{
+-				m_CurrentRunSpeed = Mathf.SmoothDamp ( m_Speed.x, m_RunSpeed, ref m_CurrentSmoothVelocity, m_RunSmoothTime );
++				m_CurrentRunSpeed = Mathf.SmoothDamp ( m_Speed.x, m_MaxRunSpeed, ref m_CurrentSmoothVelocity, m_RunSmoothTime );
+ 			}
+ 
+ 			// Input Processing
+--- a/Assets/Prefabs/Blocks/Middle_3.prefab
++++ b/Assets/Prefabs/Blocks/Middle_3.prefab
+@@ -295,7 +295,7 @@
+   m_SpriteRenderer: {fileID: 212995755415325008}
+   m_Collider2D: {fileID: 61239067336563944}
+   m_Animator: {fileID: 95511532897887052}
+-  m_UseOnTriggerEnter2D: 0
++  m_UseOnTriggerEnter2D: 1
+ --- !u!61 &61239067336563944
+ BoxCollider2D:
+   m_ObjectHideFlags: 0

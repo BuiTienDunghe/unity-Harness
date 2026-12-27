@@ -214,6 +214,9 @@ def test_a_budget_stop_always_asks_again_to_act_with_the_notes(monkeypatch):
         "thinking_budget",
         1,
     )
+    # The stopped thinking is kept in the record: it never enters the history.
+    assert len(commit["reasoning"]) == commit["reasoning_chars"] >= 1500
+    assert "Let me check Jump.cs next." in commit["reasoning"]
     # Commits are not rescues: thinking_cutoffs and its cap are left alone.
     assert client.thinking_cutoffs == []
     assert [r["purpose"] for r in client.requests] == ["turn", "commit"]

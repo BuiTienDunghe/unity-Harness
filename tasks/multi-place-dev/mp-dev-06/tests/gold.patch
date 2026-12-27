@@ -1,0 +1,20 @@
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -496,6 +496,7 @@
+ 
+ 		public override void Reset ()
+ 		{
++            IsDead.Value = false;
+ 			m_ClosingEye = false;
+ 			m_Guard = false;
+ 			m_Block = false;
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/TerrainGenerator.cs
+@@ -100,6 +100,7 @@
+ 			m_FathestBackgroundX = 0f;
+ 			m_Blocks.Clear ();
+ 			m_BackgroundBlocks.Clear ();
++			m_GeneratedStartBlocksCount = 0;
+ 			m_GeneratedMiddleBlocksCount = 0;
+ 			m_GeneratedEndBlocksCount = 0;
+ 			m_Reset = false;

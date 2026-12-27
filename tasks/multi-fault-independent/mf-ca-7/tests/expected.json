@@ -1,0 +1,69 @@
+{
+ "task": "mf-ca-7",
+ "kind": "mixed",
+ "difficulty": "drawn",
+ "shape": "independent",
+ "target_tests": [
+  "TwoCoinsGiveTwoPoints",
+  "CoinOnContactBoundaryIsCollected",
+  "ArmorReducesDamageButNeverBelowOne",
+  "EnemyCooldownLimitsHitRate",
+  "HealthClampsAtZeroAndDies",
+  "ReachingTargetWinsAndNotBefore",
+  "DeadCharactersCannotAttack"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/Core/ScoreModel.cs",
+   "kind": "code",
+   "symbol": "ScoreModel.AddCoin"
+  },
+  {
+   "file": "Assets/Prefabs/Coin.prefab",
+   "kind": "asset",
+   "file_id": "11400201",
+   "type": "MonoBehaviour",
+   "object": "Coin",
+   "field": "radius"
+  },
+  {
+   "file": "Assets/Scripts/Core/CombatRules.cs",
+   "kind": "code",
+   "symbol": "CombatRules.ComputeDamage"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.EnemiesAct"
+  },
+  {
+   "file": "Assets/Scripts/Core/HealthModel.cs",
+   "kind": "code",
+   "symbol": "HealthModel.TakeDamage"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.Step"
+  },
+  {
+   "file": "Assets/Scripts/Core/CombatRules.cs",
+   "kind": "code",
+   "symbol": "CombatRules.CanAttack"
+  }
+ ],
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed"
+ },
+ "report": "Seven separate things are broken in this build:\n1. Collecting a coin adds the wrong number of points to the score.\n2. Coins far away from the player are collected immediately.\n3. Enemy hits deal the wrong amount of damage.\n4. Enemies ignore their attack cooldown and hit on every tick.\n5. Taking heavy damage drops health below zero.\n6. Reaching the target coin score does not win the round.\n7. Dead enemies can still attack the player."
+}

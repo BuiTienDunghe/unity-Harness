@@ -488,6 +488,20 @@ class UnityConfig:
     # v8-clean: replace reckless guess-prompting in idle_note and add a concise root-cause diff
     # verification gate on pass_note to cut test-gaming / fake fixes.
     semantic_diff_gate: bool = False
+    # v8 (docs/harness-v8-plan.md, section 0; frognano/harness/leaf_unity/v8): four tools, tests in the
+    # background, changes set aside and combined, the best state kept, stop at green, and further
+    # rounds in the same Editor. Replaces undo_refuted, undo_harmful and fresh_attempt.
+    v8: bool = False
+    # Parts of v8 to leave out, to measure one at a time: "aside", "revert" (a change that does not help
+    # is taken out of the files), "background", "compile", "green_stop", "rounds",
+    # "full_report" (everything the failing tests give, and how often the changed lines ran),
+    # "state_block" (changes, tests and outdated Reads at the end of each request), "short_refusals"
+    # (a refused Edit is described in the chat that is sent), "saved_values" (with a Read of a script).
+    v8_off: tuple[str, ...] = ()
+    # v8: a turn that has thought this long is asked to act (0: no limit; needs a loop arm that commits).
+    v8_think_sec: int = 0
+    # v8: rounds (chats) per task inside the one time limit.
+    v8_rounds: int = 8
     # The words of one game that the matching may use (game_profile.py); "generic": none.
     game_profile: str = "redrunner"
     # Demo only (off by default): open the Unity Editor with a visible GUI window
@@ -575,6 +589,10 @@ class UnityConfig:
             note_budget=max(0, int(value.get("note_budget") or 0)),
             multi_file_safe=bool(value.get("multi_file_safe", False)),
             semantic_diff_gate=bool(value.get("semantic_diff_gate", False)),
+            v8=bool(value.get("v8", False)),
+            v8_off=tuple(str(item) for item in value.get("v8_off") or ()),
+            v8_think_sec=max(0, int(value.get("v8_think_sec") or 0)),
+            v8_rounds=max(1, int(value.get("v8_rounds") or default.v8_rounds)),
             game_profile=str(value.get("game_profile") or "redrunner"),
             gui=_flag(value.get("gui", False)),
         )

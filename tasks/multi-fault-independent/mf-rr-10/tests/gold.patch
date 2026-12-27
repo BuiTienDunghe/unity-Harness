@@ -1,0 +1,114 @@
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -57232,11 +57232,6 @@
+     serializedVersion: 3
+     m_TransformParent: {fileID: 0}
+     m_Modifications:
+-    - target: {fileID: 114034318196363972, guid: 639fab1b9d4c44d44908b5a6ecaceafc,
+-        type: 3}
+-      propertyPath: m_MaxRunSpeed
+-      value: 4.5
+-      objectReference: {fileID: 0}
+     - target: {fileID: 4765768628993670, guid: 639fab1b9d4c44d44908b5a6ecaceafc, type: 3}
+       propertyPath: m_RootOrder
+       value: 2
+--- a/Assets/Prefabs/RedRunner.prefab
++++ b/Assets/Prefabs/RedRunner.prefab
+@@ -6339,7 +6339,7 @@
+   m_RunSmoothTime: 5
+   m_RunSpeed: 4.5
+   m_WalkSpeed: 1.75
+-  m_JumpStrength: 8
++  m_JumpStrength: 12
+   m_Actions:
+   - Left Punch
+   - Left Punch
+--- a/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
++++ b/Assets/Scripts/RedRunner/Characters/RedCharacter.cs
+@@ -282,7 +282,7 @@
+ 				return;
+ 			}
+ 
+-			if ( transform.position.y < -100f )
++			if ( transform.position.y < 0f )
+ 			{
+ 				Die ();
+ 			}
+@@ -450,7 +450,7 @@
+ 		{
+ 			if ( !IsDead.Value )
+ 			{
+-				if ( m_GroundCheck != null )
++				if ( m_GroundCheck.IsGrounded )
+ 				{
+ 					Vector2 velocity = m_Rigidbody2D.velocity;
+ 					velocity.y = m_JumpStrength;
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -164,9 +164,9 @@
+             }
+ 
+             if (RealtimeWaits)
+-                yield return new WaitForSecondsRealtime(0.5f);
+-            else
+-                yield return new WaitForSeconds(0.5f);
++                yield return new WaitForSecondsRealtime(1.5f);
++            else
++                yield return new WaitForSeconds(1.5f);
+ 
+             EndGame();
+             var endScreen = UIManager.Singleton.UISCREENS.Find(el => el.ScreenInfo == UIScreenInfo.END_SCREEN);
+@@ -194,6 +194,10 @@
+                 if (m_MainCharacter.transform.position.x > m_StartScoreX && m_MainCharacter.transform.position.x > m_Score)
+                 {
+                     m_Score = m_MainCharacter.transform.position.x;
++                    if (OnScoreChanged != null)
++                    {
++                        OnScoreChanged(m_Score, m_HighScore, m_LastScore);
++                    }
+                 }
+             }
+         }
+--- a/Assets/Scripts/RedRunner/Enemies/Spike.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Spike.cs
+@@ -29,7 +29,7 @@
+ 				ContactPoint2D mainPoint;
+ 				for (int i = 0; i < collision2D.contacts.Length; i++) {
+ 					if (!isTop) {
+-						isTop = collision2D.contacts [i].normal.y > 0.7f && collision2D.contacts [i].normal.y >= -1f;
++						isTop = collision2D.contacts [i].normal.y < -0.7f && collision2D.contacts [i].normal.y >= -1f;
+ 					} else {
+ 						break;
+ 					}
+--- a/Assets/Prefabs/Blocks/Start.prefab
++++ b/Assets/Prefabs/Blocks/Start.prefab
+@@ -255,7 +255,7 @@
+   m_SpriteRenderer: {fileID: 212931574901715290}
+   m_Collider2D: {fileID: 61953235587538410}
+   m_Animator: {fileID: 95016146624869582}
+-  m_UseOnTriggerEnter2D: 0
++  m_UseOnTriggerEnter2D: 1
+ --- !u!61 &61953235587538410
+ BoxCollider2D:
+   m_ObjectHideFlags: 0
+--- a/Assets/Prefabs/Blocks/Middle_6.prefab
++++ b/Assets/Prefabs/Blocks/Middle_6.prefab
+@@ -8106,7 +8106,7 @@
+   m_SpriteRenderer: {fileID: 212244332933358266}
+   m_UseOnTriggerEnter2D: 1
+   m_MinimumCoins: 4
+-  m_MaximumCoins: 5
++  m_MaximumCoins: 6
+   m_CoinRigidbody2D: {fileID: 114112487321861638, guid: 9d671a82b72516f4b8a0f1383c9fc34b,
+     type: 3}
+   m_SpawnPoint: {fileID: 4125642674197124}
+--- a/Assets/Generation Settings.asset
++++ b/Assets/Generation Settings.asset
+@@ -25,6 +25,7 @@
+   - {fileID: 114787008004763082, guid: 2313e32de9b2f0c4fbf0d5d7fa7478b6, type: 3}
+   - {fileID: 114140439695782052, guid: d89492603b5ef0b44968fe7cbb6529be, type: 3}
+   - {fileID: 114546030562783916, guid: 5f0424de7d9fa9342a23732f3e037378, type: 3}
++  - {fileID: 114855586137282916, guid: 2d64712e7f51a2044b6538986806f5a7, type: 3}
+   - {fileID: 114581418709128076, guid: ae3df9c829e154046a799ed392b65a5a, type: 3}
+   - {fileID: 114469388096941680, guid: abc78284c3cce8d45be7b2d19bad3105, type: 3}
+   - {fileID: 114653847625888598, guid: 670fa9c695aab9c40a089656eaac35bf, type: 3}

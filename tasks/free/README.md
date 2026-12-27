@@ -6,7 +6,7 @@ see docs/free-requests.md.
 
 | Task | Level | Check | Request |
 |---|---|---|---|
-| `free-a-mace-slow` | A | passed | Make the maces (the spiked balls that swing or move along a path) move half as fast as the |
-| `free-b-double-jump` | B | passed | Add a double jump: while the character is in the air after a jump, pressing Jump once more |
-| `free-b-end-fast` | B | passed | When the character dies, the end screen should open 1 second after the death instead of 1. |
-| `free-b-jump-high` | B | passed | Make the character jump higher: a jump from flat ground should rise between 6 and 7 units  |
+| `free-a-mace-slow` | A | - | Make the maces (the spiked balls that swing or move along a path) move half as fast as the |
+| `free-b-double-jump` | B | - | Add a double jump: while the character is in the air after a jump, pressing Jump once more |
+| `free-b-end-fast` | B | - | When the character dies, the end screen should open 1 second after the death instead of 1. |
+| `free-b-jump-high` | B | - | Make the character jump higher: a jump from flat ground should rise between 6 and 7 units  |

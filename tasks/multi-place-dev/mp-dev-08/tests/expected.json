@@ -1,0 +1,54 @@
+{
+ "task": "mp-dev-08",
+ "split": "multi-place",
+ "family": "independent",
+ "kind": "mixed",
+ "difficulty": "drawn",
+ "target_tests": [
+  "BlockCoins_CollectedOnce(\"Middle_3\")",
+  "Run_StartsAtRunSpeedAndAccelerates"
+ ],
+ "target_keypoints": [],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+   "kind": "code",
+   "symbol": "RedCharacter.Update"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_3.prefab",
+   "kind": "asset",
+   "file_id": "114360093489285718",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin (12)",
+   "field": "m_UseOnTriggerEnter2D"
+  }
+ ],
+ "also_acceptable_locations": [],
+ "alternative_fix": null,
+ "alternative_note": "multi-place fault",
+ "near_misses": [],
+ "near_miss_note": "near misses are the partial fixes",
+ "pair": null,
+ "report": "Two things are wrong: the runner never gets faster during a run, and one of the coins cannot be picked up.",
+ "shape": "independent",
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Characters/RedCharacter.cs",
+    "kind": "code",
+    "symbol": "RedCharacter.Update"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle_3.prefab",
+    "kind": "asset",
+    "file_id": "114360093489285718",
+    "type": "MonoBehaviour:Coin",
+    "object": "Coin (12)",
+    "field": "m_UseOnTriggerEnter2D"
+   }
+  ]
+ ]
+}

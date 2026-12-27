@@ -10,7 +10,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import ExitStack
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +19,7 @@ from frognano.datasets import load_dataset
 from frognano.datasets.harbor import apply_image_digest_lock
 from frognano.harness.leaf import LeafAgent, LeafConfig
 from frognano.harness.leaf.environment import LeafEnvironment
+from frognano.harness.leaf.live_text import LiveText
 from frognano.harness.leaf_unity.extension import LeafExtension
 from frognano.harness.leaf_unity.fresh_attempt import Rounds
 from frognano.runtimes import KubernetesTaskRuntime
@@ -28,7 +29,10 @@ from frognano.wandb import WandbTracker
 logger = logging.getLogger(__name__)
 
 
-def run_evaluation(config: EvalConfig) -> dict[str, Any]:
+def run_evaluation(
+    config: EvalConfig, stop_event: threading.Event | None = None
+) -> dict[str, Any]:
+    """Run every job. A caller that passes `stop_event` can cancel the run by setting it."""
     api_key = os.environ.get(config.model.api_key_env)
     if not api_key:
         raise ValueError(
@@ -97,7 +101,8 @@ def run_evaluation(config: EvalConfig) -> dict[str, Any]:
         )
 
     write_lock = threading.Lock()
-    stop_event = threading.Event()
+    if stop_event is None:
+        stop_event = threading.Event()
     previous_handlers = _install_stop_handlers(stop_event)
     started = time.time()
     try:
@@ -200,6 +205,12 @@ def _run_job(
     task_dir.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
     last_exit_reason = "infrastructure_error"
+    # The text of the turn being generated, for a viewer (FROGNANO_LIVE_TEXT=0: off).
+    live = (
+        None
+        if os.environ.get("FROGNANO_LIVE_TEXT", "1").strip() == "0"
+        else LiveText(task_dir / f"trajectory_seed-{seed}.live.json")
+    )
     # Wall-clock seconds per stage of the last attempt, in results.jsonl (the
     # teardown is only known after the trajectory file is written).
     timings: dict[str, float] = {}
@@ -278,33 +289,56 @@ def _run_job(
                 max_total_time_sec=max_total_time,
                 extra_body=config.model.extra_body,
             )
-            agent = _create_agent(config, leaf_config)
-            if config.model.send_seed and hasattr(agent.client, "set_sampling_seed"):
-                agent.client.set_sampling_seed(
-                    config.seed + seed + fresh.seed_shift()
+            clients: list[Any] = []
+
+            def make_agent(seconds: int, seed_shift: int) -> LeafAgent:
+                agent = _create_agent(
+                    config, replace(leaf_config, max_total_time_sec=seconds)
                 )
-            if extension:
-                extension.attach(agent)
-            trajectory = agent.run(
-                environment,
-                instance_id=instance_id,
-                seed=seed,
-                checkpoint_callback=lambda value: _write_json(
+                if config.model.send_seed and hasattr(
+                    agent.client, "set_sampling_seed"
+                ):
+                    agent.client.set_sampling_seed(config.seed + seed + seed_shift)
+                # Before extension.attach, which wraps the client.
+                raw_client = getattr(agent, "client", None)
+                if live is not None and hasattr(raw_client, "live"):
+                    raw_client.live = live
+                if stop_event is not None and hasattr(raw_client, "cancelled"):
+                    raw_client.cancelled = stop_event.is_set
+                if extension:
+                    extension.attach(agent)
+                clients.append(getattr(agent, "client", None))
+                return agent
+
+            run_arguments: dict[str, Any] = {
+                "instance_id": instance_id,
+                "seed": seed,
+                "checkpoint_callback": lambda value: _write_json(
                     task_dir / f"trajectory_seed-{seed}.partial.json",
                     value,
                 ),
-                stop_event=stop_event,
-            )
+                "stop_event": stop_event,
+            }
+            v8 = extension is not None and getattr(extension, "engine", None) is not None
+            if v8:
+                # unity.v8: several rounds in this Editor (frognano/harness/leaf_unity/v8).
+                trajectory = extension.run_rounds(
+                    runtime,
+                    make_agent,
+                    limit=max_total_time,
+                    folder=task_dir,
+                    **run_arguments,
+                )
+            else:
+                trajectory = make_agent(max_total_time, fresh.seed_shift()).run(
+                    environment, **run_arguments
+                )
             clock.lap("agent_sec")
-            client = getattr(agent, "client", None)
-            timings["llm_sec"] = round(float(getattr(client, "llm_sec", 0.0)), 2)
-            timings["queue_wait_sec"] = round(
-                float(getattr(client, "queue_wait_sec", 0.0)), 2
-            )
-            timings["thermal_wait_sec"] = round(
-                float(getattr(client, "thermal_wait_sec", 0.0)), 2
-            )
-            if extension:
+            for name in ("llm_sec", "queue_wait_sec", "thermal_wait_sec"):
+                timings[name] = round(
+                    sum(float(getattr(client, name, 0.0)) for client in clients), 2
+                )
+            if extension and not v8:
                 extension.annotate(trajectory)
             if trajectory["exit_reason"] == "cancelled":
                 return _cancelled_result(task, seed, attempt)
@@ -379,7 +413,11 @@ def _run_job(
                 "instance_id": instance_id,
                 "seed": seed,
                 "attempt": attempt,
-                "second_attempts": fresh.started,
+                "second_attempts": (
+                    trajectory["fresh_attempt"]["second_attempts"]
+                    if v8
+                    else fresh.started
+                ),
                 "status": "completed",
                 "reward": reward,
                 "exit_reason": trajectory["exit_reason"],
@@ -396,6 +434,8 @@ def _run_job(
                 attempt,
             )
         finally:
+            if live is not None:
+                live.clear()
             if not keep_warm_for_next:
                 if extension is not None:
                     extension.close()

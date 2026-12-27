@@ -603,6 +603,7 @@ def test_a_turn_cut_while_thinking_is_asked_again_without_thinking(monkeypatch):
             "turn": 1,
             "completion_tokens": 8192,
             "reasoning_chars": 500,
+            "reasoning": "x" * 500,
             "retry_tool_calls": 1,
             "retry_content_chars": 0,
             "retry_cut": False,

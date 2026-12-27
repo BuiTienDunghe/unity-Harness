@@ -1,0 +1,21 @@
+--- a/Assets/Prefabs/Blocks/Middle.prefab
++++ b/Assets/Prefabs/Blocks/Middle.prefab
+@@ -5715,7 +5715,7 @@
+   m_CallbackLayers:
+     serializedVersion: 2
+     m_Bits: 4294967295
+-  m_IsTrigger: 0
++  m_IsTrigger: 1
+   m_UsedByEffector: 0
+   m_UsedByComposite: 0
+   m_Offset: {x: 0, y: 0}
+--- a/Assets/Scripts/RedRunner/Enemies/Spike.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Spike.cs
+@@ -42,7 +42,6 @@
+ 
+ 		public override void Kill (Character target)
+ 		{
+-			target.Die (true);
+ 			m_FixedJoint2D.connectedBody = target.GetComponent<Skeleton> ().Body;
+ 			AudioManager.Singleton.PlaySpikeSound (transform.position);
+ 		}

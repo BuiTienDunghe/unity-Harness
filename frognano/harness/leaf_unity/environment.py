@@ -206,6 +206,10 @@ class ExtendedChatClient:
     def commits(self) -> list[dict[str, Any]]:
         return list(getattr(self.inner, "commits", None) or [])
 
+    def _sent(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The messages as the model gets them (v8 changes the copy that is sent)."""
+        return messages
+
     def complete(
         self,
         messages: list[dict[str, Any]],
@@ -217,8 +221,9 @@ class ExtendedChatClient:
             self.budget.used += 1
         self.tools_seen = [*tools, *self.extra_tools]
         if self.loop is None:
-            return self.inner.complete(messages, tools=self.tools_seen)
+            return self.inner.complete(self._sent(messages), tools=self.tools_seen)
         sent, plan = self.loop.prepare(messages)
+        sent = self._sent(sent)
         if plan is None:
             response = self.inner.complete(sent, tools=self.tools_seen)
         else:
