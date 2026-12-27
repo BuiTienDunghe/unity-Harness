@@ -1,0 +1,220 @@
+{
+ "task": "b9-x10-04",
+ "suite": "stress-10",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "independent",
+ "fault_count": 10,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "Jump_ReachesDesignHeight",
+  "BlockHazards_KillOnContact(\"Start\")",
+  "TerrainSettings_AndBackgroundAdvance",
+  "HudScoreText_ResetsCollectedFlagOnReset",
+  "AudioManager_AssignsDistinctEffectClips",
+  "BlockHazards_KillOnContact(\"Middle_15\")",
+  "BlockCoins_CollectedOnce(\"Middle_1\")",
+  "BlockHazards_KillOnContact(\"Middle_4\")",
+  "Camera_FollowsAndBroadcastsDelta"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+   "kind": "code",
+   "symbol": "GroundCheck.Update"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Water.cs",
+   "kind": "code",
+   "symbol": "Water.Kill"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/TerrainGeneration/BackgroundLayer.cs",
+   "kind": "code",
+   "symbol": "BackgroundLayer.Reset"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScoreText.cs",
+   "kind": "code",
+   "symbol": "UIScoreText.GameManager_OnScoreChanged"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/AudioManager.cs",
+   "kind": "code",
+   "symbol": "AudioManager.PlayCoinSound"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_15.prefab",
+   "kind": "asset",
+   "file_id": "1231860610719082",
+   "type": "GameObject",
+   "object": "Mace (3)",
+   "field": "m_IsActive"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_1.prefab",
+   "kind": "asset",
+   "file_id": "114559820722930760",
+   "type": "MonoBehaviour:Coin",
+   "object": "Coin (5)",
+   "field": "m_UseOnTriggerEnter2D"
+  },
+  {
+   "file": "Assets/Prefabs/Blocks/Middle_4.prefab",
+   "kind": "asset",
+   "file_id": "1569577339999946",
+   "type": "GameObject",
+   "object": "Spike Up (6)",
+   "field": "m_IsActive"
+  },
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "254",
+   "type": "MonoBehaviour:CameraController",
+   "object": "Main Camera",
+   "field": "m_MinX"
+  },
+  {
+   "file": "Assets/Scenes/Play.unity",
+   "kind": "asset",
+   "file_id": "274",
+   "type": "MonoBehaviour:AudioManager",
+   "object": "Audio Manager",
+   "field": "m_WaterSplashSound"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+    "kind": "code",
+    "symbol": "GroundCheck.Update"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Enemies/Water.cs",
+    "kind": "code",
+    "symbol": "Water.Kill"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/TerrainGeneration/BackgroundLayer.cs",
+    "kind": "code",
+    "symbol": "BackgroundLayer.Reset"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScoreText.cs",
+    "kind": "code",
+    "symbol": "UIScoreText.GameManager_OnScoreChanged"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/AudioManager.cs",
+    "kind": "code",
+    "symbol": "AudioManager.PlayCoinSound"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle_15.prefab",
+    "kind": "asset",
+    "file_id": "1231860610719082",
+    "type": "GameObject",
+    "object": "Mace (3)",
+    "field": "m_IsActive"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle_1.prefab",
+    "kind": "asset",
+    "file_id": "114559820722930760",
+    "type": "MonoBehaviour:Coin",
+    "object": "Coin (5)",
+    "field": "m_UseOnTriggerEnter2D"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/Blocks/Middle_4.prefab",
+    "kind": "asset",
+    "file_id": "1569577339999946",
+    "type": "GameObject",
+    "object": "Spike Up (6)",
+    "field": "m_IsActive"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scenes/Play.unity",
+    "kind": "asset",
+    "file_id": "254",
+    "type": "MonoBehaviour:CameraController",
+    "object": "Main Camera",
+    "field": "m_MinX"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scenes/Play.unity",
+    "kind": "asset",
+    "file_id": "274",
+    "type": "MonoBehaviour:AudioManager",
+    "object": "Audio Manager",
+    "field": "m_WaterSplashSound"
+   }
+  ]
+ ],
+ "fault_to_targets": {
+  "f01_groundcheck": [
+   "Jump_ReachesDesignHeight"
+  ],
+  "f02_water_kill": [
+   "BlockHazards_KillOnContact(\"Start\")"
+  ],
+  "f03_bg_reset": [
+   "TerrainSettings_AndBackgroundAdvance"
+  ],
+  "f04_score_hud": [
+   "HudScoreText_ResetsCollectedFlagOnReset"
+  ],
+  "f05_coin_audio": [
+   "AudioManager_AssignsDistinctEffectClips"
+  ],
+  "f06_middle15_mace": [
+   "BlockHazards_KillOnContact(\"Middle_15\")"
+  ],
+  "f07_middle1_coin": [
+   "BlockCoins_CollectedOnce(\"Middle_1\")"
+  ],
+  "f08_middle4_spike": [
+   "BlockHazards_KillOnContact(\"Middle_4\")"
+  ],
+  "f09_camera_minx": [
+   "Camera_FollowsAndBroadcastsDelta"
+  ],
+  "f10_water_clip_ref": [
+   "AudioManager_AssignsDistinctEffectClips"
+  ]
+ },
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "Ten independent code and asset bugs affect this build (across physics, hazards, collectables, HUD, audio, camera, and terrain):\n1. The runner cannot jump from flat ground because ground detection fails.\n2. Water hazards do not kill the runner on contact.\n3. Background layers fail to zero their horizontal offsets on reset.\n4. The on-screen distance score stays stuck at 0m.\n5. Coin pickup audio never assigns its sound clip.\n6. A mace hazard in one middle block is inactive.\n7. A coin in an early middle block cannot be collected on trigger contact.\n8. A spike hazard in another middle block is inactive.\n9. The main camera minimum horizontal clamp in the scene blocks camera movement.\n10. The water splash audio clip reference is missing in the scene."
+}

@@ -1,0 +1,41 @@
+--- a/Assets/Scripts/Core/GameConfig.cs
++++ b/Assets/Scripts/Core/GameConfig.cs
+@@ -27,6 +27,7 @@
+         public float EnemyCooldown = 1f;
+ 
+         public int TargetScore = 3;
++        public int KillHealAmount = 0;
+ 
+         public Vec2 PlayerStart = Vec2.Zero;
+         public List<Vec2> CoinPositions = new List<Vec2>();
+--- a/Assets/Scripts/Core/GameSimulation.cs
++++ b/Assets/Scripts/Core/GameSimulation.cs
+@@ -146,6 +146,10 @@
+                 if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))
+                 {
+                     enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));
++                    if (enemy.Health.IsDead && Config.KillHealAmount > 0)
++                    {
++                        Player.Health.Heal(Config.KillHealAmount);
++                    }
+                     Player.CooldownRemaining = Player.Cooldown;
+                     Log.Add($"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})");
+                     break;
+--- a/Assets/Scripts/Core/HealthModel.cs
++++ b/Assets/Scripts/Core/HealthModel.cs
+@@ -28,5 +28,15 @@
+ 
+             Current = Math.Max(0, Current - amount);
+         }
++
++        public void Heal(int amount)
++        {
++            if (amount <= 0 || IsDead)
++            {
++                return;
++            }
++
++            Current = Math.Min(Max, Current + amount);
++        }
+     }
+ }

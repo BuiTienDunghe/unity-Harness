@@ -1,0 +1,21 @@
+--- a/Assets/Prefabs/Player.prefab
++++ b/Assets/Prefabs/Player.prefab
+@@ -48,7 +48,7 @@
+   speed: 5
+   attack: 10
+   radius: 0.5
+-  attackRange: 0
++  attackRange: 1.5
+   attackCooldown: 0.5
+   useKeyboard: 1
+ --- !u!114 &11400102
+--- a/Assets/Scripts/Core/GameSimulation.cs
++++ b/Assets/Scripts/Core/GameSimulation.cs
+@@ -145,6 +145,7 @@
+                 var inRange = CollisionRules.Overlaps(Player.Position, Config.PlayerAttackRange, enemy.Position, enemy.Radius);
+                 if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))
+                 {
++                    enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));
+                     Player.CooldownRemaining = Player.Cooldown;
+                     Log.Add($"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})");
+                     break;

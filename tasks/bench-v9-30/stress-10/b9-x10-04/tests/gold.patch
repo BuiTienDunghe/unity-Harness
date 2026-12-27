@@ -1,0 +1,106 @@
+--- a/Assets/Prefabs/Blocks/Middle_1.prefab
++++ b/Assets/Prefabs/Blocks/Middle_1.prefab
+@@ -1516,7 +1516,7 @@
+   m_SpriteRenderer: {fileID: 212803875865535182}
+   m_Collider2D: {fileID: 61845829497924934}
+   m_Animator: {fileID: 95365389949415294}
+-  m_UseOnTriggerEnter2D: 0
++  m_UseOnTriggerEnter2D: 1
+ --- !u!61 &61845829497924934
+ BoxCollider2D:
+   m_ObjectHideFlags: 0
+--- a/Assets/Prefabs/Blocks/Middle_15.prefab
++++ b/Assets/Prefabs/Blocks/Middle_15.prefab
+@@ -1617,7 +1617,7 @@
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+-  m_IsActive: 0
++  m_IsActive: 1
+ --- !u!4 &4863187378213584
+ Transform:
+   m_ObjectHideFlags: 0
+--- a/Assets/Prefabs/Blocks/Middle_4.prefab
++++ b/Assets/Prefabs/Blocks/Middle_4.prefab
+@@ -10575,7 +10575,7 @@
+   m_Icon: {fileID: 0}
+   m_NavMeshLayer: 0
+   m_StaticEditorFlags: 0
+-  m_IsActive: 0
++  m_IsActive: 1
+ --- !u!4 &4515913229596928
+ Transform:
+   m_ObjectHideFlags: 0
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -50875,7 +50875,7 @@
+   m_Camera: {fileID: 111}
+   m_Followee: {fileID: 109}
+   m_MinY: 0
+-  m_MinX: 9999
++  m_MinX: 0
+   m_ShakeControl: {fileID: 0}
+   m_FastMoveSpeed: 6
+   m_Speed: 1
+@@ -51319,7 +51319,7 @@
+   m_MusicClip: {fileID: 0}
+   m_CoinSound: {fileID: 8300000, guid: 5151f6de3fc24bc43a3c6daf0eb5ae1a, type: 3}
+   m_ChestSound: {fileID: 8300000, guid: 293824e0375012e46b4805afef444a03, type: 3}
+-  m_WaterSplashSound: {fileID: 0}
++  m_WaterSplashSound: {fileID: 8300000, guid: da09767322df44d40b6d4f189f8c3c5c, type: 3}
+   m_SpikeSound: {fileID: 8300000, guid: 5d613df8b8902c641a5536bb62c1ec65, type: 3}
+   m_GroundedSounds:
+   - {fileID: 8300000, guid: 1ed1d265b82575d499a7fa7654937f67, type: 3}
+--- a/Assets/Scripts/RedRunner/AudioManager.cs
++++ b/Assets/Scripts/RedRunner/AudioManager.cs
+@@ -101,6 +101,7 @@
+ 
+ 		public void PlayCoinSound (Vector3 position)
+ 		{
++			PlaySoundOn (m_CoinAudioSource, m_CoinSound);
+ 		}
+ 
+ 		public void PlayWaterSplashSound (Vector3 position)
+--- a/Assets/Scripts/RedRunner/Enemies/Water.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Water.cs
+@@ -29,6 +29,7 @@
+ 
+ 		public override void Kill (Character target)
+ 		{
++			target.Die ();
+ 			Vector3 spawnPosition = target.transform.position;
+ 			spawnPosition.y += -1f;
+ 			ParticleSystem particle = Instantiate<ParticleSystem> (target.WaterParticleSystem, spawnPosition, Quaternion.identity);
+--- a/Assets/Scripts/RedRunner/TerrainGeneration/BackgroundLayer.cs
++++ b/Assets/Scripts/RedRunner/TerrainGeneration/BackgroundLayer.cs
+@@ -17,7 +17,7 @@
+ 
+ 		public void Reset ()
+ 		{
+-			CurrentX = 10f;
++			CurrentX = 0f;
+ 			PreviousX = 0f;
+ 			LastBlock = null;
+ 		}
+--- a/Assets/Scripts/RedRunner/UI/UIScoreText.cs
++++ b/Assets/Scripts/RedRunner/UI/UIScoreText.cs
+@@ -27,7 +27,7 @@
+ 
+ 		void GameManager_OnScoreChanged ( float newScore, float highScore, float lastScore )
+ 		{
+-			text = "0m";
++			text = newScore.ToLength ();
+ 			if ( newScore > highScore && !m_Collected )
+ 			{
+ 				m_Collected = true;
+--- a/Assets/Scripts/RedRunner/Utilities/GroundCheck.cs
++++ b/Assets/Scripts/RedRunner/Utilities/GroundCheck.cs
+@@ -48,7 +48,7 @@
+ 			Debug.DrawRay (right, new Vector2 (0f, -m_RayDistance));
+ 			bool grounded3 = hit3 != null && hit3.collider != null && hit3.collider.CompareTag (GROUND_TAG);
+ 
+-			bool grounded = false;
++			bool grounded = grounded1 || grounded2 || grounded3;
+ 		
+ 			if (grounded && !m_IsGrounded) {
+ 				if (OnGrounded != null) {

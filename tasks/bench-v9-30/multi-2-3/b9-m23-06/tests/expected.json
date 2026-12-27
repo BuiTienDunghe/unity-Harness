@@ -1,0 +1,70 @@
+{
+ "task": "b9-m23-06",
+ "suite": "multi-2-3",
+ "game": "coin-arena",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "closed",
+ "fault_count": 2,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "PlayerAttackKillsEnemy",
+  "PlayerAttackSingleTargetAndCooldownEnforced",
+  "LoaderMapsAllPlayerAndEnemyFields"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Prefabs/Player.prefab",
+   "kind": "asset",
+   "file_id": "11400101",
+   "type": "MonoBehaviour",
+   "object": "Player",
+   "field": "attackRange"
+  },
+  {
+   "file": "Assets/Scripts/Core/GameSimulation.cs",
+   "kind": "code",
+   "symbol": "GameSimulation.PlayerAttack"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Prefabs/Player.prefab",
+    "kind": "asset",
+    "file_id": "11400101",
+    "type": "MonoBehaviour",
+    "object": "Player",
+    "field": "attackRange"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/Core/GameSimulation.cs",
+    "kind": "code",
+    "symbol": "GameSimulation.PlayerAttack"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "ArmorReducesDamageButNeverBelowOne": "passed",
+  "CoinOnContactBoundaryIsCollected": "passed",
+  "ConfigMatchesDesignSpec": "passed",
+  "DeadCharactersCannotAttack": "passed",
+  "EnemyCooldownLimitsHitRate": "passed",
+  "EnemyMovesTowardPlayerAlongBothAxes": "passed",
+  "HealthClampsAtZeroAndDies": "passed",
+  "LoaderMapsAllPlayerAndEnemyFields": "passed",
+  "PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies": "passed",
+  "PlayerAttackKillsEnemy": "passed",
+  "PlayerAttackSingleTargetAndCooldownEnforced": "passed",
+  "PlayerDiagonalMovementIsNormalized": "passed",
+  "PlayerLosesWhenKilled": "passed",
+  "PlayerMovesAtConfiguredSpeed": "passed",
+  "ReachingTargetWinsAndNotBefore": "passed",
+  "TwoCoinsGiveTwoPoints": "passed",
+  "Vec2DistanceIsSymmetricAndExact": "passed"
+ },
+ "report": "The player can press attack right next to an enemy, but enemies never take any damage from the player's attacks."
+}

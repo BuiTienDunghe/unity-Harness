@@ -1,0 +1,11 @@
+--- a/Assets/Prefabs/Enemy.prefab
++++ b/Assets/Prefabs/Enemy.prefab
+@@ -46,7 +46,7 @@
+   m_Name: 
+   m_EditorClassIdentifier: 
+   attack: 5
+-  speed: 2
++  speed: 0
+   radius: 0.5
+   attackCooldown: 1
+ --- !u!114 &11400302

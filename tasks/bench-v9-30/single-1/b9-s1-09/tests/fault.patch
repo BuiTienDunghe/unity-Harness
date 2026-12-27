@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/AssetConfigLoader.cs
++++ b/Assets/Scripts/AssetConfigLoader.cs
+@@ -49,7 +49,7 @@
+                 PlayerAttack = player.Attack,
+                 PlayerSpeed = player.Speed,
+                 PlayerRadius = player.Radius,
+-                PlayerAttackRange = player.AttackRange,
++                PlayerAttackRange = player.Radius,
+                 PlayerCooldown = player.AttackCooldown,
+                 CoinValue = gm.CoinPrefab.Value,
+                 CoinRadius = gm.CoinPrefab.Radius,

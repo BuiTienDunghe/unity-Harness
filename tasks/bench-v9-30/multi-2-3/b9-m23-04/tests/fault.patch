@@ -1,0 +1,31 @@
+--- a/Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs
++++ b/Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs
+@@ -16,7 +16,6 @@
+             {
+                 var pauseScreen = UIManager.Singleton.UISCREENS.Find(el => el.ScreenInfo == UIScreenInfo.PAUSE_SCREEN);
+                 UIManager.Singleton.OpenScreen(pauseScreen);
+-                GameManager.Singleton.StopGame();
+             });
+         }
+ 
+--- a/Assets/Scripts/RedRunner/UI/UIScreen/PauseScreen.cs
++++ b/Assets/Scripts/RedRunner/UI/UIScreen/PauseScreen.cs
+@@ -22,7 +22,6 @@
+             {
+                 var inGameScreen = UIManager.Singleton.UISCREENS.Find(el => el.ScreenInfo == UIScreenInfo.IN_GAME_SCREEN);
+                 UIManager.Singleton.OpenScreen(inGameScreen);
+-                GameManager.Singleton.StartGame();
+             });
+ 
+             HomeButton.SetButtonAction(() =>
+--- a/Assets/Scripts/RedRunner/UI/UIScreen/UIScreen.cs
++++ b/Assets/Scripts/RedRunner/UI/UIScreen/UIScreen.cs
+@@ -22,7 +22,7 @@
+         {
+             m_Animator.SetBool("Open", open);
+             m_CanvasGroup.interactable = open;
+-            m_CanvasGroup.blocksRaycasts = open;
++            m_CanvasGroup.blocksRaycasts = false;
+             IsOpen = open;
+         }
+ 	}

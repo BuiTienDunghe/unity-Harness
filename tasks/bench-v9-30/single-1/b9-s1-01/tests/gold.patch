@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Utilities/CameraController.cs
++++ b/Assets/Scripts/RedRunner/Utilities/CameraController.cs
+@@ -89,7 +89,7 @@
+ 			Vector3 targetPosition = m_Followee.position;
+ 			if ( targetPosition.x - m_Camera.orthographicSize * m_Camera.aspect > m_MinX )
+ 			{
+-				cameraPosition.x = m_MinX;
++				cameraPosition.x = targetPosition.x;
+ 			}
+ 			else
+ 			{

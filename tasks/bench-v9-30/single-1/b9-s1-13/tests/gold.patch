@@ -1,0 +1,29 @@
+--- a/Assets/Scripts/RedRunner/GameManager.cs
++++ b/Assets/Scripts/RedRunner/GameManager.cs
+@@ -282,6 +282,26 @@
+             Time.timeScale = 1f;
+         }
+ 
++        public void TogglePause()
++        {
++            if (!m_GameStarted || (m_MainCharacter != null && m_MainCharacter.IsDead.Value))
++            {
++                return;
++            }
++            if (m_GameRunning)
++            {
++                var pauseScreen = UIManager.Singleton.UISCREENS.Find(el => el.ScreenInfo == UIScreenInfo.PAUSE_SCREEN);
++                if (pauseScreen != null) UIManager.Singleton.OpenScreen(pauseScreen);
++                StopGame();
++            }
++            else
++            {
++                var inGameScreen = UIManager.Singleton.UISCREENS.Find(el => el.ScreenInfo == UIScreenInfo.IN_GAME_SCREEN);
++                if (inGameScreen != null) UIManager.Singleton.OpenScreen(inGameScreen);
++                ResumeGame();
++            }
++        }
++
+         public void EndGame()
+         {
+             m_GameStarted = false;

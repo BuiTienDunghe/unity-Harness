@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/UI/UIHighScoreText.cs
++++ b/Assets/Scripts/RedRunner/UI/UIHighScoreText.cs
+@@ -19,7 +19,7 @@
+ 
+ 		void GameManager_OnScoreChanged ( float newScore, float highScore, float lastScore )
+ 		{
+-			text = highScore.ToLength ();
++			text = lastScore.ToLength ();
+ 		}
+ 
+ 	}

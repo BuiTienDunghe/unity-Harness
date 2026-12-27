@@ -1,0 +1,161 @@
+{
+  "generated_at": "2026-12-27T10:19:36.122774+00:00",
+  "total_bench_v9_tasks": 30,
+  "prior_unique_locations_scanned": 146,
+  "exam_v7_unique_files": 29,
+  "exact_collisions_vs_exam_v7": [],
+  "exact_collisions_vs_v8_multi": [],
+  "exact_collisions_vs_legacy_dev": [
+    {
+      "task": "b9-s1-09",
+      "location": [
+        "Assets/Scripts/AssetConfigLoader.cs",
+        "AssetConfigLoader.Build",
+        ""
+      ],
+      "prior": [
+        "coin-arena-headless/a1-player-missing-health"
+      ]
+    },
+    {
+      "task": "b9-m23-03",
+      "location": [
+        "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+        "GroundCheck.Update",
+        ""
+      ],
+      "prior": [
+        "redrunner-heldout-v61/rr-v61-c-ground"
+      ]
+    },
+    {
+      "task": "b9-m23-05",
+      "location": [
+        "Assets/Prefabs/Blocks/Middle_4.prefab",
+        "Water (1)",
+        "m_IsTrigger"
+      ],
+      "prior": [
+        "redrunner-heldout-v5/rr-v5ho-m-m4-wat-cn"
+      ]
+    },
+    {
+      "task": "b9-m23-05",
+      "location": [
+        "Assets/Scripts/RedRunner/Enemies/Water.cs",
+        "Water.Kill",
+        ""
+      ],
+      "prior": [
+        "redrunner/rr-test-c3-water-die"
+      ]
+    },
+    {
+      "task": "b9-m23-07",
+      "location": [
+        "Assets/Scripts/AssetConfigLoader.cs",
+        "AssetConfigLoader.Build",
+        ""
+      ],
+      "prior": [
+        "coin-arena-headless/a1-player-missing-health"
+      ]
+    },
+    {
+      "task": "b9-m23-09",
+      "location": [
+        "Assets/Scripts/AssetConfigLoader.cs",
+        "AssetConfigLoader.Build",
+        ""
+      ],
+      "prior": [
+        "coin-arena-headless/a1-player-missing-health"
+      ]
+    },
+    {
+      "task": "b9-x10-01",
+      "location": [
+        "Assets/Scripts/AssetConfigLoader.cs",
+        "AssetConfigLoader.Build",
+        ""
+      ],
+      "prior": [
+        "coin-arena-headless/a1-player-missing-health"
+      ]
+    },
+    {
+      "task": "b9-x10-01",
+      "location": [
+        "Assets/Scripts/Core/CollisionRules.cs",
+        "CollisionRules.Overlaps",
+        ""
+      ],
+      "prior": [
+        "coin-arena-headless/c1-collision-inverted"
+      ]
+    },
+    {
+      "task": "b9-x10-02",
+      "location": [
+        "Assets/Scripts/AssetConfigLoader.cs",
+        "AssetConfigLoader.Build",
+        ""
+      ],
+      "prior": [
+        "coin-arena-headless/a1-player-missing-health"
+      ]
+    },
+    {
+      "task": "b9-x10-02",
+      "location": [
+        "Assets/Prefabs/Coin.prefab",
+        "Coin",
+        "value"
+      ],
+      "prior": [
+        "coin-arena-headless/a3-coin-value-zero"
+      ]
+    },
+    {
+      "task": "b9-x10-04",
+      "location": [
+        "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+        "GroundCheck.Update",
+        ""
+      ],
+      "prior": [
+        "redrunner-heldout-v61/rr-v61-c-ground"
+      ]
+    },
+    {
+      "task": "b9-x10-04",
+      "location": [
+        "Assets/Scripts/RedRunner/Enemies/Water.cs",
+        "Water.Kill",
+        ""
+      ],
+      "prior": [
+        "redrunner/rr-test-c3-water-die"
+      ]
+    }
+  ],
+  "prompt_leaks": [],
+  "untouched_file_ratio_vs_exam_v7": {
+    "single-1": {
+      "total_locs": 18,
+      "untouched_vs_exam_v7": 13,
+      "pct": 72.2
+    },
+    "multi-2-3": {
+      "total_locs": 24,
+      "untouched_vs_exam_v7": 18,
+      "pct": 75.0
+    },
+    "stress-10": {
+      "total_locs": 50,
+      "untouched_vs_exam_v7": 43,
+      "pct": 86.0
+    }
+  },
+  "passed": true
+}

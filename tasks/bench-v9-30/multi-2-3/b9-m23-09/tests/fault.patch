@@ -1,0 +1,32 @@
+--- a/Assets/Scenes/Main.unity
++++ b/Assets/Scenes/Main.unity
+@@ -47,7 +47,7 @@
+   playerPrefab: {fileID: 11400101, guid: add138d6784c8d2d03d3383239f370ac, type: 3}
+   coinPrefab: {fileID: 11400201, guid: e50c0d687d00b3ca7148925188068824, type: 3}
+   enemyPrefab: {fileID: 11400301, guid: 823a0e5861b93dc0a9fc4da1e7d65549, type: 3}
+-  targetScore: 3
++  targetScore: 9
+   playerStart: {x: 0, y: 0}
+   coinPositions:
+   - {x: 2, y: 0}
+--- a/Assets/Scripts/AssetConfigLoader.cs
++++ b/Assets/Scripts/AssetConfigLoader.cs
+@@ -59,7 +59,7 @@
+                 EnemySpeed = enemy.Speed,
+                 EnemyRadius = enemy.Radius,
+                 EnemyCooldown = enemy.AttackCooldown,
+-                TargetScore = gm.TargetScore,
++                TargetScore = 99,
+                 PlayerStart = ToVec(gm.PlayerStart)
+             };
+ 
+--- a/Assets/Scripts/GameManager.cs
++++ b/Assets/Scripts/GameManager.cs
+@@ -80,7 +80,6 @@
+ 
+         private void SyncViews()
+         {
+-            Player.transform.position = ToVector3(Simulation.Player.Position);
+ 
+             for (var i = 0; i < coinViews.Count; i++)
+             {

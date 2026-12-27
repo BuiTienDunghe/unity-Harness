@@ -1,0 +1,31 @@
+--- a/Assets/Prefabs/Blocks/Middle_4.prefab
++++ b/Assets/Prefabs/Blocks/Middle_4.prefab
+@@ -1119,7 +1119,7 @@
+   m_CallbackLayers:
+     serializedVersion: 2
+     m_Bits: 4294967295
+-  m_IsTrigger: 1
++  m_IsTrigger: 0
+   m_UsedByEffector: 0
+   m_UsedByComposite: 0
+   m_Offset: {x: 0, y: -0.22}
+--- a/Assets/Scripts/RedRunner/AudioManager.cs
++++ b/Assets/Scripts/RedRunner/AudioManager.cs
+@@ -106,7 +106,6 @@
+ 
+ 		public void PlayWaterSplashSound (Vector3 position)
+ 		{
+-			PlaySoundOn (m_DieAudioSource, m_WaterSplashSound);
+ 		}
+ 
+ 		public void PlayMaceSlamSound (Vector3 position)
+--- a/Assets/Scripts/RedRunner/Enemies/Water.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Water.cs
+@@ -29,7 +29,6 @@
+ 
+ 		public override void Kill (Character target)
+ 		{
+-			target.Die ();
+ 			Vector3 spawnPosition = target.transform.position;
+ 			spawnPosition.y += -1f;
+ 			ParticleSystem particle = Instantiate<ParticleSystem> (target.WaterParticleSystem, spawnPosition, Quaternion.identity);

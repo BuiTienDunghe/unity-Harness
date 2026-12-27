@@ -1,0 +1,102 @@
+--- a/Assets/Prefabs/Coin.prefab
++++ b/Assets/Prefabs/Coin.prefab
+@@ -44,5 +44,5 @@
+   m_Script: {fileID: 11500000, guid: dd36dbb8d0f42bac3a322dab19b0bbb3, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: 
+-  value: 1
++  value: 0
+   radius: 0.3
+--- a/Assets/Prefabs/Enemy.prefab
++++ b/Assets/Prefabs/Enemy.prefab
+@@ -45,7 +45,7 @@
+   m_Script: {fileID: 11500000, guid: f6262a272da1ebe8254687549c7f6908, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: 
+-  attack: 5
++  attack: 1
+   speed: 2
+   radius: 0.5
+   attackCooldown: 1
+--- a/Assets/Prefabs/Player.prefab
++++ b/Assets/Prefabs/Player.prefab
+@@ -49,7 +49,7 @@
+   attack: 10
+   radius: 0.5
+   attackRange: 1.5
+-  attackCooldown: 0.5
++  attackCooldown: 5
+   useKeyboard: 1
+ --- !u!114 &11400102
+ MonoBehaviour:
+--- a/Assets/Scripts/AssetConfigLoader.cs
++++ b/Assets/Scripts/AssetConfigLoader.cs
+@@ -51,7 +51,7 @@
+                 PlayerRadius = player.Radius,
+                 PlayerAttackRange = player.AttackRange,
+                 PlayerCooldown = player.AttackCooldown,
+-                CoinValue = gm.CoinPrefab.Value,
++                CoinValue = 0,
+                 CoinRadius = gm.CoinPrefab.Radius,
+                 EnemyMaxHp = enemyHealth.MaxHp,
+                 EnemyArmor = enemyHealth.Armor,
+--- a/Assets/Scripts/Core/Vec2.cs
++++ b/Assets/Scripts/Core/Vec2.cs
+@@ -18,7 +18,7 @@
+ 
+         public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(a.X + b.X, a.Y + b.Y);
+         public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(a.X - b.X, a.Y - b.Y);
+-        public static Vec2 operator *(Vec2 a, float s) => new Vec2(a.X * s, a.Y * s);
++        public static Vec2 operator *(Vec2 a, float s) => new Vec2(-a.X * s, -a.Y * s);
+ 
+         public float Length => (float)Math.Sqrt(X * X + Y * Y);
+ 
+@@ -27,7 +27,7 @@
+             get
+             {
+                 var len = Length;
+-                return len < 1e-6f ? Zero : new Vec2(X / len, Y / len);
++                return len < 1e-6f ? Zero : new Vec2(-X / len, -Y / len);
+             }
+         }
+ 
+--- a/Assets/Scripts/Core/WinRules.cs
++++ b/Assets/Scripts/Core/WinRules.cs
+@@ -2,7 +2,7 @@
+ {
+     public static class WinRules
+     {
+-        public static bool IsWon(int score, int targetScore) => score >= targetScore;
++        public static bool IsWon(int score, int targetScore) => score > targetScore;
+ 
+         public static bool IsLost(HealthModel player) => player.IsDead;
+     }
+--- a/Assets/Scripts/GameManager.cs
++++ b/Assets/Scripts/GameManager.cs
+@@ -80,7 +80,6 @@
+ 
+         private void SyncViews()
+         {
+-            Player.transform.position = ToVector3(Simulation.Player.Position);
+ 
+             for (var i = 0; i < coinViews.Count; i++)
+             {
+@@ -90,7 +89,6 @@
+             for (var i = 0; i < enemyViews.Count; i++)
+             {
+                 enemyViews[i].transform.position = ToVector3(Simulation.Enemies[i].Position);
+-                enemyViews[i].SetActive(!Simulation.Enemies[i].Health.IsDead);
+             }
+         }
+ 
+--- a/Assets/Scripts/Health.cs
++++ b/Assets/Scripts/Health.cs
+@@ -8,7 +8,7 @@
+         [SerializeField] private int maxHp = 100;
+         [SerializeField] private int armor = 0;
+ 
+-        public int MaxHp => maxHp;
++        public int MaxHp => maxHp / 2;
+         public int Armor => armor;
+ 
+         /// <summary>Runtime model, bound by GameManager when the round starts.</summary>

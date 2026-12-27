@@ -1,0 +1,68 @@
+{
+ "task": "b9-m23-04",
+ "suite": "multi-2-3",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "cascade",
+ "fault_count": 3,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "Screen_ClosedAndOpenedCanvasGroupMatch",
+  "PauseAndResume_PreserveScoreAndStopMotion"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/UIScreen.cs",
+   "kind": "code",
+   "symbol": "UIScreen.UpdateScreenStatus"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs",
+   "kind": "code",
+   "symbol": "InGameScreen.Start"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/PauseScreen.cs",
+   "kind": "code",
+   "symbol": "PauseScreen.Start"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/UIScreen.cs",
+    "kind": "code",
+    "symbol": "UIScreen.UpdateScreenStatus"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs",
+    "kind": "code",
+    "symbol": "InGameScreen.Start"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/PauseScreen.cs",
+    "kind": "code",
+    "symbol": "PauseScreen.Start"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "The pause menu workflow is broken: open screens do not block clicks properly, pausing does not stop gameplay, and resuming does not restart gameplay."
+}

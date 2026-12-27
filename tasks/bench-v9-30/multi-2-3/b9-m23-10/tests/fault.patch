@@ -1,0 +1,31 @@
+--- a/Assets/Scripts/Core/GameSimulation.cs
++++ b/Assets/Scripts/Core/GameSimulation.cs
+@@ -146,7 +146,6 @@
+                 if (inRange && CombatRules.CanAttack(!Player.Health.IsDead, Player.CooldownRemaining))
+                 {
+                     enemy.Health.TakeDamage(CombatRules.ComputeDamage(Player.Attack, enemy.Armor));
+-                    Player.CooldownRemaining = Player.Cooldown;
+                     Log.Add($"tick {Tick}: Player hit {enemy.Name} (hp {enemy.Health.Current})");
+                     break;
+                 }
+@@ -178,10 +177,6 @@
+ 
+         private void TickCooldowns()
+         {
+-            if (Player.CooldownRemaining > 0f)
+-            {
+-                Player.CooldownRemaining -= Dt;
+-            }
+ 
+             foreach (var enemy in Enemies)
+             {
+--- a/Assets/Scripts/Core/WinRules.cs
++++ b/Assets/Scripts/Core/WinRules.cs
+@@ -4,6 +4,6 @@
+     {
+         public static bool IsWon(int score, int targetScore) => score >= targetScore;
+ 
+-        public static bool IsLost(HealthModel player) => player.IsDead;
++        public static bool IsLost(HealthModel player) => !player.IsDead;
+     }
+ }

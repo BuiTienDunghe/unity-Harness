@@ -1,0 +1,61 @@
+{
+ "task": "b9-m23-03",
+ "suite": "multi-2-3",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "mixed",
+ "shape": "closed",
+ "fault_count": 2,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "Jump_ReachesDesignHeight"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+   "kind": "code",
+   "symbol": "GroundCheck.Update"
+  },
+  {
+   "file": "Assets/Prefabs/RedRunner.prefab",
+   "kind": "asset",
+   "file_id": "114717820864580112",
+   "type": "MonoBehaviour:GroundCheck",
+   "object": "Ground Check",
+   "field": "m_RayDistance"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Utilities/GroundCheck.cs",
+    "kind": "code",
+    "symbol": "GroundCheck.Update"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Prefabs/RedRunner.prefab",
+    "kind": "asset",
+    "file_id": "114717820864580112",
+    "type": "MonoBehaviour:GroundCheck",
+    "object": "Ground Check",
+    "field": "m_RayDistance"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "The runner stands on flat ground but can never jump, as if the game never detects that the runner is touching the floor."
+}

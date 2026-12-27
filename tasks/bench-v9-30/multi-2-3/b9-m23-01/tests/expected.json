@@ -1,0 +1,55 @@
+{
+ "task": "b9-m23-01",
+ "suite": "multi-2-3",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "closed",
+ "fault_count": 2,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "HudCoinText_FormatsMultipleCoinUpdates"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UICoinText.cs",
+   "kind": "code",
+   "symbol": "UICoinText.Start"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UICoinText.cs",
+   "kind": "code",
+   "symbol": "UICoinText.UpdateCoinsText"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UICoinText.cs",
+    "kind": "code",
+    "symbol": "UICoinText.Start"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UICoinText.cs",
+    "kind": "code",
+    "symbol": "UICoinText.UpdateCoinsText"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "Collecting coins never changes the coin counter on the display; it stays stuck showing zero throughout the entire run."
+}

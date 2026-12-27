@@ -1,0 +1,190 @@
+{
+ "task": "b9-x10-03",
+ "suite": "stress-10",
+ "game": "redrunner",
+ "task_kind": "repair",
+ "kind": "code",
+ "shape": "independent",
+ "fault_count": 10,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "Camera_FollowsAndBroadcastsDelta",
+  "HudCoinText_FormatsMultipleCoinUpdates",
+  "HudHighScoreText_PreservesPeakAcrossRuns",
+  "HudScoreText_ResetsCollectedFlagOnReset",
+  "Screen_ClosedAndOpenedCanvasGroupMatch",
+  "PauseAndResume_PreserveScoreAndStopMotion",
+  "SoundToggle_UpdatesVolumeAndSpriteState",
+  "AudioManager_AssignsDistinctEffectClips",
+  "EnemyEye_MovesPupilTowardRunnerDirection"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/Utilities/CameraController.cs",
+   "kind": "code",
+   "symbol": "CameraController.Follow"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UICoinText.cs",
+   "kind": "code",
+   "symbol": "UICoinText.Start"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIHighScoreText.cs",
+   "kind": "code",
+   "symbol": "UIHighScoreText.GameManager_OnScoreChanged"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScoreText.cs",
+   "kind": "code",
+   "symbol": "UIScoreText.GameManager_OnReset"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/UIScreen.cs",
+   "kind": "code",
+   "symbol": "UIScreen.UpdateScreenStatus"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs",
+   "kind": "code",
+   "symbol": "InGameScreen.Start"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UIScreen/PauseScreen.cs",
+   "kind": "code",
+   "symbol": "PauseScreen.Start"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/UI/UISoundButton.cs",
+   "kind": "code",
+   "symbol": "UISoundButton.GameManager_OnAudioEnabled"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/AudioManager.cs",
+   "kind": "code",
+   "symbol": "AudioManager.PlaySoundOn"
+  },
+  {
+   "file": "Assets/Scripts/RedRunner/Enemies/Eye.cs",
+   "kind": "code",
+   "symbol": "Eye.Update"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Utilities/CameraController.cs",
+    "kind": "code",
+    "symbol": "CameraController.Follow"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UICoinText.cs",
+    "kind": "code",
+    "symbol": "UICoinText.Start"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIHighScoreText.cs",
+    "kind": "code",
+    "symbol": "UIHighScoreText.GameManager_OnScoreChanged"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScoreText.cs",
+    "kind": "code",
+    "symbol": "UIScoreText.GameManager_OnReset"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/UIScreen.cs",
+    "kind": "code",
+    "symbol": "UIScreen.UpdateScreenStatus"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/InGameScreen.cs",
+    "kind": "code",
+    "symbol": "InGameScreen.Start"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UIScreen/PauseScreen.cs",
+    "kind": "code",
+    "symbol": "PauseScreen.Start"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/UI/UISoundButton.cs",
+    "kind": "code",
+    "symbol": "UISoundButton.GameManager_OnAudioEnabled"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/AudioManager.cs",
+    "kind": "code",
+    "symbol": "AudioManager.PlaySoundOn"
+   }
+  ],
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/Enemies/Eye.cs",
+    "kind": "code",
+    "symbol": "Eye.Update"
+   }
+  ]
+ ],
+ "fault_to_targets": {
+  "f01_camera": [
+   "Camera_FollowsAndBroadcastsDelta"
+  ],
+  "f02_coin_hud": [
+   "HudCoinText_FormatsMultipleCoinUpdates"
+  ],
+  "f03_highscore_hud": [
+   "HudHighScoreText_PreservesPeakAcrossRuns"
+  ],
+  "f04_score_reset": [
+   "HudScoreText_ResetsCollectedFlagOnReset"
+  ],
+  "f05_screen_interactable": [
+   "Screen_ClosedAndOpenedCanvasGroupMatch"
+  ],
+  "f06_pause_stop": [
+   "PauseAndResume_PreserveScoreAndStopMotion"
+  ],
+  "f07_resume_start": [
+   "PauseAndResume_PreserveScoreAndStopMotion"
+  ],
+  "f08_sound_sprite": [
+   "SoundToggle_UpdatesVolumeAndSpriteState"
+  ],
+  "f09_audio_clip": [
+   "AudioManager_AssignsDistinctEffectClips"
+  ],
+  "f10_eye_layer": [
+   "EnemyEye_MovesPupilTowardRunnerDirection"
+  ]
+ },
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "Ten separate UI, camera, audio, and visual-tracking bugs are present in this build:\n1. The camera never follows the runner horizontally.\n2. The coin counter on the display stays frozen when coins are collected.\n3. The high-score display drops to the latest run's score instead of keeping the best.\n4. The live distance text forgets to reset its new-record flag on game reset.\n5. Open screens invert their interactable state so buttons cannot be clicked.\n6. Pressing Pause opens the menu without stopping the game.\n7. Pressing Resume closes the pause menu without resuming gameplay.\n8. The sound toggle button displays the muted and unmuted icons backwards.\n9. Audio playback clears sound clips instead of assigning them.\n10. Mace enemy eyes fail to detect and track the nearby runner."
+}

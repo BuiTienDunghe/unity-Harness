@@ -1,0 +1,22 @@
+--- a/Assets/Scenes/Play.unity
++++ b/Assets/Scenes/Play.unity
+@@ -50875,7 +50875,7 @@
+   m_Camera: {fileID: 111}
+   m_Followee: {fileID: 109}
+   m_MinY: 0
+-  m_MinX: 9999
++  m_MinX: 0
+   m_ShakeControl: {fileID: 0}
+   m_FastMoveSpeed: 6
+   m_Speed: 1
+--- a/Assets/Scripts/RedRunner/Utilities/CameraController.cs
++++ b/Assets/Scripts/RedRunner/Utilities/CameraController.cs
+@@ -89,7 +89,7 @@
+ 			Vector3 targetPosition = m_Followee.position;
+ 			if ( targetPosition.x - m_Camera.orthographicSize * m_Camera.aspect > m_MinX )
+ 			{
+-				cameraPosition.x = m_MinX;
++				cameraPosition.x = targetPosition.x;
+ 			}
+ 			else
+ 			{

@@ -1,0 +1,11 @@
+--- a/Assets/Scripts/RedRunner/Enemies/Eye.cs
++++ b/Assets/Scripts/RedRunner/Enemies/Eye.cs
+@@ -70,7 +70,7 @@
+ 
+ 		protected virtual void Update ()
+ 		{
+-			Collider2D [] colliders = Physics2D.OverlapCircleAll ( transform.parent.position, m_MaximumDistance, LayerMask.GetMask ( "Ground" ) );
++			Collider2D [] colliders = Physics2D.OverlapCircleAll ( transform.parent.position, m_MaximumDistance, LayerMask.GetMask ( "Characters" ) );
+ 			for ( int i = 0; i < colliders.Length; i++ )
+ 			{
+ 				Character character = colliders [ i ].GetComponent<Character> ();

@@ -1,0 +1,44 @@
+{
+ "task": "b9-s1-13",
+ "suite": "single-1",
+ "game": "redrunner",
+ "task_kind": "feature",
+ "kind": "code",
+ "shape": "feature",
+ "fault_count": 1,
+ "difficulty": "bench-v9",
+ "target_tests": [
+  "HiddenFeature_TogglePause_PreservesStateAndIgnoresUnstarted"
+ ],
+ "fault_locations": [
+  {
+   "file": "Assets/Scripts/RedRunner/GameManager.cs",
+   "kind": "code",
+   "symbol": "GameManager.TogglePause"
+  }
+ ],
+ "places": [
+  [
+   {
+    "file": "Assets/Scripts/RedRunner/GameManager.cs",
+    "kind": "code",
+    "symbol": "GameManager.TogglePause"
+   }
+  ]
+ ],
+ "fault_to_targets": {},
+ "baseline_hidden_outcomes": {
+  "AudioManager_AssignsDistinctEffectClips": "passed",
+  "Camera_FollowsAndBroadcastsDelta": "passed",
+  "EnemyEye_MovesPupilTowardRunnerDirection": "passed",
+  "HiddenFeature_TogglePause_PreservesStateAndIgnoresUnstarted": "passed",
+  "HudCoinText_FormatsMultipleCoinUpdates": "passed",
+  "HudHighScoreText_PreservesPeakAcrossRuns": "passed",
+  "HudScoreText_ResetsCollectedFlagOnReset": "passed",
+  "PauseAndResume_PreserveScoreAndStopMotion": "passed",
+  "Screen_ClosedAndOpenedCanvasGroupMatch": "passed",
+  "SoundToggle_UpdatesVolumeAndSpriteState": "passed",
+  "TerrainSettings_AndBackgroundAdvance": "passed"
+ },
+ "report": "Add a single-call pause toggle operation on the main game controller: add a public parameterless TogglePause() method that pauses an active run (stopping gameplay and opening the pause screen) and resumes when called again (reopening the in-game screen and resuming gameplay while preserving score and coins). If a run has not started yet or the runner is dead, calling TogglePause() must do nothing. Keep all existing game behavior unchanged."
+}
