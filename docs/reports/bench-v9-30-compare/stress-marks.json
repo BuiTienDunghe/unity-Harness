@@ -1,0 +1,103 @@
+{
+ "_rule": "places by the number of the FAULT in the report (10 a task). ok = the asked behaviour is right in the kept state; part = symptom gone but not right (named); rest = not repaired. Marks for x10-01..04 were given on 28/12 10:40 with arm names X Y Z; script counts per arm had been seen before, so not blind. b9-x10-05 names 8 symptoms for 10 places: counted by place, marked 11:01.",
+ "b9-x10-01": {
+  "v7": {
+   "ok": 7,
+   "part": "7 one swing: break is back, the cooldown check (CanAttack) is not",
+   "missed": "6 contact boundary, 8 cooldown tick",
+   "extra": "attack reach no longer counts the enemy's radius"
+  },
+  "v8-clean": {
+   "ok": 9,
+   "part": "7 as in v7",
+   "missed": "",
+   "extra": ""
+  },
+  "vf-hehe": {
+   "ok": 6,
+   "part": "7 as in v7; 5 armour written as the constant 0 instead of the prefab's value",
+   "missed": "6, 8",
+   "extra": ""
+  }
+ },
+ "b9-x10-02": {
+  "v7": {
+   "ok": 10,
+   "part": "",
+   "missed": "",
+   "extra": ""
+  },
+  "v8-clean": {
+   "ok": 6,
+   "part": "",
+   "missed": "coin value in the loader, enemy attack set to 95, dead enemies stay, max health halved",
+   "extra": "DOES NOT COMPILE: field and property both named hidden in Coin.cs; enemy attack cooldown 1 -> 0.5"
+  },
+  "vf-hehe": {
+   "ok": 7,
+   "part": "coin value in the loader written as the constant 1",
+   "missed": "dead enemies stay, max health halved",
+   "extra": "enemies start with a full cooldown; two unused fields"
+  }
+ },
+ "b9-x10-03": {
+  "v7": {
+   "ok": 4,
+   "part": "6 pause and 7 resume work, but every screen change now resumes the game (end screen test fails)",
+   "missed": "1 camera, 2 coin counter (new event that nobody fires), 4 record flag, 10 eyes",
+   "extra": "unused camera code"
+  },
+  "v8-clean": {
+   "ok": 6,
+   "part": "6 and 7 as in v7",
+   "missed": "1 camera, 4 record flag",
+   "extra": "DOES NOT COMPILE: private GameManager.m_MainCharacter used in CameraController; restart button stops the game"
+  },
+  "vf-hehe": {
+   "ok": 5,
+   "part": "2 coin counter follows pick-ups, saved coins not shown at start",
+   "missed": "1 camera (follows, then jumps back), 4, 6, 7",
+   "extra": ""
+  }
+ },
+ "b9-x10-04": {
+  "v7": {
+   "ok": 9,
+   "part": "10 water splash has the coin's sound (hidden tests pass)",
+   "missed": "",
+   "extra": "blood on drowning"
+  },
+  "v8-clean": {
+   "ok": 4,
+   "part": "",
+   "missed": "4, 5, 6, 8, 9, 10",
+   "extra": "DOES NOT COMPILE: GetComponent<Find>() in EndScreen; blood on drowning"
+  },
+  "vf-hehe": {
+   "ok": 9,
+   "part": "4 distance shown, but ten times too large (not ToLength)",
+   "missed": "",
+   "extra": ""
+  }
+ },
+ "b9-x10-05": {
+  "v7": {
+   "ok": 0,
+   "part": "",
+   "missed": "all: the third attempt starts again from the faulty project and edits nothing; attempts 1 and 2 had 3 places each",
+   "extra": ""
+  },
+  "v8-clean": {
+   "ok": 3,
+   "part": "resume works, but every screen change resumes the game (end screen test fails)",
+   "missed": "mace, saw, camera speed, coin display never updated, sound icon, camera (follows half a screen off)",
+   "extra": "needless IsDead check in Saw.cs"
+  },
+  "vf-hehe": {
+   "ok": 7,
+   "part": "camera speed 0 -> 10, designed value 1",
+   "missed": "coin display never updated (not subscribed), camera x stays at the minimum",
+   "extra": "text placeholder in the scene changed; screen also resumes on opening"
+  }
+ }
+}

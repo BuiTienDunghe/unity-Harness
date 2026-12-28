@@ -1,15 +1,17 @@
 # So sánh v7, v8-clean và vf-hehe trên `bench-v9-30`
 
-Cả ba bản dùng Qwen3.5-4B, mỗi bài một lần chạy. Các bảng được điền dần: ô trống là chưa có kết quả.
+Cả ba bản dùng Qwen3.5-4B, mỗi bài một lần chạy. Đã chạy đủ 90 lượt (30 bài, ba bản) và điền xong ngày 28/12.
 
 **Kết quả 25 bài đầu (28/12): ba bản ngang nhau.** Trên 22 bài sửa lỗi, vf-hehe sửa thật 17, v7 15, v8-clean 15; qua hết test ẩn thì v7 21, vf-hehe 20, v8-clean 17. Chênh lệch này nhỏ hơn mức đặt trước (6 bài), nên chưa bản nào được coi là tốt hơn.
+
+**Năm bài 10 lỗi (28/12): chưa bản nào sửa đều tay.** Sửa trọn đủ 10 lỗi chỉ có một lượt, là v7 ở `b9-x10-02`. Cộng số chỗ sửa đúng cả năm bài: v7 30/50, v8-clean 28/50, vf-hehe 34/50. Thứ tự này do riêng `b9-x10-05` quyết định: bỏ bài đó thì v7 30/40, vf-hehe 27/40, v8-clean 25/40. Năm bài là quá ít để xếp hạng.
 
 ## Cần chạy gì
 
 | Phần | Số lượt | Máy | Trạng thái |
 |---|---|---|---|
 | `single-1` + `multi-2-3`: 25 bài × 3 bản | 75 | máy chính | **xong** 06:42 ngày 28/12, đủ 75 điểm |
-| `stress-10`: 5 bài × 3 bản | 15 | máy chính | đang chạy từ 06:42 ngày 28/12 |
+| `stress-10`: 5 bài × 3 bản | 15 | máy chính | **xong** 10:59 ngày 28/12, đủ 15 điểm |
 
 Một bài phải chạy đủ ba bản trên **cùng một máy**. Hai máy có thể chia nhau các bài khác nhau.
 
@@ -53,7 +55,7 @@ python scripts/compare_table.py D:\out
 | Một chỗ lỗi (12 bài) | qua test 11/12, sửa thật 8/12 | qua test 10/12, sửa thật 9/12 | qua test 11/12, sửa thật 10/12 |
 | 2-3 chỗ lỗi (10 bài) | qua test 10/10, sửa thật 7/10 | qua test 7/10, sửa thật 6/10 | qua test 9/10, sửa thật 7/10 |
 | Thêm tính năng (báo riêng) (3 bài) | qua test 3/3 | qua test 2/3 | qua test 3/3 |
-| 10 lỗi trong một bài (báo riêng) (5 bài) | chưa chạy | chưa chạy | chưa chạy |
+| 10 lỗi trong một bài (báo riêng) (5 bài) | qua test 2/5, sửa thật 1/5 | qua test 0/5, sửa thật 0/5 | qua test 0/5, sửa thật 0/5 |
 
 ### 2. Hơn thua từng cặp, trên 22 bài sửa lỗi
 
@@ -72,6 +74,9 @@ Tính theo sửa thật (bài chưa đọc tay thì theo qua test), chỉ trên 
 | Phút model làm bài (25 bài) | 1.7 | 2.2 | 2.2 |
 | Số bước (25 bài) | 19 | 14 | 20 |
 | Số lần thử (25 bài) | 1 | 1 | 1 |
+| Phút model làm bài (5 bài, 10 lỗi một bài) | 21.9 | 20.5 | 30.2 |
+| Số bước (5 bài, 10 lỗi một bài) | 100 | 179 | 191 |
+| Số lần thử (5 bài, 10 lỗi một bài) | 2 | 4 | 4 |
 
 ### 4. Từng bài
 
@@ -119,13 +124,35 @@ Tính theo sửa thật (bài chưa đọc tay thì theo qua test), chỉ trên 
 
 | Bài | v7 | v8-clean | vf-hehe |
 |---|---|---|---|
-| `b9-x10-01` |  |  |  |
-| `b9-x10-02` |  |  |  |
-| `b9-x10-03` |  |  |  |
-| `b9-x10-04` |  |  |  |
-| `b9-x10-05` |  |  |  |
+| `b9-x10-01` | trượt (100 bước, 26.2 phút) | trượt (86 bước, 11.4 phút) | trượt (54 bước, 12.9 phút) |
+| `b9-x10-02` | sửa thật (29 bước, 12.5 phút) | trượt (179 bước, 20.5 phút) | trượt (149 bước, 38.3 phút) |
+| `b9-x10-03` | trượt (150 bước, 21.9 phút) | trượt (171 bước, 30.3 phút) | trượt (191 bước, 34.3 phút) |
+| `b9-x10-04` | chỉ qua test (42 bước, 6.4 phút) | trượt (196 bước, 19.9 phút) | trượt (200 bước, 28.2 phút) |
+| `b9-x10-05` | trượt (149 bước, 25.0 phút) | trượt (199 bước, 45.7 phút) | trượt (200 bước, 30.2 phút) |
 
 <!-- end of table -->
+
+## Năm bài 10 lỗi: mỗi bản sửa đúng bao nhiêu chỗ
+
+Điểm của bài chỉ có đạt hoặc trượt, nên sót một lỗi là trượt cả bài. Bảng này đếm tay từng chỗ trong bản code cuối cùng.
+
+| Bài | v7 | v8-clean | vf-hehe |
+|---|---|---|---|
+| `b9-x10-01` | 7/10 | 9/10 | 6/10 |
+| `b9-x10-02` | **10/10** | 6/10, không biên dịch được | 7/10 |
+| `b9-x10-03` | 4/10 | 6/10, không biên dịch được | 5/10 |
+| `b9-x10-04` | 9/10 (qua test) | 4/10, không biên dịch được | 9/10 |
+| `b9-x10-05` | 0/10 | 3/10 | 7/10 |
+| **Tổng** | **30/50** | **28/50** | **34/50** |
+
+- **Chỗ sửa một nửa không được tính**, ví dụ hết triệu chứng nhưng số hiện ra sai, hoặc sửa được nút tạm dừng nhưng làm hỏng màn hình kết thúc. Có 4 chỗ như vậy ở v7, 4 ở v8-clean, 6 ở vf-hehe. Tính cả chúng thì v7 34, v8-clean 32, vf-hehe 40.
+- **v8-clean kết thúc với code không biên dịch được ở 3/5 bài.** Khi đó game không chạy, nên các chỗ đã sửa đúng trong ba bài này chưa có tác dụng.
+- **Làm lại từ đầu có thể mất phần đã sửa.** Ở `b9-x10-05`, hai lần thử đầu của v7 đều khớp lời giải ở 3 chỗ, lần thứ ba bắt đầu lại và không sửa gì, nên còn 0. vf-hehe ở `b9-x10-04` cũng tụt từ 7 xuống 3 chỗ rồi mới lên 9.
+- **`b9-x10-04`, v7:** qua hết test ẩn nhưng tiếng nước được gắn nhầm tiếng nhặt xu, nên là "chỉ qua test".
+- **`b9-x10-05`** chỉ nêu 8 triệu chứng cho 10 chỗ hỏng; bài này đếm theo chỗ.
+- **Sót không phải vì không tìm ra file.** Trong 56 chỗ còn nguyên so với bản lỗi, model đã mở hoặc sửa đúng file đó ở 51 chỗ. 11 trong 13 lượt trượt dừng vì hết bước, hết giờ hoặc đứng yên.
+- **Phút trong bảng gồm cả lúc chờ GPU nguội và chờ luồng kia.** Phần chờ không tính vào giới hạn 30 phút, ví dụ v8-clean ở `b9-x10-05` là 45,7 phút nhưng có 33,6 phút chờ.
+- Khi đếm, người đọc đã biết điểm và số chỗ khớp của từng bản, và là người làm vf-hehe, nên phần này không giấu tên được. Dấu của từng lượt: `stress-marks.json`.
 
 ## Ghi chú khi đọc bảng
 
@@ -136,6 +163,7 @@ Tính theo sửa thật (bài chưa đọc tay thì theo qua test), chỉ trên 
 - **`b9-m23-05`, v8-clean:** Unity không trả lời sau khi model tự viết thêm một `AudioSource` vào `Audio Manager.prefab`, và lần chấm bị tắt sau 480 giây khi đang nạp file đó. Bộ chạy tự làm lại với số bước còn lại, vẫn trượt.
 - **Bộ nhớ:** model được nạp lại 40 lần khi RAM gần hết. Tính theo lượt đang chạy lúc đó: v7 24 lần, v8-clean 28, vf-hehe 23 (một lần nạp lại có thể chạm cả hai luồng). Mỗi lần model phải đọc lại phần đang làm, nên lượt đó chậm hơn.
 - **Ba bài thêm tính năng** chỉ tính theo test ẩn, đúng luật đặt trước.
+- **Năm bài 10 lỗi** chạy hai luồng như 25 bài trước, model được nạp lại 36 lần vì RAM.
 - Mỗi bài chỉ chạy một lần, một seed.
 
 ## Các lần chạy trước, cùng Qwen3.5-4B

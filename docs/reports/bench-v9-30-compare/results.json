@@ -149,6 +149,36 @@
   "passes": true,
   "steps": 36
  },
+ "v7 b9-x10-01": {
+  "attempts": 2,
+  "minutes": 26.2,
+  "passes": false,
+  "steps": 100
+ },
+ "v7 b9-x10-02": {
+  "attempts": 1,
+  "minutes": 12.5,
+  "passes": true,
+  "steps": 29
+ },
+ "v7 b9-x10-03": {
+  "attempts": 3,
+  "minutes": 21.9,
+  "passes": false,
+  "steps": 150
+ },
+ "v7 b9-x10-04": {
+  "attempts": 1,
+  "minutes": 6.4,
+  "passes": true,
+  "steps": 42
+ },
+ "v7 b9-x10-05": {
+  "attempts": 3,
+  "minutes": 25.0,
+  "passes": false,
+  "steps": 149
+ },
  "v8-clean b9-m23-01": {
   "attempts": 4,
   "minutes": 31.2,
@@ -299,6 +329,36 @@
   "passes": true,
   "steps": 86
  },
+ "v8-clean b9-x10-01": {
+  "attempts": 2,
+  "minutes": 11.4,
+  "passes": false,
+  "steps": 86
+ },
+ "v8-clean b9-x10-02": {
+  "attempts": 4,
+  "minutes": 20.5,
+  "passes": false,
+  "steps": 179
+ },
+ "v8-clean b9-x10-03": {
+  "attempts": 4,
+  "minutes": 30.3,
+  "passes": false,
+  "steps": 171
+ },
+ "v8-clean b9-x10-04": {
+  "attempts": 4,
+  "minutes": 19.9,
+  "passes": false,
+  "steps": 196
+ },
+ "v8-clean b9-x10-05": {
+  "attempts": 4,
+  "minutes": 45.7,
+  "passes": false,
+  "steps": 199
+ },
  "vf-hehe b9-m23-01": {
   "attempts": 3,
   "minutes": 33.0,
@@ -448,5 +508,35 @@
   "minutes": 7.0,
   "passes": true,
   "steps": 79
+ },
+ "vf-hehe b9-x10-01": {
+  "attempts": 2,
+  "minutes": 12.9,
+  "passes": false,
+  "steps": 54
+ },
+ "vf-hehe b9-x10-02": {
+  "attempts": 3,
+  "minutes": 38.3,
+  "passes": false,
+  "steps": 149
+ },
+ "vf-hehe b9-x10-03": {
+  "attempts": 4,
+  "minutes": 34.3,
+  "passes": false,
+  "steps": 191
+ },
+ "vf-hehe b9-x10-04": {
+  "attempts": 4,
+  "minutes": 28.2,
+  "passes": false,
+  "steps": 200
+ },
+ "vf-hehe b9-x10-05": {
+  "attempts": 4,
+  "minutes": 30.2,
+  "passes": false,
+  "steps": 200
  }
 }

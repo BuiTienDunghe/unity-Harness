@@ -8,7 +8,7 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-> **Đang chạy (28/12/2026):** so v7, v8-clean và vf-hehe trên `bench-v9-30`. Cần chạy gì, cách chạy giống máy chính và bảng kết quả: [docs/reports/bench-v9-30-compare](docs/reports/bench-v9-30-compare/README.md).
+> **Kết quả (28/12/2026):** so v7, v8-clean và vf-hehe trên `bench-v9-30`, đủ 30 bài: ba bản ngang nhau. Cách chạy lại và bảng kết quả: [docs/reports/bench-v9-30-compare](docs/reports/bench-v9-30-compare/README.md).
 
 > **Phân tách rõ phần Cũ và phần Mới trên nhánh `main`:**
 > - **Phần Cũ (`A0 → v7`, đến 25/12/2026 — giữ nguyên 100%):** Toàn bộ pipeline `A0..v7`, bộ thi 78 lỗi (`tasks/exam-v7/`), Demo Studio, `game_audit`, cấu hình `configs/v7-heldout.yaml` và các báo cáo cũ (`v5`, `v6.1`, `v6.2`, `v7`) được giữ nguyên hành vi mặc định.

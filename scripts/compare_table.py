@@ -80,7 +80,7 @@ def main() -> None:
         cells = []
         for version in VERSIONS:
             runs = got(version, group)
-            hand = [t for t, r in runs.items() if f"{version} {t}" in judged or (not r["passes"] and any(f"{version} {x}" in judged for x in runs))]  # a failed task is not repaired
+            hand = [t for t, r in runs.items() if f"{version} {t}" in judged or (not r["passes"] and any(f"{v} {x}" in judged for v in VERSIONS for x in group))]  # a failed task is not repaired
             real = f", sửa thật {sum(solved(version, t) for t in hand)}/{len(hand)}" if hand else ""
             cells.append(f"qua test {sum(bool(r['passes']) for r in runs.values())}/{len(runs)}{real}" if runs else "chưa chạy")
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
@@ -99,10 +99,12 @@ def main() -> None:
         lines.append(f"| {one} và {two} | {len(both)}/{len(repair)} | {first} | {second} | {p:.2f} | {word} |")
 
     lines += ["", "### 3. Chi phí, trung vị trên các bài đã chạy đủ ba bản", "", *head("")]
-    every = [t for g in groups.values() for t in g if all(f"{v} {t}" in results for v in VERSIONS)]
-    for key, word in (("minutes", "Phút model làm bài"), ("steps", "Số bước"), ("attempts", "Số lần thử")):
-        cells = [f"{median(float(results[f'{v} {t}'][key]) for t in every):g}" if every else "" for v in VERSIONS]
-        lines.append(f"| {word} ({len(every)} bài) | " + " | ".join(cells) + " |")
+    for part in (GROUPS[:3], GROUPS[3:]):  # the ten-fault tasks take far longer, so they stay apart
+        every = [t for g in part for t in groups[g] if all(f"{v} {t}" in results for v in VERSIONS)]
+        size = f"{len(every)} bài" + (", 10 lỗi một bài" if part == GROUPS[3:] else "")
+        for key, word in (("minutes", "Phút model làm bài"), ("steps", "Số bước"), ("attempts", "Số lần thử")):
+            cells = [f"{median(float(results[f'{v} {t}'][key]) for t in every):g}" if every else "" for v in VERSIONS]
+            lines.append(f"| {word} ({size}) | " + " | ".join(cells) + " |")
 
     lines += ["", "### 4. Từng bài"]
     for name, group in groups.items():
