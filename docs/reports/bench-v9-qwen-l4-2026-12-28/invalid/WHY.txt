@@ -1,0 +1,2 @@
+Stale Unity import: ours worked and was graded with prefabs of an earlier task (2026-12-28). Run again.
+claude/b9-m23-01: Qwen's template refused a tool_reference part (error 500 eleven times); not Claude Code's fault. Run again.

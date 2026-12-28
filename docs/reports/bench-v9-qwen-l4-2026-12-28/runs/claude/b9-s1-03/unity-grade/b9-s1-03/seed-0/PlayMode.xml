@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="62" result="Passed" total="62" passed="62" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:40:38Z" duration="58,157974">
+  <test-suite type="TestSuite" id="1000" name="Red Runner" fullname="Red Runner" runstate="Runnable" testcasecount="86" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:40:38Z" duration="58.157974" total="62" passed="62" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-suite type="Assembly" id="1071" name="RedRunner.Tests.Hidden.PlayMode.dll" fullname="C:/Users/user/uw/eval1-later/eval-b9-s1-03-seed0-0/Library/ScriptAssemblies/RedRunner.Tests.Hidden.PlayMode.dll" runstate="Runnable" testcasecount="62" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:40:38Z" duration="58.133431" total="62" passed="62" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="29072" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <test-suite type="TestSuite" id="1072" name="RedRunner" fullname="RedRunner" runstate="Runnable" testcasecount="62" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:40:38Z" duration="58.130799" total="62" passed="62" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1073" name="Tests" fullname="RedRunner.Tests" runstate="Runnable" testcasecount="62" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:40:38Z" duration="58.127753" total="62" passed="62" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1074" name="Hidden" fullname="RedRunner.Tests.Hidden" runstate="Runnable" testcasecount="62" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:40:38Z" duration="58.125508" total="62" passed="62" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1002" name="BenchV9HiddenTests" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:39:50Z" duration="9.899871" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="Timeout" value="300000" />
+              </properties>
+              <test-case id="1010" name="AudioManager_AssignsDistinctEffectClips" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.AudioManager_AssignsDistinctEffectClips" methodname="AudioManager_AssignsDistinctEffectClips" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1863470414" result="Passed" start-time="2026-12-28 03:39:40Z" end-time="2026-12-28 03:39:46Z" duration="5.682827" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="Camera_FollowsAndBroadcastsDelta" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.Camera_FollowsAndBroadcastsDelta" methodname="Camera_FollowsAndBroadcastsDelta" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="49145201" result="Passed" start-time="2026-12-28 03:39:46Z" end-time="2026-12-28 03:39:46Z" duration="0.806382" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="EnemyEye_MovesPupilTowardRunnerDirection" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.EnemyEye_MovesPupilTowardRunnerDirection" methodname="EnemyEye_MovesPupilTowardRunnerDirection" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1619830828" result="Passed" start-time="2026-12-28 03:39:46Z" end-time="2026-12-28 03:39:47Z" duration="0.525047" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="HudCoinText_FormatsMultipleCoinUpdates" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudCoinText_FormatsMultipleCoinUpdates" methodname="HudCoinText_FormatsMultipleCoinUpdates" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="478010342" result="Passed" start-time="2026-12-28 03:39:47Z" end-time="2026-12-28 03:39:47Z" duration="0.157076" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="HudHighScoreText_PreservesPeakAcrossRuns" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudHighScoreText_PreservesPeakAcrossRuns" methodname="HudHighScoreText_PreservesPeakAcrossRuns" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1497431999" result="Passed" start-time="2026-12-28 03:39:47Z" end-time="2026-12-28 03:39:48Z" duration="0.599399" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="HudScoreText_ResetsCollectedFlagOnReset" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudScoreText_ResetsCollectedFlagOnReset" methodname="HudScoreText_ResetsCollectedFlagOnReset" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="965628698" result="Passed" start-time="2026-12-28 03:39:48Z" end-time="2026-12-28 03:39:49Z" duration="0.923979" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="PauseAndResume_PreserveScoreAndStopMotion" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.PauseAndResume_PreserveScoreAndStopMotion" methodname="PauseAndResume_PreserveScoreAndStopMotion" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1938082501" result="Passed" start-time="2026-12-28 03:39:49Z" end-time="2026-12-28 03:39:49Z" duration="0.498700" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="Screen_ClosedAndOpenedCanvasGroupMatch" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.Screen_ClosedAndOpenedCanvasGroupMatch" methodname="Screen_ClosedAndOpenedCanvasGroupMatch" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="863222388" result="Passed" start-time="2026-12-28 03:39:49Z" end-time="2026-12-28 03:39:49Z" duration="0.143801" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="SoundToggle_UpdatesVolumeAndSpriteState" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.SoundToggle_UpdatesVolumeAndSpriteState" methodname="SoundToggle_UpdatesVolumeAndSpriteState" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="247271553" result="Passed" start-time="2026-12-28 03:39:49Z" end-time="2026-12-28 03:39:49Z" duration="0.152167" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="TerrainSettings_AndBackgroundAdvance" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.TerrainSettings_AndBackgroundAdvance" methodname="TerrainSettings_AndBackgroundAdvance" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="811239502" result="Passed" start-time="2026-12-28 03:39:49Z" end-time="2026-12-28 03:39:50Z" duration="0.364538" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1013" name="HiddenKeypointTests" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="52" result="Passed" start-time="2026-12-28 03:39:50Z" end-time="2026-12-28 03:40:38Z" duration="48.220004" total="52" passed="52" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="Timeout" value="300000" />
+              </properties>
+              <test-suite type="ParameterizedMethod" id="1063" name="BlockChest_DropsCoins" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-28 03:39:50Z" end-time="2026-12-28 03:39:55Z" duration="5.365846" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1060" name="BlockChest_DropsCoins(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_6&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1554317018" result="Passed" start-time="2026-12-28 03:39:50Z" end-time="2026-12-28 03:39:52Z" duration="1.835775" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1061" name="BlockChest_DropsCoins(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_9&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2012756509" result="Passed" start-time="2026-12-28 03:39:52Z" end-time="2026-12-28 03:39:53Z" duration="1.751784" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1062" name="BlockChest_DropsCoins(&quot;Middle_14&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_14&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1231362103" result="Passed" start-time="2026-12-28 03:39:53Z" end-time="2026-12-28 03:39:55Z" duration="1.776069" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1059" name="BlockCoins_CollectedOnce" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-12-28 03:39:55Z" end-time="2026-12-28 03:40:00Z" duration="5.170107" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1044" name="BlockCoins_CollectedOnce(&quot;Start&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Start&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="622805326" result="Passed" start-time="2026-12-28 03:39:55Z" end-time="2026-12-28 03:39:55Z" duration="0.219921" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1045" name="BlockCoins_CollectedOnce(&quot;Middle&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1551006794" result="Passed" start-time="2026-12-28 03:39:55Z" end-time="2026-12-28 03:39:55Z" duration="0.161712" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1046" name="BlockCoins_CollectedOnce(&quot;Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_1&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="998124164" result="Passed" start-time="2026-12-28 03:39:55Z" end-time="2026-12-28 03:39:56Z" duration="0.241587" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1047" name="BlockCoins_CollectedOnce(&quot;Middle_2&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_2&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="647220798" result="Passed" start-time="2026-12-28 03:39:56Z" end-time="2026-12-28 03:39:56Z" duration="0.318397" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1048" name="BlockCoins_CollectedOnce(&quot;Middle_3&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_3&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1667816063" result="Passed" start-time="2026-12-28 03:39:56Z" end-time="2026-12-28 03:39:56Z" duration="0.204701" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1049" name="BlockCoins_CollectedOnce(&quot;Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_4&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1578410697" result="Passed" start-time="2026-12-28 03:39:56Z" end-time="2026-12-28 03:39:57Z" duration="0.465782" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1050" name="BlockCoins_CollectedOnce(&quot;Middle_5&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_5&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="796565208" result="Passed" start-time="2026-12-28 03:39:57Z" end-time="2026-12-28 03:39:57Z" duration="0.305029" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1051" name="BlockCoins_CollectedOnce(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_6&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2018251743" result="Passed" start-time="2026-12-28 03:39:57Z" end-time="2026-12-28 03:39:57Z" duration="0.458229" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1052" name="BlockCoins_CollectedOnce(&quot;Middle_7&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_7&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="3647624" result="Passed" start-time="2026-12-28 03:39:57Z" end-time="2026-12-28 03:39:58Z" duration="0.325127" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1053" name="BlockCoins_CollectedOnce(&quot;Middle_8&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_8&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="690272821" result="Passed" start-time="2026-12-28 03:39:58Z" end-time="2026-12-28 03:39:58Z" duration="0.414703" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1054" name="BlockCoins_CollectedOnce(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_9&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="655073930" result="Passed" start-time="2026-12-28 03:39:58Z" end-time="2026-12-28 03:39:59Z" duration="0.410034" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1055" name="BlockCoins_CollectedOnce(&quot;Middle_10&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_10&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="310355847" result="Passed" start-time="2026-12-28 03:39:59Z" end-time="2026-12-28 03:39:59Z" duration="0.338204" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1056" name="BlockCoins_CollectedOnce(&quot;Middle_11&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_11&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="760922240" result="Passed" start-time="2026-12-28 03:39:59Z" end-time="2026-12-28 03:40:00Z" duration="0.665825" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1057" name="BlockCoins_CollectedOnce(&quot;Middle_12&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_12&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="281626078" result="Passed" start-time="2026-12-28 03:40:00Z" end-time="2026-12-28 03:40:00Z" duration="0.303011" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1058" name="BlockCoins_CollectedOnce(&quot;Middle_13&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_13&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="353034097" result="Passed" start-time="2026-12-28 03:40:00Z" end-time="2026-12-28 03:40:00Z" duration="0.326190" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1038" name="BlockHazards_KillOnContact" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-28 03:40:00Z" end-time="2026-12-28 03:40:17Z" duration="16.822323" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1022" name="BlockHazards_KillOnContact(&quot;Start&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Start&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="266989309" result="Passed" start-time="2026-12-28 03:40:00Z" end-time="2026-12-28 03:40:01Z" duration="0.337691" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1023" name="BlockHazards_KillOnContact(&quot;Middle&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="699159807" result="Passed" start-time="2026-12-28 03:40:01Z" end-time="2026-12-28 03:40:01Z" duration="0.345309" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1024" name="BlockHazards_KillOnContact(&quot;Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_1&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="149404987" result="Passed" start-time="2026-12-28 03:40:01Z" end-time="2026-12-28 03:40:01Z" duration="0.278652" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1025" name="BlockHazards_KillOnContact(&quot;Middle_2&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_2&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1468426888" result="Passed" start-time="2026-12-28 03:40:01Z" end-time="2026-12-28 03:40:02Z" duration="0.931615" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1026" name="BlockHazards_KillOnContact(&quot;Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_4&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1764778867" result="Passed" start-time="2026-12-28 03:40:02Z" end-time="2026-12-28 03:40:03Z" duration="0.911880" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1027" name="BlockHazards_KillOnContact(&quot;Middle_5&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_5&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1935152174" result="Passed" start-time="2026-12-28 03:40:03Z" end-time="2026-12-28 03:40:05Z" duration="1.653899" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1028" name="BlockHazards_KillOnContact(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_6&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2129046471" result="Passed" start-time="2026-12-28 03:40:05Z" end-time="2026-12-28 03:40:06Z" duration="1.426989" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1029" name="BlockHazards_KillOnContact(&quot;Middle_7&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_7&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1786405872" result="Passed" start-time="2026-12-28 03:40:06Z" end-time="2026-12-28 03:40:07Z" duration="1.185545" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1030" name="BlockHazards_KillOnContact(&quot;Middle_8&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_8&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="744714027" result="Passed" start-time="2026-12-28 03:40:07Z" end-time="2026-12-28 03:40:09Z" duration="1.812896" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1031" name="BlockHazards_KillOnContact(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_9&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="577947612" result="Passed" start-time="2026-12-28 03:40:09Z" end-time="2026-12-28 03:40:11Z" duration="2.054207" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1032" name="BlockHazards_KillOnContact(&quot;Middle_10&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_10&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1291636068" result="Passed" start-time="2026-12-28 03:40:11Z" end-time="2026-12-28 03:40:13Z" duration="1.464841" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1033" name="BlockHazards_KillOnContact(&quot;Middle_11&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_11&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="135708760" result="Passed" start-time="2026-12-28 03:40:13Z" end-time="2026-12-28 03:40:14Z" duration="1.586661" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1034" name="BlockHazards_KillOnContact(&quot;Middle_12&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_12&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="86135022" result="Passed" start-time="2026-12-28 03:40:14Z" end-time="2026-12-28 03:40:16Z" duration="1.379372" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1035" name="BlockHazards_KillOnContact(&quot;Middle_13&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_13&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="893090834" result="Passed" start-time="2026-12-28 03:40:16Z" end-time="2026-12-28 03:40:16Z" duration="0.381323" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1036" name="BlockHazards_KillOnContact(&quot;Middle_14&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_14&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1960196049" result="Passed" start-time="2026-12-28 03:40:16Z" end-time="2026-12-28 03:40:16Z" duration="0.427351" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1037" name="BlockHazards_KillOnContact(&quot;Middle_15&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_15&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="801551455" result="Passed" start-time="2026-12-28 03:40:16Z" end-time="2026-12-28 03:40:17Z" duration="0.633531" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-case id="1064" name="ChestCoins_CanBeCollected" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.ChestCoins_CanBeCollected" methodname="ChestCoins_CanBeCollected" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="244863578" result="Passed" start-time="2026-12-28 03:40:17Z" end-time="2026-12-28 03:40:17Z" duration="0.357433" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="Death_OpensEndScreenAfterDelay" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Death_OpensEndScreenAfterDelay" methodname="Death_OpensEndScreenAfterDelay" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1170922441" result="Passed" start-time="2026-12-28 03:40:17Z" end-time="2026-12-28 03:40:18Z" duration="0.447702" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="Fall_BelowLevelKills" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Fall_BelowLevelKills" methodname="Fall_BelowLevelKills" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1523768804" result="Passed" start-time="2026-12-28 03:40:18Z" end-time="2026-12-28 03:40:18Z" duration="0.364364" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1043" name="Hazard_HarmlessWithoutContact" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-28 03:40:18Z" end-time="2026-12-28 03:40:20Z" duration="1.824658" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1039" name="Hazard_HarmlessWithoutContact(&quot;Saw@Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Saw@Middle_4&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1190007505" result="Passed" start-time="2026-12-28 03:40:18Z" end-time="2026-12-28 03:40:19Z" duration="0.434826" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1040" name="Hazard_HarmlessWithoutContact(&quot;Spike@Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Spike@Middle_4&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2137125171" result="Passed" start-time="2026-12-28 03:40:19Z" end-time="2026-12-28 03:40:19Z" duration="0.460847" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1041" name="Hazard_HarmlessWithoutContact(&quot;Water@Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Water@Middle_9&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="228163699" result="Passed" start-time="2026-12-28 03:40:19Z" end-time="2026-12-28 03:40:20Z" duration="0.492959" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1042" name="Hazard_HarmlessWithoutContact(&quot;Mace@Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Mace@Middle_1&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1440687644" result="Passed" start-time="2026-12-28 03:40:20Z" end-time="2026-12-28 03:40:20Z" duration="0.431830" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-case id="1017" name="Jump_OnlyFromGround" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Jump_OnlyFromGround" methodname="Jump_OnlyFromGround" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1405609404" result="Passed" start-time="2026-12-28 03:40:20Z" end-time="2026-12-28 03:40:21Z" duration="0.489720" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="Jump_ReachesDesignHeight" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Jump_ReachesDesignHeight" methodname="Jump_ReachesDesignHeight" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1949112277" result="Passed" start-time="2026-12-28 03:40:21Z" end-time="2026-12-28 03:40:21Z" duration="0.422121" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="Restart_AfterLongRunIsClean" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Restart_AfterLongRunIsClean" methodname="Restart_AfterLongRunIsClean" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="84160108" result="Passed" start-time="2026-12-28 03:40:21Z" end-time="2026-12-28 03:40:23Z" duration="1.705609" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="Restart_RestoresRun" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Restart_RestoresRun" methodname="Restart_RestoresRun" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="334830361" result="Passed" start-time="2026-12-28 03:40:23Z" end-time="2026-12-28 03:40:23Z" duration="0.678281" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="Run_FacesMoveDirection" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Run_FacesMoveDirection" methodname="Run_FacesMoveDirection" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="503636546" result="Passed" start-time="2026-12-28 03:40:23Z" end-time="2026-12-28 03:40:24Z" duration="0.326724" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="Run_StartsAtRunSpeedAndAccelerates" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Run_StartsAtRunSpeedAndAccelerates" methodname="Run_StartsAtRunSpeedAndAccelerates" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1406922450" result="Passed" start-time="2026-12-28 03:40:24Z" end-time="2026-12-28 03:40:24Z" duration="0.461114" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1070" name="Score_FollowsFurthestDistance" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Score_FollowsFurthestDistance" methodname="Score_FollowsFurthestDistance" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1076416565" result="Passed" start-time="2026-12-28 03:40:24Z" end-time="2026-12-28 03:40:25Z" duration="0.578398" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1068" name="Terrain_StaysAhead" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-28 03:40:25Z" end-time="2026-12-28 03:40:28Z" duration="3.059896" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1065" name="Terrain_StaysAhead(1)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(1)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2044448061" result="Passed" start-time="2026-12-28 03:40:25Z" end-time="2026-12-28 03:40:26Z" duration="0.842588" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1066" name="Terrain_StaysAhead(2)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(2)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1370315636" result="Passed" start-time="2026-12-28 03:40:26Z" end-time="2026-12-28 03:40:27Z" duration="1.075892" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1067" name="Terrain_StaysAhead(3)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(3)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="955927693" result="Passed" start-time="2026-12-28 03:40:27Z" end-time="2026-12-28 03:40:28Z" duration="1.139373" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-case id="1069" name="Terrain_UsesEveryMiddleBlock" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_UsesEveryMiddleBlock" methodname="Terrain_UsesEveryMiddleBlock" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1043861088" result="Passed" start-time="2026-12-28 03:40:28Z" end-time="2026-12-28 03:40:38Z" duration="10.135259" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

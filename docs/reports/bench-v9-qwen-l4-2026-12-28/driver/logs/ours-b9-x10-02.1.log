@@ -1,0 +1,37 @@
+python.exe : [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and 
+file/data utilities can be used.
+At C:\Users\user\uw\bench\bench.ps1:9 char:1
++ & C:\Users\user\uw\venv\Scripts\python.exe -u "$r\uh-bench\scripts\b ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([transformers] ...es can be used.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Turn 26 (after_test_fail): thinking stopped after 22628 chars (duplicate_paragraph); asked to act with thinking off: 0 
+tool call(s)
+Turn 25 (after_nav): thinking stopped after 6163 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 26 (after_nav): thinking stopped after 6174 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 28 (after_nav): thinking stopped after 6173 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 31 (after_nav): thinking stopped after 6175 chars (duplicate_paragraph); asked to act with thinking off: 0 tool 
+call(s)
+Turn 7 (after_test_fail): thinking stopped after 27770 chars (duplicate_paragraph); asked to act with thinking off: 1 
+tool call(s), a repeat: asked again
+Turn 15 (after_nav): thinking stopped after 23622 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 20 (after_nav): thinking stopped after 6162 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 21 (after_nav): thinking stopped after 8241 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 22 (after_nav): thinking stopped after 6681 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 23 (after_nav): thinking stopped after 20061 chars (backtrack_spiral); asked to act with thinking off: 1 tool 
+call(s)
+Turn 24 (after_nav): thinking stopped after 6176 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 25 (after_nav): thinking stopped after 8755 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 28 (after_nav): thinking stopped after 6679 chars (duplicate_paragraph); asked to act with thinking off: 0 tool 
+call(s)
+FINISHED ours b9-x10-02

@@ -1,0 +1,9 @@
+python.exe : [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and 
+file/data utilities can be used.
+At C:\Users\user\uw\bench\bench.ps1:9 char:1
++ & C:\Users\user\uw\venv\Scripts\python.exe -u "$r\uh-bench\scripts\b ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([transformers] ...es can be used.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+FINISHED pi b9-s1-01

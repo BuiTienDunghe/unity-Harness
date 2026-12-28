@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="17" result="Passed" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0,2079867">
+  <test-suite type="TestSuite" id="1050" name="eval-b9-s1-14-seed0-0" fullname="eval-b9-s1-14-seed0-0" runstate="Runnable" testcasecount="34" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.207987" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-suite type="Assembly" id="1071" name="CoinArena.Tests.Hidden.dll" fullname="C:/Users/user/uw/eval1-later/eval-b9-s1-14-seed0-0/Library/ScriptAssemblies/CoinArena.Tests.Hidden.dll" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.191899" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="13280" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+      </properties>
+      <test-suite type="TestSuite" id="1072" name="CoinArena" fullname="CoinArena" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.191324" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1073" name="Tests" fullname="CoinArena.Tests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.187968" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1074" name="Hidden" fullname="CoinArena.Tests.Hidden" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.184832" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1051" name="BenchV9CoinArenaHiddenTests" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.084732" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="EnemyMovesTowardPlayerAlongBothAxes" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests.EnemyMovesTowardPlayerAlongBothAxes" methodname="EnemyMovesTowardPlayerAlongBothAxes" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" runstate="Runnable" seed="1955341388" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.037321" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1052" name="LoaderMapsAllPlayerAndEnemyFields" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests.LoaderMapsAllPlayerAndEnemyFields" methodname="LoaderMapsAllPlayerAndEnemyFields" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" runstate="Runnable" seed="1830139269" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.009549" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1053" name="PlayerAttackSingleTargetAndCooldownEnforced" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests.PlayerAttackSingleTargetAndCooldownEnforced" methodname="PlayerAttackSingleTargetAndCooldownEnforced" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" runstate="Runnable" seed="1933324293" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.013582" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1055" name="PlayerDiagonalMovementIsNormalized" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests.PlayerDiagonalMovementIsNormalized" methodname="PlayerDiagonalMovementIsNormalized" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" runstate="Runnable" seed="452216475" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.007904" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1056" name="Vec2DistanceIsSymmetricAndExact" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests.Vec2DistanceIsSymmetricAndExact" methodname="Vec2DistanceIsSymmetricAndExact" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenTests" runstate="Runnable" seed="277783988" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.000391" asserts="0">
+                <properties />
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1057" name="BenchV9HealFeatureHiddenTests" fullname="CoinArena.Tests.Hidden.BenchV9HealFeatureHiddenTests" classname="CoinArena.Tests.Hidden.BenchV9HealFeatureHiddenTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.014212" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <output><![CDATA[GfxDevice renderer is null. Unity cannot update the Ambient Probe and Reflection Probes that the SkyManager generates. Run the Editor without the -nographics argument or generate lighting for your scene.
+]]></output>
+              <test-case id="1058" name="HiddenFeature_HealEdgeCasesAndNonLethalNoHeal" fullname="CoinArena.Tests.Hidden.BenchV9HealFeatureHiddenTests.HiddenFeature_HealEdgeCasesAndNonLethalNoHeal" methodname="HiddenFeature_HealEdgeCasesAndNonLethalNoHeal" classname="CoinArena.Tests.Hidden.BenchV9HealFeatureHiddenTests" runstate="Runnable" seed="834164779" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.012241" asserts="0">
+                <properties />
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1059" name="HiddenTests" fullname="CoinArena.Tests.Hidden.HiddenTests" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.081501" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1063" name="ArmorReducesDamageButNeverBelowOne" fullname="CoinArena.Tests.Hidden.HiddenTests.ArmorReducesDamageButNeverBelowOne" methodname="ArmorReducesDamageButNeverBelowOne" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1264959125" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.000515" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1062" name="CoinOnContactBoundaryIsCollected" fullname="CoinArena.Tests.Hidden.HiddenTests.CoinOnContactBoundaryIsCollected" methodname="CoinOnContactBoundaryIsCollected" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1051770923" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.009958" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1060" name="ConfigMatchesDesignSpec" fullname="CoinArena.Tests.Hidden.HiddenTests.ConfigMatchesDesignSpec" methodname="ConfigMatchesDesignSpec" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1706987386" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.008190" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1068" name="DeadCharactersCannotAttack" fullname="CoinArena.Tests.Hidden.HiddenTests.DeadCharactersCannotAttack" methodname="DeadCharactersCannotAttack" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="61210195" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.008556" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1065" name="EnemyCooldownLimitsHitRate" fullname="CoinArena.Tests.Hidden.HiddenTests.EnemyCooldownLimitsHitRate" methodname="EnemyCooldownLimitsHitRate" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1921447465" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.008173" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1064" name="HealthClampsAtZeroAndDies" fullname="CoinArena.Tests.Hidden.HiddenTests.HealthClampsAtZeroAndDies" methodname="HealthClampsAtZeroAndDies" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="672365766" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.000294" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1070" name="PlayerAttackKillsEnemy" fullname="CoinArena.Tests.Hidden.HiddenTests.PlayerAttackKillsEnemy" methodname="PlayerAttackKillsEnemy" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1652570311" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.007381" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1067" name="PlayerLosesWhenKilled" fullname="CoinArena.Tests.Hidden.HiddenTests.PlayerLosesWhenKilled" methodname="PlayerLosesWhenKilled" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1604522418" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.009726" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1069" name="PlayerMovesAtConfiguredSpeed" fullname="CoinArena.Tests.Hidden.HiddenTests.PlayerMovesAtConfiguredSpeed" methodname="PlayerMovesAtConfiguredSpeed" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="875430814" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.009258" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1066" name="ReachingTargetWinsAndNotBefore" fullname="CoinArena.Tests.Hidden.HiddenTests.ReachingTargetWinsAndNotBefore" methodname="ReachingTargetWinsAndNotBefore" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1786757978" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.008870" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1061" name="TwoCoinsGiveTwoPoints" fullname="CoinArena.Tests.Hidden.HiddenTests.TwoCoinsGiveTwoPoints" methodname="TwoCoinsGiveTwoPoints" classname="CoinArena.Tests.Hidden.HiddenTests" runstate="Runnable" seed="1079921484" result="Passed" start-time="2026-12-28 05:25:29Z" end-time="2026-12-28 05:25:29Z" duration="0.007931" asserts="0">
+                <properties />
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

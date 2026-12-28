@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Failed(Child)" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0,1627511">
+  <test-suite type="TestSuite" id="1000" name="eval-b9-x10-01-seed0-0" fullname="eval-b9-x10-01-seed0-0" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.162751" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1006" name="CoinArena.Tests.HiddenPlayMode.dll" fullname="C:/Users/user/uw/eval1/eval-b9-x10-01-seed0-0/Library/ScriptAssemblies/CoinArena.Tests.HiddenPlayMode.dll" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.148528" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="32364" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1007" name="CoinArena" fullname="CoinArena" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.147757" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1008" name="Tests" fullname="CoinArena.Tests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.147515" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1009" name="Hidden" fullname="CoinArena.Tests.Hidden" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.147234" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1001" name="BenchV9CoinArenaHiddenPlayModeTests" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenPlayModeTests" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenPlayModeTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.097137" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1002" name="PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies" fullname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenPlayModeTests.PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies" methodname="PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies" classname="CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenPlayModeTests" runstate="Runnable" seed="585224543" result="Failed" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.076393" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  collected coin GameObject deactivated
+  Expected: True
+  But was:  False
+]]></message>
+                  <stack-trace><![CDATA[at CoinArena.Tests.Hidden.BenchV9CoinArenaHiddenPlayModeTests+<PlayMode_SyncViewsUpdatesPlayerCoinsAndDeadEnemies>d__2.MoveNext () [0x00127] in C:\Users\user\uw\eval1\eval-b9-x10-01-seed0-0\Assets\Tests\Hidden\PlayMode\BenchV9CoinArenaHiddenPlayModeTests.cs:45
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1003" name="HiddenPlayModeTests" fullname="CoinArena.Tests.Hidden.HiddenPlayModeTests" classname="CoinArena.Tests.Hidden.HiddenPlayModeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.048406" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1004" name="SceneStartsAndSpawnsPlayerWithHealth" fullname="CoinArena.Tests.Hidden.HiddenPlayModeTests.SceneStartsAndSpawnsPlayerWithHealth" methodname="SceneStartsAndSpawnsPlayerWithHealth" classname="CoinArena.Tests.Hidden.HiddenPlayModeTests" runstate="Runnable" seed="1322631878" result="Passed" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.019993" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="WalkingOntoCoinScoresInScene" fullname="CoinArena.Tests.Hidden.HiddenPlayModeTests.WalkingOntoCoinScoresInScene" methodname="WalkingOntoCoinScoresInScene" classname="CoinArena.Tests.Hidden.HiddenPlayModeTests" runstate="Runnable" seed="1534562768" result="Passed" start-time="2026-12-27 22:26:44Z" end-time="2026-12-27 22:26:44Z" duration="0.026208" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

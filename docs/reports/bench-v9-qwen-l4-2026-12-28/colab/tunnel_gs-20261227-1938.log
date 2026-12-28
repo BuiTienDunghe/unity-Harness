@@ -1,0 +1,74 @@
+tunnel up 03:49:14
+[colab] --force: killing stale SSH sessions...
+Warning: Permanently added 'gs-20261227-1938' (ED25519) to the list of known hosts.
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+channel 1: open failed: connect failed: Connection refused
+Timeout, server gs-20261227-1938 not responding.
+tunnel down rc=255 03:57:25
+tunnel up 03:57:28
+[colab] --force: killing stale SSH sessions...
+[colab] --force: failed to kill sshd: HTTPSConnectionPool(host='8080-gpu-l4-s-ut-ass1a1-2sidicukiz5qn-a.asia-southeast1.prod.r.colab.dev', port=443): Max retries exceeded with url: /api/kernels/59e17a85-20b0-4331-8c0b-4915aa699064 (Caused by NameResolutionError("HTTPSConnection(host='8080-gpu-l4-s-ut-ass1a1-2sidicukiz5qn-a.asia-southeast1.prod.r.colab.dev', port=443): Failed to resolve '8080-gpu-l4-s-ut-ass1a1-2sidicukiz5qn-a.asia-southeast1.prod.r.colab.dev' ([Errno -3] Temporary failure in name resolution)"))
+[colab] WebSocket connection failed: [Errno 110] Connection timed out. Check your network and that the runtime is healthy (`colab status`).
+Connection closed by UNKNOWN port 65535
+tunnel down rc=255 04:00:04
+tunnel up 04:00:07
+[colab] --force: killing stale SSH sessions...
+[colab] Already-active SSH session (HTTP 429): another `colab ssh` is connected to this runtime. Disconnect it and retry. If the previous client died, retry with `--force`.
+Connection closed by UNKNOWN port 65535
+tunnel down rc=255 04:00:11
+tunnel up 04:00:14
+[colab] --force: killing stale SSH sessions...
+[colab] Already-active SSH session (HTTP 429): another `colab ssh` is connected to this runtime. Disconnect it and retry. If the previous client died, retry with `--force`.
+Connection closed by UNKNOWN port 65535
+tunnel down rc=255 04:00:22
+tunnel up 04:00:25
+[colab] --force: killing stale SSH sessions...
+[colab] Already-active SSH session (HTTP 429): another `colab ssh` is connected to this runtime. Disconnect it and retry. If the previous client died, retry with `--force`.
+Connection closed by UNKNOWN port 65535
+tunnel down rc=255 04:00:33
+tunnel up 04:00:36
+[colab] --force: killing stale SSH sessions...
+[colab] Already-active SSH session (HTTP 429): another `colab ssh` is connected to this runtime. Disconnect it and retry. If the previous client died, retry with `--force`.
+Connection closed by UNKNOWN port 65535
+tunnel down rc=255 04:00:38
+tunnel up 04:00:41
+[colab] --force: killing stale SSH sessions...
+[colab] --force: failed to kill sshd: Connection was lost.
+Warning: Permanently added 'gs-20261227-1938' (ED25519) to the list of known hosts.
+Connection to gs-20261227-1938 closed by remote host.
+client_loop: send disconnect: Broken pipe
+tunnel down rc=255 04:01:12
+tunnel up 04:01:15
+[colab] --force: killing stale SSH sessions...
+Warning: Permanently added 'gs-20261227-1938' (ED25519) to the list of known hosts.
+tunnel up 11:50:17
+[colab] --force: killing stale SSH sessions...
+Warning: Permanently added 'gs-20261227-1938' (ED25519) to the list of known hosts.

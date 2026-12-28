@@ -1,0 +1,11 @@
+python.exe : [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and 
+file/data utilities can be used.
+At C:\Users\user\uw\bench\bench.ps1:9 char:1
++ & C:\Users\user\uw\venv\Scripts\python.exe -u "$r\uh-bench\scripts\b ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([transformers] ...es can be used.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Turn 19 (after_test_fail): thinking stopped after 10803 chars (duplicate_paragraph); asked to act with thinking off: 0 
+tool call(s)
+FINISHED ours b9-x10-01

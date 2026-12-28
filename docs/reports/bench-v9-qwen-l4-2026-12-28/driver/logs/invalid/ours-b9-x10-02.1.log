@@ -1,0 +1,111 @@
+python.exe : [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and 
+file/data utilities can be used.
+At C:\Users\user\uw\bench\bench.ps1:9 char:1
++ & C:\Users\user\uw\venv\Scripts\python.exe -u "$r\uh-bench\scripts\b ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([transformers] ...es can be used.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Turn 28 (after_nav): thinking stopped after 6181 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 29 (after_nav): thinking stopped after 8734 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 37 (after_nav): thinking stopped after 6183 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 40 (after_test_fail): thinking stopped after 6182 chars (duplicate_paragraph); asked to act with thinking off: 1 
+tool call(s)
+Turn 47 (after_nav): thinking stopped after 6161 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 49 (after_test_fail): thinking stopped after 6176 chars (duplicate_paragraph); asked to act with thinking off: 1 
+tool call(s)
+fresh_attempt_warm: a new Editor is needed: the visible tests are not as before the first attempt: (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.PlayerAttackCooldownExpiresOverTicks', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown')), not (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown'))
+Traceback (most recent call last):
+  File "\\wsl.localhost\Ubuntu\home\user\projects\uh-vfhehe\frognano\runner.py", line 492, in _start_warm
+    environment = extension.environment(runtime)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "\\wsl.localhost\Ubuntu\home\user\projects\uh-vfhehe\frognano\harness\leaf_unity\extension.py", line 193, in 
+environment
+    self._check_start()
+  File "\\wsl.localhost\Ubuntu\home\user\projects\uh-vfhehe\frognano\harness\leaf_unity\extension.py", line 256, in 
+_check_start
+    raise warm_start.ColdStartNeeded(
+frognano.harness.leaf_unity.warm_start.ColdStartNeeded: the visible tests are not as before the first attempt: (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.PlayerAttackCooldownExpiresOverTicks', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown')), not (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown'))
+Turn 13 (after_nav): thinking stopped after 22116 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 15 (after_nav): thinking stopped after 9793 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 19 (after_nav): thinking stopped after 12864 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+Turn 27 (after_nav): thinking stopped after 7711 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 28 (after_nav): thinking stopped after 6155 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s), a repeat: asked again
+Turn 29 (after_nav): thinking stopped after 6688 chars (duplicate_paragraph); asked to act with thinking off: 0 tool 
+call(s)
+fresh_attempt_warm: a new Editor is needed: the visible tests are not as before the first attempt: (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.PlayerAttackCooldownExpiresOverTicks', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown')), not (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown'))
+Traceback (most recent call last):
+  File "\\wsl.localhost\Ubuntu\home\user\projects\uh-vfhehe\frognano\runner.py", line 492, in _start_warm
+    environment = extension.environment(runtime)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "\\wsl.localhost\Ubuntu\home\user\projects\uh-vfhehe\frognano\harness\leaf_unity\extension.py", line 193, in 
+environment
+    self._check_start()
+  File "\\wsl.localhost\Ubuntu\home\user\projects\uh-vfhehe\frognano\harness\leaf_unity\extension.py", line 256, in 
+_check_start
+    raise warm_start.ColdStartNeeded(
+frognano.harness.leaf_unity.warm_start.ColdStartNeeded: the visible tests are not as before the first attempt: (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.PlayerAttackCooldownExpiresOverTicks', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown')), not (15, 
+('CoinArena.Tests.BenchV9CoinArenaVisibleTests.SceneViewSyncUpdatesCoinAndPlayer', 
+'CoinArena.Tests.BenchV9CoinArenaVisibleTests.Vec2DistanceAndNormalizationAreAccurate', 
+'CoinArena.Tests.VisibleKeypointTests.CoinTouchedByPlayerAddsScore', 
+'CoinArena.Tests.VisibleKeypointTests.CollectingTargetCoinsWins', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyHitDealsDamage', 
+'CoinArena.Tests.VisibleKeypointTests.EnemyRespectsCooldown'))
+Turn 25 (after_nav): thinking stopped after 6164 chars (duplicate_paragraph); asked to act with thinking off: 1 tool 
+call(s)
+FINISHED ours b9-x10-02

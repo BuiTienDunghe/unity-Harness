@@ -1,0 +1,1123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="62" result="Failed(Child)" total="62" passed="0" failed="62" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:33:14Z" duration="30,3562438">
+  <test-suite type="TestSuite" id="1000" name="Red Runner" fullname="Red Runner" runstate="Runnable" testcasecount="86" result="Failed" site="Child" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:33:14Z" duration="30.356244" total="62" passed="0" failed="62" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1071" name="RedRunner.Tests.Hidden.PlayMode.dll" fullname="C:/Users/user/uw/eval1/eval-b9-x10-05-seed0-0/Library/ScriptAssemblies/RedRunner.Tests.Hidden.PlayMode.dll" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:33:14Z" duration="30.345148" total="62" passed="0" failed="62" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="7992" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1072" name="RedRunner" fullname="RedRunner" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:33:14Z" duration="30.343310" total="62" passed="0" failed="62" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1073" name="Tests" fullname="RedRunner.Tests" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:33:14Z" duration="30.341715" total="62" passed="0" failed="62" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1074" name="Hidden" fullname="RedRunner.Tests.Hidden" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:33:14Z" duration="30.340654" total="62" passed="0" failed="62" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1002" name="BenchV9HiddenTests" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" testcasecount="10" result="Failed" site="Child" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:32:48Z" duration="4.343101" total="10" passed="0" failed="10" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="Timeout" value="300000" />
+              </properties>
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1010" name="AudioManager_AssignsDistinctEffectClips" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.AudioManager_AssignsDistinctEffectClips" methodname="AudioManager_AssignsDistinctEffectClips" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="803847935" result="Failed" start-time="2026-12-28 01:32:44Z" end-time="2026-12-28 01:32:47Z" duration="3.484199" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1003" name="Camera_FollowsAndBroadcastsDelta" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.Camera_FollowsAndBroadcastsDelta" methodname="Camera_FollowsAndBroadcastsDelta" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1180886564" result="Failed" start-time="2026-12-28 01:32:47Z" end-time="2026-12-28 01:32:47Z" duration="0.087779" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1011" name="EnemyEye_MovesPupilTowardRunnerDirection" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.EnemyEye_MovesPupilTowardRunnerDirection" methodname="EnemyEye_MovesPupilTowardRunnerDirection" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="600572429" result="Failed" start-time="2026-12-28 01:32:47Z" end-time="2026-12-28 01:32:48Z" duration="0.084699" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1004" name="HudCoinText_FormatsMultipleCoinUpdates" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudCoinText_FormatsMultipleCoinUpdates" methodname="HudCoinText_FormatsMultipleCoinUpdates" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="544725397" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.090002" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1005" name="HudHighScoreText_PreservesPeakAcrossRuns" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudHighScoreText_PreservesPeakAcrossRuns" methodname="HudHighScoreText_PreservesPeakAcrossRuns" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1386336937" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.097502" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1006" name="HudScoreText_ResetsCollectedFlagOnReset" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudScoreText_ResetsCollectedFlagOnReset" methodname="HudScoreText_ResetsCollectedFlagOnReset" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="544380914" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.085907" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1008" name="PauseAndResume_PreserveScoreAndStopMotion" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.PauseAndResume_PreserveScoreAndStopMotion" methodname="PauseAndResume_PreserveScoreAndStopMotion" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="155637979" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.090321" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1007" name="Screen_ClosedAndOpenedCanvasGroupMatch" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.Screen_ClosedAndOpenedCanvasGroupMatch" methodname="Screen_ClosedAndOpenedCanvasGroupMatch" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="2087064565" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.094514" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1009" name="SoundToggle_UpdatesVolumeAndSpriteState" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.SoundToggle_UpdatesVolumeAndSpriteState" methodname="SoundToggle_UpdatesVolumeAndSpriteState" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1128078964" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.109902" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1012" name="TerrainSettings_AndBackgroundAdvance" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.TerrainSettings_AndBackgroundAdvance" methodname="TerrainSettings_AndBackgroundAdvance" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1410040737" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:48Z" duration="0.089195" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1013" name="HiddenKeypointTests" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="52" result="Failed" site="Child" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:33:14Z" duration="25.993615" total="52" passed="0" failed="52" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="Timeout" value="300000" />
+              </properties>
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="ParameterizedMethod" id="1063" name="BlockChest_DropsCoins" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:52Z" duration="3.272181" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1060" name="BlockChest_DropsCoins(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_6&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="973793724" result="Failed" start-time="2026-12-28 01:32:48Z" end-time="2026-12-28 01:32:49Z" duration="1.088578" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1061" name="BlockChest_DropsCoins(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_9&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="565510614" result="Failed" start-time="2026-12-28 01:32:49Z" end-time="2026-12-28 01:32:50Z" duration="1.114671" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1062" name="BlockChest_DropsCoins(&quot;Middle_14&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_14&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1326120282" result="Failed" start-time="2026-12-28 01:32:50Z" end-time="2026-12-28 01:32:52Z" duration="1.066472" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1059" name="BlockCoins_CollectedOnce" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="15" result="Failed" site="Child" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:54Z" duration="2.866830" total="15" passed="0" failed="15" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1044" name="BlockCoins_CollectedOnce(&quot;Start&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Start&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1582970868" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:52Z" duration="0.136604" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1045" name="BlockCoins_CollectedOnce(&quot;Middle&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="847379818" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:52Z" duration="0.115158" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1046" name="BlockCoins_CollectedOnce(&quot;Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_1&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2105199761" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:52Z" duration="0.168425" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1047" name="BlockCoins_CollectedOnce(&quot;Middle_2&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_2&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2083170741" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:52Z" duration="0.162047" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1048" name="BlockCoins_CollectedOnce(&quot;Middle_3&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_3&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1692708915" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:52Z" duration="0.140278" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1049" name="BlockCoins_CollectedOnce(&quot;Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_4&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1345527126" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:52Z" duration="0.201428" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1050" name="BlockCoins_CollectedOnce(&quot;Middle_5&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_5&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1920561785" result="Failed" start-time="2026-12-28 01:32:52Z" end-time="2026-12-28 01:32:53Z" duration="0.155379" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1051" name="BlockCoins_CollectedOnce(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_6&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="683507324" result="Failed" start-time="2026-12-28 01:32:53Z" end-time="2026-12-28 01:32:53Z" duration="0.236800" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1052" name="BlockCoins_CollectedOnce(&quot;Middle_7&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_7&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1683484276" result="Failed" start-time="2026-12-28 01:32:53Z" end-time="2026-12-28 01:32:53Z" duration="0.202076" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1053" name="BlockCoins_CollectedOnce(&quot;Middle_8&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_8&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1075091367" result="Failed" start-time="2026-12-28 01:32:53Z" end-time="2026-12-28 01:32:53Z" duration="0.250275" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1054" name="BlockCoins_CollectedOnce(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_9&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="682721131" result="Failed" start-time="2026-12-28 01:32:53Z" end-time="2026-12-28 01:32:54Z" duration="0.267296" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1055" name="BlockCoins_CollectedOnce(&quot;Middle_10&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_10&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="801024977" result="Failed" start-time="2026-12-28 01:32:54Z" end-time="2026-12-28 01:32:54Z" duration="0.215221" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1056" name="BlockCoins_CollectedOnce(&quot;Middle_11&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_11&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1320179726" result="Failed" start-time="2026-12-28 01:32:54Z" end-time="2026-12-28 01:32:54Z" duration="0.233629" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1057" name="BlockCoins_CollectedOnce(&quot;Middle_12&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_12&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1555268215" result="Failed" start-time="2026-12-28 01:32:54Z" end-time="2026-12-28 01:32:54Z" duration="0.202405" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1058" name="BlockCoins_CollectedOnce(&quot;Middle_13&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_13&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1031632921" result="Failed" start-time="2026-12-28 01:32:54Z" end-time="2026-12-28 01:32:54Z" duration="0.171434" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1038" name="BlockHazards_KillOnContact" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-12-28 01:32:54Z" end-time="2026-12-28 01:33:02Z" duration="7.314514" total="16" passed="0" failed="16" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1022" name="BlockHazards_KillOnContact(&quot;Start&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Start&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="306268388" result="Failed" start-time="2026-12-28 01:32:54Z" end-time="2026-12-28 01:32:55Z" duration="0.268561" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1023" name="BlockHazards_KillOnContact(&quot;Middle&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="281879034" result="Failed" start-time="2026-12-28 01:32:55Z" end-time="2026-12-28 01:32:55Z" duration="0.243015" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1024" name="BlockHazards_KillOnContact(&quot;Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_1&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="154650214" result="Failed" start-time="2026-12-28 01:32:55Z" end-time="2026-12-28 01:32:55Z" duration="0.225401" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1025" name="BlockHazards_KillOnContact(&quot;Middle_2&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_2&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1072008283" result="Failed" start-time="2026-12-28 01:32:55Z" end-time="2026-12-28 01:32:56Z" duration="0.613648" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1026" name="BlockHazards_KillOnContact(&quot;Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_4&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="431279358" result="Failed" start-time="2026-12-28 01:32:56Z" end-time="2026-12-28 01:32:56Z" duration="0.693868" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1027" name="BlockHazards_KillOnContact(&quot;Middle_5&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_5&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1326071231" result="Failed" start-time="2026-12-28 01:32:56Z" end-time="2026-12-28 01:32:57Z" duration="0.356086" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1028" name="BlockHazards_KillOnContact(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_6&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="719825565" result="Failed" start-time="2026-12-28 01:32:57Z" end-time="2026-12-28 01:32:58Z" duration="0.957889" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1029" name="BlockHazards_KillOnContact(&quot;Middle_7&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_7&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="579879690" result="Failed" start-time="2026-12-28 01:32:58Z" end-time="2026-12-28 01:32:58Z" duration="0.278960" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1030" name="BlockHazards_KillOnContact(&quot;Middle_8&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_8&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1480476452" result="Failed" start-time="2026-12-28 01:32:58Z" end-time="2026-12-28 01:32:58Z" duration="0.390137" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1031" name="BlockHazards_KillOnContact(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_9&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1648064594" result="Failed" start-time="2026-12-28 01:32:58Z" end-time="2026-12-28 01:33:00Z" duration="1.195322" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1032" name="BlockHazards_KillOnContact(&quot;Middle_10&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_10&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1002673098" result="Failed" start-time="2026-12-28 01:33:00Z" end-time="2026-12-28 01:33:00Z" duration="0.252242" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1033" name="BlockHazards_KillOnContact(&quot;Middle_11&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_11&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1818291869" result="Failed" start-time="2026-12-28 01:33:00Z" end-time="2026-12-28 01:33:01Z" duration="0.654769" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1034" name="BlockHazards_KillOnContact(&quot;Middle_12&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_12&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="986705325" result="Failed" start-time="2026-12-28 01:33:01Z" end-time="2026-12-28 01:33:01Z" duration="0.252083" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1035" name="BlockHazards_KillOnContact(&quot;Middle_13&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_13&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="591814512" result="Failed" start-time="2026-12-28 01:33:01Z" end-time="2026-12-28 01:33:01Z" duration="0.311892" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1036" name="BlockHazards_KillOnContact(&quot;Middle_14&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_14&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1180616992" result="Failed" start-time="2026-12-28 01:33:01Z" end-time="2026-12-28 01:33:01Z" duration="0.363990" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1037" name="BlockHazards_KillOnContact(&quot;Middle_15&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_15&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1725008957" result="Failed" start-time="2026-12-28 01:33:01Z" end-time="2026-12-28 01:33:02Z" duration="0.246502" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1064" name="ChestCoins_CanBeCollected" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.ChestCoins_CanBeCollected" methodname="ChestCoins_CanBeCollected" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="572984332" result="Failed" start-time="2026-12-28 01:33:02Z" end-time="2026-12-28 01:33:02Z" duration="0.253874" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1019" name="Death_OpensEndScreenAfterDelay" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Death_OpensEndScreenAfterDelay" methodname="Death_OpensEndScreenAfterDelay" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="176161021" result="Failed" start-time="2026-12-28 01:33:02Z" end-time="2026-12-28 01:33:02Z" duration="0.270959" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1018" name="Fall_BelowLevelKills" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Fall_BelowLevelKills" methodname="Fall_BelowLevelKills" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="718216567" result="Failed" start-time="2026-12-28 01:33:02Z" end-time="2026-12-28 01:33:02Z" duration="0.217559" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1043" name="Hazard_HarmlessWithoutContact" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="4" result="Failed" site="Child" start-time="2026-12-28 01:33:02Z" end-time="2026-12-28 01:33:03Z" duration="1.013155" total="4" passed="0" failed="4" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1039" name="Hazard_HarmlessWithoutContact(&quot;Saw@Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Saw@Middle_4&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1952225082" result="Failed" start-time="2026-12-28 01:33:02Z" end-time="2026-12-28 01:33:03Z" duration="0.264636" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1040" name="Hazard_HarmlessWithoutContact(&quot;Spike@Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Spike@Middle_4&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1835075211" result="Failed" start-time="2026-12-28 01:33:03Z" end-time="2026-12-28 01:33:03Z" duration="0.225863" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1041" name="Hazard_HarmlessWithoutContact(&quot;Water@Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Water@Middle_9&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="475974138" result="Failed" start-time="2026-12-28 01:33:03Z" end-time="2026-12-28 01:33:03Z" duration="0.278667" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1042" name="Hazard_HarmlessWithoutContact(&quot;Mace@Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Mace@Middle_1&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="76302429" result="Failed" start-time="2026-12-28 01:33:03Z" end-time="2026-12-28 01:33:03Z" duration="0.242145" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1017" name="Jump_OnlyFromGround" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Jump_OnlyFromGround" methodname="Jump_OnlyFromGround" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="820096345" result="Failed" start-time="2026-12-28 01:33:03Z" end-time="2026-12-28 01:33:04Z" duration="0.288178" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1016" name="Jump_ReachesDesignHeight" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Jump_ReachesDesignHeight" methodname="Jump_ReachesDesignHeight" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="952940101" result="Failed" start-time="2026-12-28 01:33:04Z" end-time="2026-12-28 01:33:04Z" duration="0.297763" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1021" name="Restart_AfterLongRunIsClean" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Restart_AfterLongRunIsClean" methodname="Restart_AfterLongRunIsClean" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2092287005" result="Failed" start-time="2026-12-28 01:33:04Z" end-time="2026-12-28 01:33:05Z" duration="0.941972" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1020" name="Restart_RestoresRun" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Restart_RestoresRun" methodname="Restart_RestoresRun" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="662625101" result="Failed" start-time="2026-12-28 01:33:05Z" end-time="2026-12-28 01:33:05Z" duration="0.410382" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1015" name="Run_FacesMoveDirection" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Run_FacesMoveDirection" methodname="Run_FacesMoveDirection" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="320819502" result="Failed" start-time="2026-12-28 01:33:05Z" end-time="2026-12-28 01:33:06Z" duration="0.213427" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1014" name="Run_StartsAtRunSpeedAndAccelerates" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Run_StartsAtRunSpeedAndAccelerates" methodname="Run_StartsAtRunSpeedAndAccelerates" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="318614685" result="Failed" start-time="2026-12-28 01:33:06Z" end-time="2026-12-28 01:33:06Z" duration="0.282611" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-case id="1070" name="Score_FollowsFurthestDistance" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Score_FollowsFurthestDistance" methodname="Score_FollowsFurthestDistance" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2058496285" result="Failed" start-time="2026-12-28 01:33:06Z" end-time="2026-12-28 01:33:06Z" duration="0.293383" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1068" name="Terrain_StaysAhead" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-28 01:33:06Z" end-time="2026-12-28 01:33:08Z" duration="1.809696" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1065" name="Terrain_StaysAhead(1)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(1)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1748529004" result="Failed" start-time="2026-12-28 01:33:06Z" end-time="2026-12-28 01:33:07Z" duration="0.603264" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1066" name="Terrain_StaysAhead(2)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(2)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1261855188" result="Failed" start-time="2026-12-28 01:33:07Z" end-time="2026-12-28 01:33:07Z" duration="0.608161" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+                <test-case id="1067" name="Terrain_StaysAhead(3)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(3)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="648280989" result="Failed" start-time="2026-12-28 01:33:07Z" end-time="2026-12-28 01:33:08Z" duration="0.595107" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                    <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1069" name="Terrain_UsesEveryMiddleBlock" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_UsesEveryMiddleBlock" methodname="Terrain_UsesEveryMiddleBlock" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1742640394" result="Failed" start-time="2026-12-28 01:33:08Z" end-time="2026-12-28 01:33:14Z" duration="6.237413" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Exception] UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[UnityEngine.Transform.get_localPosition () (at <37cc348edc804f4cb176b63962c716e7>:0)
+CameraControl.Start () (at Assets/Scripts/CameraControl.cs:39)
+
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+UnassignedReferenceException: The variable ShakeAxis of CameraControl has not been assigned.
+You probably need to assign the ShakeAxis variable of the CameraControl script in the inspector.
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

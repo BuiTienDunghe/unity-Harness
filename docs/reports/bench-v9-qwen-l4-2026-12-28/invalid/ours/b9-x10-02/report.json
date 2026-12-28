@@ -1,0 +1,87 @@
+{
+  "total_episodes": 1,
+  "cells": [
+    {
+      "model": "qwen3.5-4b",
+      "condition": "F4",
+      "episodes": 1,
+      "n_tasks": 1,
+      "clean_success": {
+        "count": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "reward_1_count": 0,
+      "regressions_count": 1,
+      "by_kind": {
+        "code": null,
+        "asset": null
+      },
+      "easy_floor": {
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n_episodes": 0
+      },
+      "agent_localization": {
+        "all_fine_hit@1": 0.0,
+        "all_fine_hit@5": 0.0,
+        "asset_fine_hit@1": null,
+        "asset_fine_hit@5": null,
+        "code_fine_hit@5": null
+      },
+      "harness_localization": null,
+      "costs_median": {
+        "peak_context_tokens": 48243.0,
+        "reasoning_chars": 56603.0,
+        "n_steps": 25.0,
+        "unity_tool_calls": 9.0
+      },
+      "thinking_cutoffs_total": 0,
+      "timings_median": {
+        "editor_sec": 50.1,
+        "llm_sec": 225.3,
+        "queue_wait_sec": 0.0,
+        "grade_sec": 34.1,
+        "total_sec": 460.7
+      },
+      "sec_per_episode": 1737.8,
+      "gate2": {
+        "harness_failure_share": 0.0,
+        "harness_failure_count": 0,
+        "failed_count": 1,
+        "infra_error_share": 1.0,
+        "infra_error_count": 1
+      },
+      "exits": {
+        "max_time": 1
+      },
+      "taxonomy": {
+        "wrong_location": 1,
+        "max_time": 1
+      }
+    }
+  ],
+  "hypotheses": {
+    "H0_F2_vs_F1": {},
+    "H1_F4_vs_F3_localization": {},
+    "H2_F4_vs_F3_repair": {},
+    "H3_scale_interaction": [],
+    "DirectionB_post_training": []
+  },
+  "gate2": {
+    "best_arm": "qwen3.5-4b / F4",
+    "floor_easy_go": false,
+    "ceiling_overall_go": true,
+    "ceiling_asset_go": true,
+    "harness_failures_go": true,
+    "infra_errors_go": false,
+    "worst_harness_failure_share": 0.0,
+    "worst_infra_error_share": 1.0
+  }
+}

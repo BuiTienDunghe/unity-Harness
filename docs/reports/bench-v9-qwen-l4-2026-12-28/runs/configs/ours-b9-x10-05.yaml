@@ -1,0 +1,162 @@
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/exam-v7/redrunner}
+task_ids:
+  - b9-x10-05
+output_dir: ${FROGNANO_OUTPUT_ROOT:-../phase0/runs/vf-hehe}/vf-hehe
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: docker
+
+num_tasks: null
+seed: 42
+seeds_per_task: 1
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: ${FROGNANO_MAX_CONTEXT_TOKENS:-90112}
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: C:/Users/user/uw/s1
+  library_seed: C:/Users/user/uw/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-F4}
+  localize_top_k: 5
+  edit_feedback: true
+  edit_reindent: true
+  edit_respace: true
+  no_op_edit_guard: true
+  pretest: true
+  pretest_retry: true
+  value_notes: true
+  fixation_note: true
+  tool_repair: true
+  read_outline: true
+  test_reminder: true
+  # v4
+  error_hints: true
+  consistency: true
+  peers_override_only: true
+  read_annotations: true
+  # v5
+  yaml_edit_guard: true
+  finding_fixes: true
+  strict_checks: true
+  new_failure_note: true
+  pass_note: true
+  # v6 / v6.1 / v6.1-peer
+  audit_cards: true
+  audit_rank: false
+  track_shell_changes: true
+  anomaly_peer_filter: true
+  green_minimality: true
+  green_minimality_revert: true
+  strip_unstable_fields: true
+  referenced_duplicate_filter: true
+  peer_component_template: true
+  compensation_note: true
+  # v7 core
+  undo_refuted: true
+  undo_harmful: true
+  fresh_attempt: true
+  fresh_attempt_max: 5
+  fresh_attempt_restart_sec: 150
+  fresh_attempt_exclude_waits: true
+  repeat_cut: 3
+  attempt_notes: true
+  console_frames: true
+  special_values: true
+  line_runs: true
+  clear_notes: true
+  idle_note: true
+  # from v8-clean, v8-final, vf8-vf12, as in vf-dung
+  note_budget: 3  # 2 would have dropped the recorded lines in all 15 of 176 test runs of v7 with three notes
+  state_block: true
+  targeted_probes: false  # 7 of 8 short runs had to be repeated with the whole mode (five faults, 27/12)
+  harm_newest_first: true
+  undo_shows_lines: true
+  neutral_undo_note: true
+  count_waits_once: true
+  defer_given_up_grade: true
+  grade_given_up: true
+  fresh_attempt_warm: true
+  fresh_attempt_warm_sec: 45
+  real_editor_state: true
+  # vf-hehe
+  untested_notes: true  # changes that did not compile are passed on as untested, not as wrong
+  idle_by_turns: true  # the reminder counts turns; the same for a model with one call a turn
+  act_gate_tokens: 50000  # nothing changed at this prompt size: no reading until something is changed, six turns at most
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: C:/Users/user/uw/eval1
+  library_seed: C:/Users/user/uw/eval/_seed-{project}
+  timeout_sec: 480
+  baseline: C:/Users/user/uw/bench/qwen/configs/baseline-b9-x10-05.json
+  workers: 1
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://127.0.0.1:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: ${FROGNANO_GPU_TEMP_PAUSE_C:-72}
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  repeat_abort_as_cut: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+# The thinking part is what `--loop-arm rescue` sets (v7's exam run): only a turn that is cut or goes round in circles is asked again.
+# The context part is new: old tool results leave the prompt when it passes about 60,000 tokens.
+loop:
+  thinking_policy: "phase"
+  commit_on_cut: true
+  commit_avoid_repeats: true
+  detect_loops: true
+  loop_detector:
+    min_chars: 6000
+    duplicate_lines: 6
+    ngram_unique_below: 0.45
+    backtrack_markers: 90
+    backtrack_min_chars: 16000
+  context_view: "mask"
+  mask_from_tokens: 60000  # two thirds of max_context_tokens
+  obs_window: 5
+  past_reasoning: "as_served"  # with_results made Nanbeige find the same fault again after each cut (ex-rr-08)
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900
