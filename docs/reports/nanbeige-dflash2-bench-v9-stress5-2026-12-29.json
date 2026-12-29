@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-29",
+  "benchmark": "bench-v9-30 (stress-10 subset: 5 hardest tasks, 10 faults/task)",
+  "model": {
+    "base": "hf.co/Nanbeige/Nanbeige4.3-3B-GGUF:Q4_K_M",
+    "alias": "nanbeige4.3-3b-q4-128k",
+    "draft_speculative": "Nanbeige/Nanbeige4.3-3B-Dflash2-GGUF/Nanbeige4.3-3B-Dflash2-Q4_K_M.gguf",
+    "spec_type": "draft-dflash2",
+    "spec_draft_n_max": 7,
+    "server": "llama-server (/usr/local/lib/ollama/llama-server + cuda_v12)",
+    "context_length": 131072,
+    "harness_max_context_tokens": 90112,
+    "kv_cache": "q8_0",
+    "flash_attention": true,
+    "gpu": "Google Colab Pro NVIDIA L4 (24GB VRAM, ~19.5 GiB used)",
+    "warmup_speed_tok_s": "104.0 - 122.3",
+    "tunnel": "Cloudflare Quick Tunnel (--http-host-header localhost:11434)"
+  },
+  "execution": {
+    "host_os": "Windows",
+    "runtime": "local (MSYS2 Bash, CHERE_INVOKING=1, no Docker)",
+    "grader": "Unity 2022.3 live oracle (EditMode + PlayMode + full hidden regression check)",
+    "max_time_sec": 1800,
+    "total_runs": 15,
+    "failed_infra_runs": 0
+  },
+  "versions": {
+    "v7": {
+      "commit": "63413d3",
+      "config": "configs/v7-heldout.yaml",
+      "extra_args": ["--loop-arm", "rescue"],
+      "strict_pass": 2,
+      "total_tasks": 5,
+      "targets_passed": 26,
+      "targets_total": 68,
+      "target_pass_rate_pct": 38.2,
+      "compiled_ok": 4,
+      "regressions": 1
+    },
+    "v8-clean": {
+      "commit": "cfdfb9c",
+      "config": "configs/v8-clean.yaml",
+      "extra_args": [],
+      "strict_pass": 0,
+      "total_tasks": 5,
+      "targets_passed": 9,
+      "targets_total": 68,
+      "target_pass_rate_pct": 13.2,
+      "compiled_ok": 5,
+      "regressions": 0
+    },
+    "vf-hehe": {
+      "commit": "1eb3177",
+      "config": "configs/vf-hehe.yaml",
+      "extra_args": [],
+      "strict_pass": 1,
+      "total_tasks": 5,
+      "targets_passed": 56,
+      "targets_total": 68,
+      "target_pass_rate_pct": 82.4,
+      "compiled_ok": 4,
+      "regressions": 1
+    }
+  },
+  "runs": [
+    {"version": "v7", "task": "b9-x10-01", "project": "coin-arena-headless", "clean_success": false, "targets_passed": 9, "targets_total": 10, "compiled": true, "regressions": 0, "steps": 15, "elapsed_min": 12.1, "exit_reason": "agent"},
+    {"version": "v7", "task": "b9-x10-02", "project": "coin-arena-headless", "clean_success": true, "targets_passed": 9, "targets_total": 9, "compiled": true, "regressions": 0, "steps": 9, "elapsed_min": 19.7, "exit_reason": "agent"},
+    {"version": "v7", "task": "b9-x10-03", "project": "redrunner", "clean_success": false, "targets_passed": 0, "targets_total": 9, "compiled": false, "regressions": 1, "steps": 31, "elapsed_min": 30.4, "exit_reason": "max_time"},
+    {"version": "v7", "task": "b9-x10-04", "project": "redrunner", "clean_success": false, "targets_passed": 0, "targets_total": 32, "compiled": true, "regressions": 0, "steps": 17, "elapsed_min": 39.8, "exit_reason": "max_time"},
+    {"version": "v7", "task": "b9-x10-05", "project": "redrunner", "clean_success": true, "targets_passed": 8, "targets_total": 8, "compiled": true, "regressions": 0, "steps": 33, "elapsed_min": 32.4, "exit_reason": "agent"},
+
+    {"version": "v8-clean", "task": "b9-x10-01", "project": "coin-arena-headless", "clean_success": false, "targets_passed": 9, "targets_total": 10, "compiled": true, "regressions": 0, "steps": 27, "elapsed_min": 10.5, "exit_reason": "agent"},
+    {"version": "v8-clean", "task": "b9-x10-02", "project": "coin-arena-headless", "clean_success": false, "targets_passed": 0, "targets_total": 9, "compiled": true, "regressions": 0, "steps": 5, "elapsed_min": 8.0, "exit_reason": "max_context_len"},
+    {"version": "v8-clean", "task": "b9-x10-03", "project": "redrunner", "clean_success": false, "targets_passed": 0, "targets_total": 9, "compiled": true, "regressions": 0, "steps": 10, "elapsed_min": 11.8, "exit_reason": "max_context_len"},
+    {"version": "v8-clean", "task": "b9-x10-04", "project": "redrunner", "clean_success": false, "targets_passed": 0, "targets_total": 32, "compiled": true, "regressions": 0, "steps": 3, "elapsed_min": 11.5, "exit_reason": "max_context_len"},
+    {"version": "v8-clean", "task": "b9-x10-05", "project": "redrunner", "clean_success": false, "targets_passed": 0, "targets_total": 8, "compiled": true, "regressions": 0, "steps": 4, "elapsed_min": 18.6, "exit_reason": "max_context_len"},
+
+    {"version": "vf-hehe", "task": "b9-x10-01", "project": "coin-arena-headless", "clean_success": false, "targets_passed": 8, "targets_total": 10, "compiled": true, "regressions": 0, "steps": 13, "elapsed_min": 11.4, "exit_reason": "max_context_len"},
+    {"version": "vf-hehe", "task": "b9-x10-02", "project": "coin-arena-headless", "clean_success": false, "targets_passed": 8, "targets_total": 9, "compiled": true, "regressions": 0, "steps": 31, "elapsed_min": 18.9, "exit_reason": "agent"},
+    {"version": "vf-hehe", "task": "b9-x10-03", "project": "redrunner", "clean_success": true, "targets_passed": 9, "targets_total": 9, "compiled": true, "regressions": 0, "steps": 40, "elapsed_min": 37.0, "exit_reason": "max_time"},
+    {"version": "vf-hehe", "task": "b9-x10-04", "project": "redrunner", "clean_success": false, "targets_passed": 31, "targets_total": 32, "compiled": true, "regressions": 0, "steps": 39, "elapsed_min": 35.4, "exit_reason": "max_time"},
+    {"version": "vf-hehe", "task": "b9-x10-05", "project": "redrunner", "clean_success": false, "targets_passed": 0, "targets_total": 8, "compiled": false, "regressions": 1, "steps": 26, "elapsed_min": 35.1, "exit_reason": "max_time"}
+  ]
+}
