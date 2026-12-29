@@ -8,7 +8,29 @@
 
 ## Unity-EvoHarness: Kết quả chính & Demo Studio thời gian thực
 
-### Kết quả mới nhất (26–27/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống trên 28 bài Unity thật
+### Kết quả mới nhất (29/12/2026): So sánh `v7` vs `v8-clean` vs `vf-hehe` với **Nanbeige4.3-3B + Dflash2** trên 5 bài khó nhất `bench-v9-30` (`stress-10`)
+
+- **Đang sử dụng gì:** Model chính `Nanbeige/Nanbeige4.3-3B-GGUF:Q4_K_M` (`nanbeige4.3-3b-q4-128k`, `128k` ctx, KV `q8_0`, Flash Attention `on`) kết hợp **Speculative Decoding Dflash2** (`Nanbeige4.3-3B-Dflash2-Q4_K_M.gguf`, `--spec-type draft-dflash2 --spec-draft-n-max 7`) chạy qua `llama-server` (`cuda_v12`) trên **Google Colab Pro NVIDIA L4 (24 GB)** (tốc độ **104–122 tok/s**, nối về máy local qua Cloudflare Quick Tunnel). Agent chạy trên Windows `runtime: local` (không Docker), chấm thật 100% bằng **Unity 2022.3** (`unity_grade.py` EditMode + PlayMode + hidden regression).
+- **Đang chạy gì:** 5 bài khó nhất (`stress-10`, mỗi bài **10 lỗi đồng thời**) của bộ benchmark mới `bench-v9-30` (`b9-x10-01`, `02` Coin Arena; `b9-x10-03`, `04`, `05` RedRunner) trên 3 phiên bản harness độc lập (`v7` `63413d3`, `v8-clean` `cfdfb9c`, `vf-hehe` `1eb3177`, `--max-time 1800s`) — tổng **15/15 lượt hoàn thành (`failed=0`)**.
+- **Báo cáo đầy đủ & dữ liệu thô:** [nanbeige-dflash2-bench-v9-stress5-2026-12-29.md](docs/reports/nanbeige-dflash2-bench-v9-stress5-2026-12-29.md) | [JSON tổng hợp](docs/reports/nanbeige-dflash2-bench-v9-stress5-2026-12-29.json) | [Toàn bộ log, trajectories, Unity XML & script chạy](docs/reports/nanbeige-dflash2-bench-v9-stress5-2026-12-29/)
+
+| Phiên bản | Strict Pass (`clean_success`) | Target Tests Passed | Tỷ lệ Target Pass | Compile OK | Regressions |
+|---|---:|---:|---:|---:|---:|
+| **`v7`** (`rescue`) | **2 / 5 (40,0%)** | 26 / 68 | 38,2% | 4 / 5 | 1 |
+| **`v8-clean`** | **0 / 5 (0,0%)** | 9 / 68 | 13,2% | 5 / 5 | 0 |
+| **`vf-hehe`** | **1 / 5 (20,0%)** | **56 / 68** | **82,4%** | 4 / 5 | 1 |
+
+| Bài (Project) | `v7` (`rescue`) | `v8-clean` | `vf-hehe` |
+|---|---|---|---|
+| **`b9-x10-01`** (`coin-arena`) | ❌ `9/10` *(15 steps, 12,1m)* | ❌ `9/10` *(27 steps, 10,5m)* | ❌ `8/10` *(13 steps, 11,4m)* |
+| **`b9-x10-02`** (`coin-arena`) | ✅ **PASS `9/9`** *(9 steps, 19,7m)* | ❌ `0/9` *(5 steps, `max_context_len`)* | ❌ `8/9` *(31 steps, 18,9m)* |
+| **`b9-x10-03`** (`redrunner`) | ❌ `0/9` *(compile fail, `max_time`)* | ❌ `0/9` *(10 steps, `max_context_len`)* | ✅ **PASS `9/9`** *(40 steps, 37,0m)* |
+| **`b9-x10-04`** (`redrunner`) | ❌ `0/32` *(17 steps, `max_time`)* | ❌ `0/32` *(3 steps, `max_context_len`)* | ❌ **`31/32`** *(39 steps, 35,4m)* |
+| **`b9-x10-05`** (`redrunner`) | ✅ **PASS `8/8`** *(33 steps, 32,4m)* | ❌ `0/8` *(4 steps, `max_context_len`)* | ❌ `0/8` *(compile fail, `max_time`)* |
+
+- **Kết luận nhanh:** `v7` đạt Strict Pass cao nhất (**2/5**), `vf-hehe` vượt trội về sửa lỗi từng phần (**56/68 = 82,4%** target tests, riêng `b9-x10-04` đạt `31/32`), còn `v8-clean` bị thoát sớm do `max_context_len` + `warm_reset` trên Windows `runtime: local` khi chạy với Nanbeige.
+
+### Kết quả trước đó (26–27/12/2026): `v8-clean` — Tinh gọn 4 trụ cột & so sánh sống trên 28 bài Unity thật
 
 Phiên bản **`v8-clean`** tập trung vào **tốc độ, độ mượt, sửa đúng gốc và xử lý lỗi đa vị trí / đa lỗi** (không dùng Docker nhờ `runtime: local`, bật `LoopController`, `Warm-Reset`, `Targeted Probes`, `NoteBudget=2`, `Multi-file Safe`, `Semantic Diff Gate`, và tắt các cờ chậm/nhiễu `audit_cards`, `compensation_note`, `special_values`).
 - Báo cáo phân tích đầy đủ: [v8-clean-ket-qua-2026-12-26.md](docs/reports/v8-clean-ket-qua-2026-12-26.md)
