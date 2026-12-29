@@ -2,6 +2,22 @@
 
 Báo cáo thực nghiệm chạy đủ **30/30 bài** của bộ benchmark chống overfit `tasks/bench-v9-30` bằng mô hình siêu nhỏ **`LFM3 1.7B`** kết hợp Harness **`unity.v8`**.
 
+> **Đính chính (29/12/2026): chấm lại được 19/30, không phải 21/30.**
+> Code cuối cùng của cả 30 bài được chấm lại bằng `scripts/unity_grade.py regrade --force` trên một máy khác (Unity 2022.3.62f3, không chạy lại model).
+>
+> | | Bảng bên dưới | Chấm lại |
+> |---|---:|---:|
+> | Qua hết test ẩn, 30 bài | 21 | **19** |
+> | Qua hết test ẩn, 22 bài sửa lỗi | 19 | **17** |
+> | Số lỗi sửa được, 89 lỗi | 56 | **52** |
+> | Năm bài `stress-10` | 24/50 lỗi, 0 bài trọn | 24/50 lỗi, 0 bài trọn |
+>
+> - Hai bài đổi kết quả là `b9-m23-06` (prefab vẫn còn `attackRange: 0`) và `b9-m23-07` (prefab vẫn còn `speed: 0`).
+> - Trước khi model sửa gì, 10/30 bài báo ít test hỏng hơn `visible_failing_on_buggy`: `b9-m23-04`, `05`, `06`, `10`, `b9-s1-11`, `b9-x10-01` đến `05`. `b9-m23-07` sau đó báo 15/15 dù lỗi trong prefab còn nguyên. Vậy ít nhất 11 bài đã đưa phản hồi sai cho model.
+> - Nguyên nhân chưa rõ, có thể Unity dùng lại thư mục `Library` cũ (`_seed-*`). Chưa nên dùng lượt này để xếp hạng; muốn có số chính thức thì tìm nguyên nhân rồi chạy lại cả 30 bài.
+>
+> Các bảng và `bench_v9_score.json` bên dưới giữ nguyên như lúc chạy.
+
 ## 1. Cấu hình thực nghiệm
 
 - **Model:** `lfm3-1.7b-q8-128k` (tạo từ `lfm3:1.7b-q8_0`, `num_ctx = 131072`, `temperature = 0.6`, `top_p = 0.95`, `top_k = 20`, `min_p = 0`, `repeat_penalty = 1`, `presence_penalty = 0`).
