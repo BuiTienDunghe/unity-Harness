@@ -1,0 +1,130 @@
+dataset: local:${FROGNANO_LOCAL_TASKS:-tasks/redrunner-heldout-v5}
+task_ids:
+  - b9-x10-05
+output_dir: ${FROGNANO_OUTPUT_ROOT:-../phase0/runs/v5-heldout-exam-v61}/v61
+cache_dir: ${FROGNANO_CACHE_DIR:-~/.cache/frognano/harbor}
+runtime: local
+
+num_tasks: null
+seed: 42
+seeds_per_task: 1
+max_workers: 1
+max_workers_per_seed: null
+max_attempts: 2
+max_steps: 50
+max_context_tokens: 122880
+max_total_time_sec: ${FROGNANO_MAX_TOTAL_TIME_SEC:-1800}
+resume: true
+resume_retry_error_contains: null
+
+turns_left: false
+
+unity:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: D:/Unity/uw/snb
+  library_seed: D:/Unity/uw/s/_seed-{project}
+  open_scene: Assets/Scenes/Play.unity
+  start_timeout_sec: 900
+  tool_timeout_sec: 120
+  test_timeout_sec: 900
+  keep_workspace: false
+  container_remove:
+    - /usr/local/bin/run-unity-tests
+    - /app/run-unity-tests
+    - /usr/lib/leaf-unity/rut.pyz
+    - /usr/lib/leaf-unity/HeadlessTestConfig.cs
+  keep_assets: true
+  feedback: ${FROGNANO_FEEDBACK:-}
+  localize_top_k: 5
+  edit_feedback: true
+  edit_reindent: true
+  pretest: true
+  value_notes: true
+  fixation_note: true
+  tool_repair: true
+  read_outline: true
+  test_reminder: true
+  # v4
+  error_hints: true
+  consistency: true
+  read_annotations: true
+  # v5
+  yaml_edit_guard: true
+  finding_fixes: true
+  strict_checks: true
+  new_failure_note: true
+  pass_note: true
+  # v6
+  audit_cards: true
+  track_shell_changes: true
+  anomaly_peer_filter: true
+  green_minimality: true  # v61: tests re-run with changed files put back; unneeded edits are found
+  green_minimality_revert: true  # v61: the unneeded files stay restored to their original text
+  # v61 audit_rank: zero measured gain (docs/v61-flags.md); it reorders the cards on 4 tasks, which
+  # would change the first prompt vs v6.
+  audit_rank: false
+  undo_refuted: true  # v62: edits that a failing run refutes go back
+  fresh_attempt: true  # v63: a second attempt when the first ends with failing visible tests
+  fresh_attempt_max: 3  # v7: up to three more attempts
+  fresh_attempt_restart_sec: 150  # v7: each more attempt costs this much of the time limit
+  fresh_attempt_exclude_waits: true  # v7: waits for the shared model server are not charged to the attempts
+  repeat_cut: 3  # v7: one call, one result, three times in a row ends the attempt
+  attempt_notes: true  # v7 step 2: the next attempt is told what the given-up attempts changed
+  console_frames: true  # v7 step 2: where the game's own exceptions happened, and what the null-reference lines share
+  special_values: true  # v7 step 3: where the code has a case of its own for a -1 or 0 in an asset
+  line_runs: true  # v7 step 3: which lines of the scripts ran in the failing tests
+  undo_harmful: true  # v7 step 4: a changed file without whose changes fewer visible tests fail goes back
+  clear_notes: true  # v7 step 4: no saved-value note for asset references; harness undos are not the agent's changes
+  idle_note: true  # v7 step 6: after ten calls without a change or a test run, one line about the place still open
+  strip_unstable_fields: true  # v61: no garbage Animator runtime values in tool results
+  pretest_retry: true  # retry the pretest while the Editor answers "busy"
+  # v61-peer (docs/v61-peer-flags.md)
+  referenced_duplicate_filter: true  # no "duplicate collider" for colliders a script field points to
+  peer_component_template: true  # a missing component's check shows the peers' values to copy
+  compensation_note: true  # first green run: an outlier next to a number the agent changed a lot
+
+unity_grading:
+  enabled: true
+  editor_path: ${UNITY_EDITOR_PATH:-}
+  workspace_root: D:/Unity/uw/evalnb
+  library_seed: D:/Unity/uw/eval/_seed-{project}
+  timeout_sec: 480  # a grade takes 54 s (median), 367 s at most over 4,586; a hung Editor is then tried once more
+  baseline: D:/Unity/runs/nanbeige-stress5/configs/baseline.json
+  workers: 1
+
+model:
+  name: ${FROGNANO_MODEL_NAME:-qwen3.5-4b-128k-fn}
+  base_url: ${FROGNANO_MODEL_BASE_URL:-http://localhost:11434/v1}
+  api_key_env: OPENAI_API_KEY
+  client: ollama
+  tokenizer: ${FROGNANO_TOKENIZER:-}
+  max_concurrent_requests: 1
+  send_seed: true
+  gpu_temp_pause_c: null
+  gpu_temp_resume_c: 62
+  retry_thinking_cutoff: ${FROGNANO_RETRY_THINKING_CUTOFF:-false}
+  max_thinking_cutoffs: ${FROGNANO_MAX_THINKING_CUTOFFS:-3}
+  abort_thinking_loop: ${FROGNANO_ABORT_THINKING_LOOP:-false}
+  thinking_budget_chars: ${FROGNANO_THINKING_BUDGET_CHARS:-}
+  repeat_abort_as_cut: true
+  temperature: 0.6
+  max_tokens_per_turn: 8192
+  timeout_sec: 1800
+  max_retries: 2
+  parallel_tool_calls: true
+  extra_body:
+    max_tokens: 8192
+    top_p: 0.95
+    top_k: 20
+    min_p: 0.0
+    presence_penalty: 0.0
+    repetition_penalty: 1.0
+
+loop:
+  thinking_policy: "off"
+  context_view: "off"
+
+docker:
+  keep_containers: false
+  start_timeout_sec: 900

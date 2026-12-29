@@ -1,0 +1,570 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="62" result="Failed(Child)" total="62" passed="30" failed="32" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:13:09Z" duration="20,8353052">
+  <test-suite type="TestSuite" id="1000" name="Red Runner" fullname="Red Runner" runstate="Runnable" testcasecount="86" result="Failed" site="Child" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:13:09Z" duration="20.835305" total="62" passed="30" failed="32" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1071" name="RedRunner.Tests.Hidden.PlayMode.dll" fullname="D:/Unity/uw/evalnb/eval-b9-x10-04-seed0-0/Library/ScriptAssemblies/RedRunner.Tests.Hidden.PlayMode.dll" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:13:09Z" duration="20.825168" total="62" passed="30" failed="32" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="23448" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1072" name="RedRunner" fullname="RedRunner" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:13:09Z" duration="20.824454" total="62" passed="30" failed="32" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1073" name="Tests" fullname="RedRunner.Tests" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:13:09Z" duration="20.824195" total="62" passed="30" failed="32" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1074" name="Hidden" fullname="RedRunner.Tests.Hidden" runstate="Runnable" testcasecount="62" result="Failed" site="Child" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:13:09Z" duration="20.824002" total="62" passed="30" failed="32" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1002" name="BenchV9HiddenTests" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" testcasecount="10" result="Failed" site="Child" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:12:52Z" duration="4.401306" total="10" passed="3" failed="7" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="Timeout" value="300000" />
+              </properties>
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1010" name="AudioManager_AssignsDistinctEffectClips" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.AudioManager_AssignsDistinctEffectClips" methodname="AudioManager_AssignsDistinctEffectClips" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="334492957" result="Failed" start-time="2026-12-29 04:12:48Z" end-time="2026-12-29 04:12:51Z" duration="3.020921" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hidden_audio_effect_clips","violated":"AudioManager did not route coin/water/click clips to their AudioSources","expected":"all 3 clips assigned","actual":"coin=False water=True click=True","tick":0,"state":{"x":"7.24","y":"12.584","vx":"0","vy":"-0.294","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"0"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.Tests.Hidden.BenchV9HiddenTests+<AudioManager_AssignsDistinctEffectClips>d__8.MoveNext () [0x000be] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\Hidden\PlayMode\BenchV9HiddenTests.cs:215
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1003" name="Camera_FollowsAndBroadcastsDelta" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.Camera_FollowsAndBroadcastsDelta" methodname="Camera_FollowsAndBroadcastsDelta" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1429463090" result="Failed" start-time="2026-12-29 04:12:51Z" end-time="2026-12-29 04:12:51Z" duration="0.200593" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1011" name="EnemyEye_MovesPupilTowardRunnerDirection" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.EnemyEye_MovesPupilTowardRunnerDirection" methodname="EnemyEye_MovesPupilTowardRunnerDirection" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="2127898203" result="Failed" start-time="2026-12-29 04:12:51Z" end-time="2026-12-29 04:12:51Z" duration="0.186138" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1004" name="HudCoinText_FormatsMultipleCoinUpdates" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudCoinText_FormatsMultipleCoinUpdates" methodname="HudCoinText_FormatsMultipleCoinUpdates" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="761812080" result="Passed" start-time="2026-12-29 04:12:51Z" end-time="2026-12-29 04:12:51Z" duration="0.072774" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="HudHighScoreText_PreservesPeakAcrossRuns" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudHighScoreText_PreservesPeakAcrossRuns" methodname="HudHighScoreText_PreservesPeakAcrossRuns" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1968593400" result="Failed" start-time="2026-12-29 04:12:51Z" end-time="2026-12-29 04:12:52Z" duration="0.194937" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1006" name="HudScoreText_ResetsCollectedFlagOnReset" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.HudScoreText_ResetsCollectedFlagOnReset" methodname="HudScoreText_ResetsCollectedFlagOnReset" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="696344860" result="Failed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:52Z" duration="0.190850" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1008" name="PauseAndResume_PreserveScoreAndStopMotion" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.PauseAndResume_PreserveScoreAndStopMotion" methodname="PauseAndResume_PreserveScoreAndStopMotion" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1655413074" result="Failed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:52Z" duration="0.183048" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1007" name="Screen_ClosedAndOpenedCanvasGroupMatch" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.Screen_ClosedAndOpenedCanvasGroupMatch" methodname="Screen_ClosedAndOpenedCanvasGroupMatch" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1312990383" result="Passed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:52Z" duration="0.068433" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="SoundToggle_UpdatesVolumeAndSpriteState" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.SoundToggle_UpdatesVolumeAndSpriteState" methodname="SoundToggle_UpdatesVolumeAndSpriteState" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="133377103" result="Passed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:52Z" duration="0.072890" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="TerrainSettings_AndBackgroundAdvance" fullname="RedRunner.Tests.Hidden.BenchV9HiddenTests.TerrainSettings_AndBackgroundAdvance" methodname="TerrainSettings_AndBackgroundAdvance" classname="RedRunner.Tests.Hidden.BenchV9HiddenTests" runstate="Runnable" seed="1316325735" result="Failed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:52Z" duration="0.192140" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1013" name="HiddenKeypointTests" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="52" result="Failed" site="Child" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:13:09Z" duration="16.421006" total="52" passed="27" failed="25" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="Timeout" value="300000" />
+              </properties>
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="ParameterizedMethod" id="1063" name="BlockChest_DropsCoins" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:55Z" duration="2.448762" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1060" name="BlockChest_DropsCoins(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_6&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1484610038" result="Passed" start-time="2026-12-29 04:12:52Z" end-time="2026-12-29 04:12:53Z" duration="0.806630" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1061" name="BlockChest_DropsCoins(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_9&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="300070752" result="Passed" start-time="2026-12-29 04:12:53Z" end-time="2026-12-29 04:12:54Z" duration="0.813375" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1062" name="BlockChest_DropsCoins(&quot;Middle_14&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockChest_DropsCoins(&quot;Middle_14&quot;)" methodname="BlockChest_DropsCoins" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1825860669" result="Passed" start-time="2026-12-29 04:12:54Z" end-time="2026-12-29 04:12:55Z" duration="0.827765" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1059" name="BlockCoins_CollectedOnce" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="15" result="Failed" site="Child" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:57Z" duration="2.013058" total="15" passed="14" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1044" name="BlockCoins_CollectedOnce(&quot;Start&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Start&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1420054076" result="Passed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:55Z" duration="0.101419" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1045" name="BlockCoins_CollectedOnce(&quot;Middle&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="394813410" result="Passed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:55Z" duration="0.084438" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1046" name="BlockCoins_CollectedOnce(&quot;Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_1&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1107273434" result="Failed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:55Z" duration="0.093753" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"coin_collect","violated":"touching a coin does not add to the coin counter","expected":"coins = 2 after touching Coin 'Coin (5)' at (39.68, 15.12) in the block of Middle_1","actual":"1","tick":18,"state":{"x":"-2960.32","y":"65.032","vx":"0","vy":"-1.472","grounded":"False","dead":"False","coins":"1","running":"True","score":"0","frame":"18"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture+<Until>d__38.MoveNext () [0x00095] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:241
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1047" name="BlockCoins_CollectedOnce(&quot;Middle_2&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_2&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2099810529" result="Passed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:55Z" duration="0.129263" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1048" name="BlockCoins_CollectedOnce(&quot;Middle_3&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_3&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="706807506" result="Passed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:55Z" duration="0.083924" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1049" name="BlockCoins_CollectedOnce(&quot;Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_4&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2083567256" result="Passed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:55Z" duration="0.156454" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1050" name="BlockCoins_CollectedOnce(&quot;Middle_5&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_5&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1587753257" result="Passed" start-time="2026-12-29 04:12:55Z" end-time="2026-12-29 04:12:56Z" duration="0.108584" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1051" name="BlockCoins_CollectedOnce(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_6&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="832316521" result="Passed" start-time="2026-12-29 04:12:56Z" end-time="2026-12-29 04:12:56Z" duration="0.177551" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1052" name="BlockCoins_CollectedOnce(&quot;Middle_7&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_7&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="912241706" result="Passed" start-time="2026-12-29 04:12:56Z" end-time="2026-12-29 04:12:56Z" duration="0.131006" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1053" name="BlockCoins_CollectedOnce(&quot;Middle_8&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_8&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="607066579" result="Passed" start-time="2026-12-29 04:12:56Z" end-time="2026-12-29 04:12:56Z" duration="0.184595" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1054" name="BlockCoins_CollectedOnce(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_9&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="663271964" result="Passed" start-time="2026-12-29 04:12:56Z" end-time="2026-12-29 04:12:56Z" duration="0.173366" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1055" name="BlockCoins_CollectedOnce(&quot;Middle_10&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_10&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1461627455" result="Passed" start-time="2026-12-29 04:12:56Z" end-time="2026-12-29 04:12:56Z" duration="0.144412" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1056" name="BlockCoins_CollectedOnce(&quot;Middle_11&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_11&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1275328840" result="Passed" start-time="2026-12-29 04:12:56Z" end-time="2026-12-29 04:12:57Z" duration="0.192704" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1057" name="BlockCoins_CollectedOnce(&quot;Middle_12&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_12&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="873433599" result="Passed" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:12:57Z" duration="0.123624" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1058" name="BlockCoins_CollectedOnce(&quot;Middle_13&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockCoins_CollectedOnce(&quot;Middle_13&quot;)" methodname="BlockCoins_CollectedOnce" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1015115946" result="Passed" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:12:57Z" duration="0.125135" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1038" name="BlockHazards_KillOnContact" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:13:02Z" duration="5.379239" total="16" passed="4" failed="12" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1022" name="BlockHazards_KillOnContact(&quot;Start&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Start&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2130185003" result="Failed" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:12:57Z" duration="0.172350" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water' at (21.76, 0.64) in the block of Start","actual":"alive","tick":23,"state":{"x":"-2978.24","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1023" name="BlockHazards_KillOnContact(&quot;Middle&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1676198396" result="Passed" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:12:57Z" duration="0.160836" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1024" name="BlockHazards_KillOnContact(&quot;Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_1&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1302438080" result="Passed" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:12:57Z" duration="0.158547" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1025" name="BlockHazards_KillOnContact(&quot;Middle_2&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_2&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="79154276" result="Passed" start-time="2026-12-29 04:12:57Z" end-time="2026-12-29 04:12:58Z" duration="0.436958" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1026" name="BlockHazards_KillOnContact(&quot;Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_4&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1367403776" result="Failed" start-time="2026-12-29 04:12:58Z" end-time="2026-12-29 04:12:58Z" duration="0.257914" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (1)' at (81.92, 0.64) in the block of Middle_4","actual":"alive","tick":23,"state":{"x":"-2918.08","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1027" name="BlockHazards_KillOnContact(&quot;Middle_5&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_5&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1432110810" result="Failed" start-time="2026-12-29 04:12:58Z" end-time="2026-12-29 04:12:58Z" duration="0.390006" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (2)' at (51.2, 0.64) in the block of Middle_5","actual":"alive","tick":23,"state":{"x":"-2948.8","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1028" name="BlockHazards_KillOnContact(&quot;Middle_6&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_6&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1918900970" result="Failed" start-time="2026-12-29 04:12:58Z" end-time="2026-12-29 04:12:59Z" duration="0.267766" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (3)' at (112.64, 0.64) in the block of Middle_6","actual":"alive","tick":23,"state":{"x":"-2887.36","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1029" name="BlockHazards_KillOnContact(&quot;Middle_7&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_7&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2025144537" result="Passed" start-time="2026-12-29 04:12:59Z" end-time="2026-12-29 04:12:59Z" duration="0.604053" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1030" name="BlockHazards_KillOnContact(&quot;Middle_8&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_8&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="91408241" result="Failed" start-time="2026-12-29 04:12:59Z" end-time="2026-12-29 04:13:00Z" duration="0.831852" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (9)' at (136.96, 0.64) in the block of Middle_8","actual":"alive","tick":23,"state":{"x":"-2863.04","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1031" name="BlockHazards_KillOnContact(&quot;Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_9&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1765127862" result="Failed" start-time="2026-12-29 04:13:00Z" end-time="2026-12-29 04:13:00Z" duration="0.183897" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (9)' at (28.16, 0.64) in the block of Middle_9","actual":"alive","tick":23,"state":{"x":"-2971.84","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1032" name="BlockHazards_KillOnContact(&quot;Middle_10&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_10&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1572676447" result="Failed" start-time="2026-12-29 04:13:00Z" end-time="2026-12-29 04:13:01Z" duration="0.604995" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (19)' at (61.44, 0.64) in the block of Middle_10","actual":"alive","tick":23,"state":{"x":"-2938.56","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1033" name="BlockHazards_KillOnContact(&quot;Middle_11&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_11&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1658999012" result="Failed" start-time="2026-12-29 04:13:01Z" end-time="2026-12-29 04:13:01Z" duration="0.181218" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (21)' at (28.16, 0.64) in the block of Middle_11","actual":"alive","tick":23,"state":{"x":"-2971.84","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1034" name="BlockHazards_KillOnContact(&quot;Middle_12&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_12&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="679462828" result="Failed" start-time="2026-12-29 04:13:01Z" end-time="2026-12-29 04:13:01Z" duration="0.243397" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (23)' at (30.72, 0.64) in the block of Middle_12","actual":"alive","tick":23,"state":{"x":"-2969.28","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1035" name="BlockHazards_KillOnContact(&quot;Middle_13&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_13&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="260374569" result="Failed" start-time="2026-12-29 04:13:01Z" end-time="2026-12-29 04:13:02Z" duration="0.248492" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (27)' at (259.84, 0.64) in the block of Middle_13","actual":"alive","tick":23,"state":{"x":"-2740.16","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1036" name="BlockHazards_KillOnContact(&quot;Middle_14&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_14&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="483551794" result="Failed" start-time="2026-12-29 04:13:02Z" end-time="2026-12-29 04:13:02Z" duration="0.246980" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Water 'Water (28)' at (107.52, 0.64) in the block of Middle_14","actual":"alive","tick":23,"state":{"x":"-2892.48","y":"50.42","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1037" name="BlockHazards_KillOnContact(&quot;Middle_15&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.BlockHazards_KillOnContact(&quot;Middle_15&quot;)" methodname="BlockHazards_KillOnContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1770623420" result="Failed" start-time="2026-12-29 04:13:02Z" end-time="2026-12-29 04:13:02Z" duration="0.387172" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"hazard_kills","violated":"touching a hazard does not kill the character","expected":"dead after touching Mace 'Mace (3)' at (76.8, 15.04) in the block of Middle_15","actual":"alive","tick":23,"state":{"x":"-2923.2","y":"65.04","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"23"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<BlockHazardsKill>d__17.MoveNext () [0x003bd] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:242
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+              </test-suite>
+              <test-case id="1064" name="ChestCoins_CanBeCollected" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.ChestCoins_CanBeCollected" methodname="ChestCoins_CanBeCollected" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="64135528" result="Passed" start-time="2026-12-29 04:13:02Z" end-time="2026-12-29 04:13:02Z" duration="0.168001" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="Death_OpensEndScreenAfterDelay" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Death_OpensEndScreenAfterDelay" methodname="Death_OpensEndScreenAfterDelay" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1455826618" result="Failed" start-time="2026-12-29 04:13:02Z" end-time="2026-12-29 04:13:03Z" duration="0.119584" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1018" name="Fall_BelowLevelKills" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Fall_BelowLevelKills" methodname="Fall_BelowLevelKills" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1460250731" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.119330" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1043" name="Hazard_HarmlessWithoutContact" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="4" result="Failed" site="Child" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.465208" total="4" passed="0" failed="4" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1039" name="Hazard_HarmlessWithoutContact(&quot;Saw@Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Saw@Middle_4&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="801071348" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.125814" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1040" name="Hazard_HarmlessWithoutContact(&quot;Spike@Middle_4&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Spike@Middle_4&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1437051768" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.115070" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1041" name="Hazard_HarmlessWithoutContact(&quot;Water@Middle_9&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Water@Middle_9&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2082625663" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.108997" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1042" name="Hazard_HarmlessWithoutContact(&quot;Mace@Middle_1&quot;)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Hazard_HarmlessWithoutContact(&quot;Mace@Middle_1&quot;)" methodname="Hazard_HarmlessWithoutContact" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1022279965" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.114170" asserts="0">
+                  <properties />
+                  <failure>
+                    <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                    <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                  </failure>
+                </test-case>
+              </test-suite>
+              <test-case id="1017" name="Jump_OnlyFromGround" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Jump_OnlyFromGround" methodname="Jump_OnlyFromGround" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1401131448" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.116093" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1016" name="Jump_ReachesDesignHeight" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Jump_ReachesDesignHeight" methodname="Jump_ReachesDesignHeight" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1359428342" result="Failed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:03Z" duration="0.114662" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1021" name="Restart_AfterLongRunIsClean" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Restart_AfterLongRunIsClean" methodname="Restart_AfterLongRunIsClean" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="254441159" result="Passed" start-time="2026-12-29 04:13:03Z" end-time="2026-12-29 04:13:04Z" duration="0.542901" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="Restart_RestoresRun" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Restart_RestoresRun" methodname="Restart_RestoresRun" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1968260380" result="Failed" start-time="2026-12-29 04:13:04Z" end-time="2026-12-29 04:13:04Z" duration="0.122130" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1015" name="Run_FacesMoveDirection" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Run_FacesMoveDirection" methodname="Run_FacesMoveDirection" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="2118094085" result="Failed" start-time="2026-12-29 04:13:04Z" end-time="2026-12-29 04:13:04Z" duration="0.131184" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1014" name="Run_StartsAtRunSpeedAndAccelerates" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Run_StartsAtRunSpeedAndAccelerates" methodname="Run_StartsAtRunSpeedAndAccelerates" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1861062221" result="Failed" start-time="2026-12-29 04:13:04Z" end-time="2026-12-29 04:13:04Z" duration="0.111596" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1070" name="Score_FollowsFurthestDistance" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Score_FollowsFurthestDistance" methodname="Score_FollowsFurthestDistance" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="978288552" result="Failed" start-time="2026-12-29 04:13:04Z" end-time="2026-12-29 04:13:04Z" duration="0.125577" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <failure>
+                  <message><![CDATA[KEYPOINT_FAILED {"keypoint":"setup","violated":"character did not come to rest on the Start block","expected":"grounded and alive after 40 frames","actual":"not grounded","tick":40,"state":{"x":"7.24","y":"8.136","vx":"0","vy":"0","grounded":"False","dead":"False","coins":"0","running":"True","score":"0","frame":"40"},"rules":[]}]]></message>
+                  <stack-trace><![CDATA[at RedRunner.TestKit.Keypoint.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 tick, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00004] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\Keypoint.cs:32
+at RedRunner.TestKit.RedRunnerFixture.Check (System.Boolean ok, System.String keypoint, System.String violated, System.Object expected, System.Object actual, System.Int32 frame, System.Collections.Generic.IDictionary`2[TKey,TValue] state, System.Collections.Generic.IEnumerable`1[T] rules) [0x00000] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerFixture.cs:264
+at RedRunner.TestKit.RedRunnerKeypoints+<Settle>d__3.MoveNext () [0x0006a] in D:\Unity\uw\evalnb\eval-b9-x10-04-seed0-0\Assets\Tests\TestKit\RedRunnerKeypoints.cs:36
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@1.1.33\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:46
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1068" name="Terrain_StaysAhead" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-29 04:13:04Z" end-time="2026-12-29 04:13:05Z" duration="1.096206" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+                <test-case id="1065" name="Terrain_StaysAhead(1)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(1)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="694408373" result="Passed" start-time="2026-12-29 04:13:04Z" end-time="2026-12-29 04:13:05Z" duration="0.363295" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1066" name="Terrain_StaysAhead(2)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(2)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="1620733111" result="Passed" start-time="2026-12-29 04:13:05Z" end-time="2026-12-29 04:13:05Z" duration="0.373589" asserts="0">
+                  <properties />
+                </test-case>
+                <test-case id="1067" name="Terrain_StaysAhead(3)" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_StaysAhead(3)" methodname="Terrain_StaysAhead" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="869607784" result="Passed" start-time="2026-12-29 04:13:05Z" end-time="2026-12-29 04:13:05Z" duration="0.358469" asserts="0">
+                  <properties />
+                </test-case>
+              </test-suite>
+              <test-case id="1069" name="Terrain_UsesEveryMiddleBlock" fullname="RedRunner.Tests.Hidden.HiddenKeypointTests.Terrain_UsesEveryMiddleBlock" methodname="Terrain_UsesEveryMiddleBlock" classname="RedRunner.Tests.Hidden.HiddenKeypointTests" runstate="Runnable" seed="929853266" result="Passed" start-time="2026-12-29 04:13:05Z" end-time="2026-12-29 04:13:09Z" duration="3.343887" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
